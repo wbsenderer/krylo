@@ -212,8 +212,9 @@ struct StagePalette: Equatable {
 
     static let standard = StagePalette(hue: 0.035)
 
+    @MainActor
     init(cover: NSImage?) {
-        let hue = cover.flatMap(ArtworkPalette.accent(from:))
+        let hue = cover.flatMap { ArtworkPalette.accent(from: $0) }
             .flatMap { NSColor($0).usingColorSpace(.sRGB) }
             .map { Double($0.hueComponent) }
         self.init(hue: hue ?? 0.035)
