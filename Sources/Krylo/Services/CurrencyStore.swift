@@ -82,13 +82,13 @@ final class CurrencyStore: ObservableObject {
         }
     }
 
-    /// USD out, and the Mac's own currency in — or RUB when the locale has no
+    /// USD out, and the Mac's own currency in — or UAH when the locale has no
     /// currency of its own worth converting against.
     private static var defaultSource: String { "usd" }
     private static var defaultTarget: String {
         let code = Locale.current.currency?.identifier.lowercased()
         if let code, code != "usd", !code.isEmpty { return code }
-        return "rub"
+        return "uah"
     }
 
     // MARK: - Lifecycle

@@ -102,13 +102,20 @@ final class Translator: ObservableObject {
         return homeLanguage
     }
 
-    /// The next target for the current text's script: the header of the
-    /// result column is the switch.
-    func cycleTarget() {
+    /// What the current text can be turned into: every language but its own.
+    var targets: [(id: String, name: String, chosen: Bool)] {
         let current = route
-        let options = Self.all.filter { $0.languageCode != current.source.languageCode }
-        guard let index = options.firstIndex(where: { $0.languageCode == current.target.languageCode }) else { return }
-        let next = options[(index + 1) % options.count].languageCode?.identifier ?? "en"
+        return Self.all
+            .filter { $0.languageCode != current.source.languageCode }
+            .map { (
+                id: $0.languageCode?.identifier ?? "en",
+                name: Self.name($0),
+                chosen: $0.languageCode == current.target.languageCode
+            ) }
+    }
+
+    func chooseTarget(_ next: String) {
+        let current = route
         if current.source == Self.english {
             latinTarget = next
             UserDefaults.standard.set(next, forKey: Self.latinKey)

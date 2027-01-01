@@ -62,7 +62,7 @@ struct NotesPane: View {
             if let id = notes.selected {
                 Button { privacy.reveal("note.\(id)") } label: {
                     Image(systemName: "eye")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(.white)
                         .frame(width: 30, height: 30)
                         .background(Circle().fill(Color.black.opacity(0.65)))
@@ -82,7 +82,7 @@ struct NotesPane: View {
     // MARK: - List
 
     private var list: some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 6) {
             Button {
                 notes.add()
                 // A note created by hand is uncovered from the start: it is
@@ -94,24 +94,15 @@ struct NotesPane: View {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "plus")
-                        .font(.system(size: 10, weight: .semibold))
-                    Text("New Note")
-                        .font(.system(size: 11, weight: .medium))
+                    Text(localized("Note"))
                 }
-                .foregroundStyle(Theme.secondary)
                 .frame(maxWidth: .infinity)
-                .frame(height: 24)
-                .background(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(Theme.surface)
-                )
-                .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PillButtonStyle(prominent: true, height: 34))
             .pointerStyle(.default)
 
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 3) {
+                VStack(spacing: 6) {
                     ForEach(notes.ordered) { note in
                         NoteRow(
                             note: note,
@@ -181,7 +172,7 @@ struct NotesPane: View {
 
                 if currentText.isEmpty {
                     Text("Jot something down…")
-                        .font(.system(size: 12.5))
+                        .font(.system(size: 13.5))
                         .foregroundStyle(Theme.tertiary)
                         .padding(.top, 2)
                         .allowsHitTesting(false)
@@ -194,11 +185,8 @@ struct NotesPane: View {
                 if selectedHidden { editorCover }
             }
         }
-        .padding(10)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Theme.surface)
-        )
+        .padding(13)
+        .tile(18)
     }
 
     // MARK: - Toolbar
@@ -250,7 +238,7 @@ struct NotesPane: View {
         let status = note.status.flatMap(NoteStatus.init(rawValue:))
         return Button { bar = .status } label: {
             Text(status?.title ?? localized("Status"))
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(status?.tint ?? Theme.secondary)
                 .padding(.horizontal, 7)
                 .frame(height: 18)
@@ -333,7 +321,7 @@ struct NotesPane: View {
     private func tool(_ symbol: String, help: String, tint: Color? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 11.5, weight: .medium))
+                .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(tint ?? Theme.secondary)
                 .frame(width: 24, height: 22)
                 .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.white.opacity(0.0001)))
@@ -347,7 +335,7 @@ struct NotesPane: View {
     private func chip(_ title: String, tint: Color? = nil, selected: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(size: 12, weight: .medium))
                 .lineLimit(1)
                 .foregroundStyle(tint ?? (selected ? Color.white : Theme.secondary))
                 .padding(.horizontal, 7)
@@ -393,7 +381,7 @@ private struct NoteRow: View {
                 .frame(width: 3, height: 14)
             if hidden {
                 Text(Self.clock.string(from: note.edited))
-                    .font(.system(size: 10, weight: .medium).monospacedDigit())
+                    .font(.system(size: 12, weight: .medium).monospacedDigit())
                     .foregroundStyle(isSelected ? Theme.secondary : Theme.tertiary)
                     // The dust beside it asks for every point of the row and
                     // asks with a higher layout priority, so without this the
@@ -409,9 +397,9 @@ private struct NoteRow: View {
                 )
             } else {
                 Text(preview)
-                    .font(.system(size: 11, weight: isSelected ? .medium : .regular))
+                    .font(.system(size: 13, weight: .semibold))
                     .strikethrough(note.isDone, color: Theme.tertiary)
-                    .foregroundStyle(note.isDone ? Theme.tertiary : (isSelected ? .white : Theme.secondary))
+                    .foregroundStyle(note.isDone ? Theme.tertiary : Color.white)
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
@@ -419,12 +407,12 @@ private struct NoteRow: View {
             if !hovering {
                 if note.isPinned {
                     Image(systemName: "pin.fill")
-                        .font(.system(size: 8))
+                        .font(.system(size: 9.5))
                         .foregroundStyle(Color.orange.opacity(0.85))
                 }
                 if let progress = note.checklist {
                     Text(verbatim: "\(progress.done)/\(progress.total)")
-                        .font(.system(size: 9.5, weight: .medium).monospacedDigit())
+                        .font(.system(size: 11.5, weight: .medium).monospacedDigit())
                         .foregroundStyle(progress.done == progress.total ? NoteStatus.done.tint : Theme.tertiary)
                 } else if let status, status != .done {
                     Circle()
@@ -433,7 +421,7 @@ private struct NoteRow: View {
                         .help(status.title)
                 } else if note.isDone {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 8.5, weight: .bold))
+                        .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(NoteStatus.done.tint)
                 }
             }
@@ -443,7 +431,7 @@ private struct NoteRow: View {
             if hovering {
                 Button(action: delete) {
                     Image(systemName: "xmark")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Theme.secondary)
                 }
                 .buttonStyle(.plain)
@@ -451,12 +439,9 @@ private struct NoteRow: View {
                 .help(localized("Delete"))
             }
         }
-        .padding(.horizontal, 8)
-        .frame(height: 26)
-        .background(
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .fill(isSelected ? Theme.surfaceHover : hovering ? Theme.surface : .clear)
-        )
+        .padding(.horizontal, 11)
+        .frame(height: 38)
+        .tile(13, selected: isSelected || hovering)
         .contentShape(Rectangle())
         .onTapGesture(perform: select)
         .onHover { hovering = $0 }

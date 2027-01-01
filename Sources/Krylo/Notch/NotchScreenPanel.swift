@@ -103,7 +103,7 @@ final class NotchScreenPanel {
     /// Collapsing also puts hover tracking back in step: nothing moved the
     /// mouse, so nothing else would have.
     func activeSpaceChanged() {
-        guard state.isOpen else { return }
+        guard state.isOpen, !state.isKept else { return }
         // What was typed is kept — only the panel closes.
         setOpen(false)
         pointer.setInside(false)
@@ -141,20 +141,33 @@ final class NotchScreenPanel {
             // A shelf that is switched off is not a drop target: the panel
             // does not open for a file it has nowhere to show.
             guard let self, vm.isVisible(.shelf) else { return }
+            vm.tray.back()
             state.select(.shelf)
             state.isDropTargeted = true
             setOpen(true)
         }
+        // Three targets side by side across the body: keep, AirDrop, convert.
+        root.onDragMoved = { [weak self] point in
+            guard let self else { return }
+            let width = state.openBodySize.width
+            let left = (geometry.windowSize.width - width) / 2
+            let zone = Int(((point.x - left) / width * 3).rounded(.down))
+            let next = (0...2).contains(zone) ? zone : nil
+            if state.dropZone != next { state.dropZone = next }
+        }
         root.onDragExited = { [weak self] in
             guard let self else { return }
             state.isDropTargeted = false
+            state.dropZone = nil
             // The pointer usually is not over the panel after a drag leaves.
             scheduleCollapseIfPointerAway()
         }
         root.onDrop = { [weak self] urls in
             guard let self else { return false }
+            let zone = state.dropZone ?? 0
             state.isDropTargeted = false
-            let accepted = vm.accept(urls: urls)
+            state.dropZone = nil
+            let accepted = vm.accept(urls: urls, zone: zone)
             pointer.setInside(true)
             setOpen(true)
             scheduleCollapseIfPointerAway()
@@ -164,7 +177,15 @@ final class NotchScreenPanel {
         // Clicking away drops the keyboard but leaves the tab where it was, so
         // a click back into the panel has to be able to ask for it again.
         panel.onPress = { [weak self] in
-            guard let self, vm.clickTakesKeyboard else { return }
+            guard let self else { return }
+            // Folded, a press on the notch opens it — the only way in when
+            // opening on hover is switched off.
+            guard state.isOpen else {
+                pointer.setInside(true)
+                setOpen(true)
+                return
+            }
+            guard vm.clickTakesKeyboard else { return }
             state.wantsKeyboard = true
         }
         panel.onEscape = { [weak self] in
@@ -188,7 +209,7 @@ final class NotchScreenPanel {
         // Cut for the tab that will be showing, not for the standard body: the
         // tab is shared, so a screen built while the teleprompter is up opens
         // straight into a body twice as deep as the rest.
-        pointer.closeRect = geometry.hoverRect(for: state.openBodySize)
+        pointer.closeRect = geometry.hoverRect(for: state.openFootprint)
         // Staying put is what asks for the panel, under either kind of notch.
         // Under one we drew are menu bar icons or, with the bar hidden,
         // browser tabs. A hole has nothing under it, but the browser's tab
@@ -215,6 +236,7 @@ final class NotchScreenPanel {
             } else if summoned {
                 return
             }
+            if inside, !state.isOpen, !ConfigStore.shared.openOnHover { return }
             setOpen(inside)
         }
         // Everything outside the visible panel must reach the app underneath:
@@ -244,6 +266,41 @@ final class NotchScreenPanel {
             }
             .store(in: &cancellables)
 
+        // The body also changes size within a tab — tiles being arranged,
+        // lyrics arriving — and the pin and the settings window change what
+        // the pointer may close.
+        for change in [vm.objectWillChange, ConfigStore.shared.objectWillChange] {
+            change
+                .sink { [weak self] _ in
+                    DispatchQueue.main.async {
+                        MainActor.assumeIsolated { self?.refreshOpenRects() }
+                    }
+                }
+                .store(in: &cancellables)
+        }
+        state.$isKept
+            .dropFirst()
+            .filter { !$0 }
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated { self?.scheduleCollapseIfPointerAway() }
+            }
+            .store(in: &cancellables)
+        vm.$isShowingSettings
+            .dropFirst()
+            .filter { !$0 }
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated { self?.scheduleCollapseIfPointerAway() }
+            }
+            .store(in: &cancellables)
+        vm.foldRequests
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.state.isKept = false
+                    self?.dismiss()
+                }
+            }
+            .store(in: &cancellables)
+
         // Driven by the deliberate request, not by which tab is showing: a
         // hover can land on the typing tab now, and that alone must not take
         // the keyboard away from the window underneath.
@@ -268,7 +325,7 @@ final class NotchScreenPanel {
         // A fresh panel starts closed. If the pointer is already sitting on
         // it — a display just woke, or was plugged in under the cursor —
         // reopen at once instead of waiting for a trip back to the notch.
-        if geometry.hoverRect(for: state.openBodySize).contains(NSEvent.mouseLocation) {
+        if geometry.hoverRect(for: state.openFootprint).contains(NSEvent.mouseLocation) {
             pointer.setInside(true)
             setOpen(true)
         }
@@ -277,7 +334,7 @@ final class NotchScreenPanel {
     // MARK: - Open / close
 
     /// Whether this screen is the one a running script is pinning open.
-    private var holdsOpen: Bool { isPinned && vm.holdsOpen }
+    private var holdsOpen: Bool { (isPinned && vm.holdsOpen) || state.isKept || vm.isShowingSettings }
 
     /// Hands the keyboard to the panel, or gives it back.
     private func setKeyboard(_ wants: Bool) {
@@ -383,7 +440,7 @@ final class NotchScreenPanel {
             // Resync either way. A pointer that is still on the panel has to be
             // recorded as inside, or hover tracking stays convinced it left and
             // the panel hangs open until the notch is touched again.
-            let away = !geometry.hoverRect(for: state.openBodySize).contains(NSEvent.mouseLocation)
+            let away = !geometry.hoverRect(for: state.openFootprint).contains(NSEvent.mouseLocation)
             pointer.setInside(!away)
             // Summoned and still holding the keyboard: switching tabs from the
             // keyboard lets go of it for a moment, and that is not a close.
@@ -395,7 +452,7 @@ final class NotchScreenPanel {
     private func refreshOpenRects() {
         guard state.isOpen else { return }
         applyActiveRect(open: true)
-        pointer.closeRect = geometry.hoverRect(for: state.openBodySize)
+        pointer.closeRect = geometry.hoverRect(for: state.openFootprint)
     }
 
     private func applyActiveRect(open: Bool) {
@@ -406,7 +463,7 @@ final class NotchScreenPanel {
         // The open size is the current tab's, not a constant: the teleprompter
         // is taller, and a rect cut for 208 would leave the bottom half of it
         // visible but untouchable.
-        let size = open ? state.openBodySize : geometry.collapsedSize
+        let size = open ? state.openFootprint : geometry.collapsedSize
         var rect = geometry.contentRect(for: size)
         if open {
             // Slack so the concave shoulders stay grabbable. Never while

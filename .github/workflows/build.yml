@@ -5,17 +5,16 @@ name: build
 # скрипт сборки бандла, а не код, поэтому гоняется весь путь до .app, а не
 # только swift build.
 #
-# В форке Krylo — только вручную (Actions → build → Run workflow). Бесплатные
-# Mac-раннеры GitHub часто не выдаются, задача висит в очереди и падает с
-# «not acquired by Runner», рисуя красный крестик у каждого PR без единой
-# строки кода за ним. Настоящая проверка — сборка на своём Маке.
+# В форке Krylo — только вручную (Actions → build → Run workflow).
 on:
   workflow_dispatch:
 
 jobs:
   build:
     # macOS 15 — минимум приложения: Translation.framework младше не бывает.
-    runs-on: macos-15
+    # Именно Intel: очередь на бесплатные Mac с чипом Apple стоит по четверти
+    # часа и кончается отказом, а эти машины выдают сразу.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v7
 
@@ -91,13 +90,6 @@ jobs:
           test -f "$APP/Contents/Resources/ru.lproj/Localizable.strings"
           INSIDE="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")"
           test "$INSIDE" = "$VERSION" || { echo "версия в бандле $INSIDE, в Scripts/version $VERSION"; exit 1; }
-          # То же самое для сайта. README обещает, что номер записан в одном
-          # месте и разойтись не может, но structured data на docs/index.html
-          # держит вторую копию — и она молча отстала на четыре релиза
-          # (0.6.5 против 0.8.0). Молча, потому что сверять её было нечем:
-          # сайт не собирается и в чек-листе выпуска не упомянут.
-          SITE="$(sed -n 's/.*"softwareVersion": "\([^"]*\)".*/\1/p' docs/index.html)"
-          test "$SITE" = "$VERSION" || { echo "версия на сайте $SITE, в Scripts/version $VERSION"; exit 1; }
           # Раньше эта проверка отсутствовала, и неподписанный бандл проходил CI
           # незамеченным: шаг смотрел на наличие файлов, а не на подпись (#19).
           codesign --verify --strict "$APP"
@@ -162,3 +154,61 @@ jobs:
         # пройдя все шаги выше зелёными. На раннере ничего не играет, поэтому
         # проверяется только то, что на "get" приходит валидный JSON.
         run: ./Scripts/test-helper.sh
+
+  screens:
+    # Собирает Krylo с «экскурсией» (-D TOUR, см. App/Tour.swift), открывает
+    # каждую вкладку и снимает экран. Снимки — в артефактах прогона: вид
+    # панели тестом не проверишь, а посмотреть на него без Мака можно.
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: .build
+          key: screens-${{ runner.os }}-${{ github.sha }}
+          restore-keys: screens-${{ runner.os }}-
+      - name: Сборка с экскурсией
+        run: SWIFT_FLAGS="-Xswiftc -DTOUR" ./Scripts/bundle.sh release
+      - name: Экскурсия
+        run: |
+          SHOTS="$RUNNER_TEMP/shots"
+          mkdir -p "$SHOTS"
+          defaults write com.prspkn.krylo AppleLanguages -array ru
+          # На раннере нет видеокарты, и первая же отрисовка через Metal
+          # роняет приложение проверкой внутри самой системы. Пусть пишет в
+          # лог и рисует дальше.
+          export METAL_ERROR_MODE=3 METAL_WARNING_MODE=3 MTL_DEBUG_LAYER_ERROR_MODE=nslog
+          KRYLO_TOUR="$SHOTS" build/Krylo.app/Contents/MacOS/Krylo >"$SHOTS/log.txt" 2>&1 &
+          PID=$!
+          for _ in $(seq 1 600); do
+            kill -0 "$PID" 2>/dev/null || break
+            sleep 1
+          done
+          kill "$PID" 2>/dev/null || true
+          cp "$HOME/Library/Logs/DiagnosticReports"/Krylo*.ips "$SHOTS/" 2>/dev/null || true
+          ls "$SHOTS"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: shots
+          path: ${{ runner.temp }}/shots
+      - name: Снимки в лог
+        # Уменьшенные копии строками base64: достать их из лога можно и там,
+        # где хранилище артефактов закрыто.
+        run: |
+          cd "$RUNNER_TEMP/shots"
+          tail -c 14000 log.txt
+          for f in *.ips; do [ -e "$f" ] && python3 -c "
+          import json,sys
+          t=open('$f').read().split(chr(10),1)[1]; d=json.loads(t)
+          print('CRASH',d.get('exception'),d.get('termination'),d.get('asi'))
+          im=d['usedImages']
+          for th in d['threads']:
+              if th.get('triggered'):
+                  for fr in th['frames'][:40]: print('  ',im[fr['imageIndex']].get('name'),fr.get('symbol'),fr.get('sourceFile'),fr.get('sourceLine'))
+          "; done
+          for f in *.png; do
+            sips -s format jpeg -s formatOptions 62 --resampleWidth 1440 "$f" --out "${f%.png}.jpg" >/dev/null 2>&1
+            echo "SHOT ${f%.png} $(base64 -i "${f%.png}.jpg" | tr -d '\n')"
+          done

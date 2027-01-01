@@ -18,30 +18,18 @@ struct UtilitiesPane: View {
 
     var body: some View {
         ZStack {
-            HStack(spacing: 10) {
+            HStack(spacing: 9) {
+                toolTile(
+                    .text, symbol: "text.viewfinder", title: localized("Text from Screen"), note: textNote
+                ) { tools.captureText() }
+                toolTile(
+                    .color, symbol: "eyedropper", title: localized("Color Picker"), note: colorNote,
+                    swatch: tools.colorResult?.color
+                ) { tools.pickColor() }
+                toolTile(
+                    .qr, symbol: "qrcode", title: localized("QR from Clipboard"), note: qrNote
+                ) { tools.showQR() }
                 lockTile
-                    .frame(width: 196)
-                VStack(spacing: 6) {
-                    toolRow(
-                        .text,
-                        symbol: "text.viewfinder",
-                        title: localized("Text from Screen"),
-                        note: textNote
-                    ) { tools.captureText() }
-                    toolRow(
-                        .color,
-                        symbol: "eyedropper",
-                        title: localized("Color Picker"),
-                        note: colorNote,
-                        swatch: tools.colorResult?.color
-                    ) { tools.pickColor() }
-                    toolRow(
-                        .qr,
-                        symbol: "qrcode",
-                        title: localized("QR from Clipboard"),
-                        note: qrNote
-                    ) { tools.showQR() }
-                }
             }
             if let qr = tools.qr {
                 qrSheet(image: qr.image, text: qr.text, isLink: qr.isLink)
@@ -79,7 +67,7 @@ struct UtilitiesPane: View {
         return (localized("Turns the copied link into a code for your phone"), false)
     }
 
-    private func toolRow(
+    private func toolTile(
         _ tool: ScreenTools.Tool,
         symbol: String,
         title: String,
@@ -88,45 +76,42 @@ struct UtilitiesPane: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            HStack(spacing: 10) {
-                Image(systemName: symbol)
-                    .font(.system(size: 15, weight: .regular))
-                    .foregroundStyle(.white)
-                    .frame(width: 22)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.system(size: 11.5, weight: .medium))
-                        .foregroundStyle(.white)
-                    Text(verbatim: note.text)
-                        .font(.system(size: 10))
-                        .foregroundStyle(note.isProblem ? Color.orange.opacity(0.9) : Theme.tertiary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                }
-                Spacer(minLength: 4)
+            square(title: title, note: note.text, isProblem: note.isProblem) {
                 if tools.busy == tool {
-                    ProgressView()
-                        .controlSize(.small)
+                    ProgressView().controlSize(.small)
                 } else if let swatch {
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
                         .fill(Color(nsColor: swatch))
-                        .frame(width: 18, height: 18)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                .strokeBorder(Theme.hairline, lineWidth: 1)
-                        )
+                        .frame(width: 30, height: 30)
+                } else {
+                    Image(systemName: symbol)
                 }
             }
-            .padding(.horizontal, 10)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(Theme.surface)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(.plain)
         .disabled(tools.busy != nil)
+    }
+
+    private func square<Mark: View>(
+        title: String, note: String, isProblem: Bool, @ViewBuilder mark: () -> Mark
+    ) -> some View {
+        VStack(spacing: 9) {
+            mark()
+                .font(.system(size: 24, weight: .regular))
+                .frame(height: 32)
+            Text(verbatim: title)
+                .font(.system(size: 14, weight: .semibold))
+            Text(verbatim: note.replacingOccurrences(of: "\n", with: " "))
+                .font(.system(size: 12))
+                .foregroundStyle(isProblem ? Color.orange : Look.text2)
+                .lineLimit(6)
+        }
+        .foregroundStyle(.white)
+        .multilineTextAlignment(.center)
+        .padding(11)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .tile(18)
+        .contentShape(Rectangle())
     }
 
     private func qrSheet(image: NSImage, text: String, isLink: Bool) -> some View {
@@ -142,15 +127,15 @@ struct UtilitiesPane: View {
                 )
             VStack(alignment: .leading, spacing: 8) {
                 Text(localized("Point your phone's camera at the code"))
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(.white)
                 Text(isLink
                      ? localized("The phone opens the link")
                      : localized("The phone opens a page with a Copy button"))
-                    .font(.system(size: 10.5, weight: .medium))
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Theme.secondary)
                 Text(verbatim: text)
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(Theme.tertiary)
                     .lineLimit(2)
                     .truncationMode(.middle)
@@ -158,7 +143,7 @@ struct UtilitiesPane: View {
                     tools.closeQR()
                 } label: {
                     Text(localized("Close"))
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.system(size: 12.5, weight: .medium))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 14)
                         .frame(height: 24)
@@ -183,31 +168,9 @@ struct UtilitiesPane: View {
         Button {
             press()
         } label: {
-            VStack(spacing: 8) {
+            square(title: title, note: caption, isProblem: reason != nil) {
                 Image(systemName: reason == nil ? "keyboard" : "hand.raised.fill")
-                    .font(.system(size: 26, weight: .light))
-                    .foregroundStyle(reason == nil ? .white : Color.white.opacity(0.75))
-
-                Text(title)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.white)
-
-                Text(caption)
-                    .font(.system(size: 10))
-                    .foregroundStyle(Theme.tertiary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 10)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Theme.surface)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(Theme.hairline, lineWidth: 1)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)
         .animation(Theme.contentAnimation, value: reason)

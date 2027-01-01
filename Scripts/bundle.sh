@@ -27,8 +27,11 @@ git -C "$ROOT" diff --quiet HEAD 2>/dev/null || COMMIT="$COMMIT+"
 echo "==> Krylo $VERSION (build $BUILD, $COMMIT)"
 
 echo "==> swift build -c $CONFIG"
-swift build -c "$CONFIG" --package-path "$ROOT"
-BIN="$(swift build -c "$CONFIG" --package-path "$ROOT" --show-bin-path)/Krylo"
+# SWIFT_FLAGS: extra switches, e.g. "-Xswiftc -DTOUR" for the screenshots job.
+# shellcheck disable=SC2086
+swift build -c "$CONFIG" --package-path "$ROOT" ${SWIFT_FLAGS:-}
+# shellcheck disable=SC2086
+BIN="$(swift build -c "$CONFIG" --package-path "$ROOT" ${SWIFT_FLAGS:-} --show-bin-path)/Krylo"
 
 echo "==> assembling $APP"
 rm -rf "$APP"
@@ -63,6 +66,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <string>Krylo показывает ближайшие встречи и кнопку подключения к ним.</string>
     <key>NSCalendarsUsageDescription</key>
     <string>Krylo показывает ближайшие встречи и кнопку подключения к ним.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Krylo показывает вас в «Зеркале». Камера включается только по нажатию, ничего не записывается.</string>
     <key>NSHumanReadableCopyright</key><string>MIT License</string>
 </dict>
 </plist>

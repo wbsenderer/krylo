@@ -9,6 +9,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var privacySectionItems: [PrivacyMode.Section: NSMenuItem] = [:]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // With a mouse plugged in macOS gives every scroll view a permanent
+        // light bar, which on black tiles reads as a broken edge.
+        UserDefaults.standard.set("WhenScrolling", forKey: "AppleShowScrollBars")
         controller = NotchController()
         controller?.install()
         installStatusItem()

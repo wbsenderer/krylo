@@ -1,5 +1,7 @@
 import AppKit
+import ImageIO
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// What fills the open panel behind its content.
 ///
@@ -16,6 +18,10 @@ enum PanelBackgroundStyle: String, CaseIterable, Identifiable {
     case sunset
     case forest
     case graphite
+    case lilac
+    case ember
+    /// A picture of the user's own.
+    case photo
 
     var id: String { rawValue }
 
@@ -28,6 +34,9 @@ enum PanelBackgroundStyle: String, CaseIterable, Identifiable {
         case .sunset: localized("Sunset")
         case .forest: localized("Forest")
         case .graphite: localized("Graphite")
+        case .lilac: localized("Lilac")
+        case .ember: localized("Ember")
+        case .photo: localized("Your Photo")
         }
     }
 
@@ -36,12 +45,14 @@ enum PanelBackgroundStyle: String, CaseIterable, Identifiable {
     /// `nil` for the two styles whose colours are not fixed.
     var presetColors: [Color]? {
         switch self {
-        case .black, .artwork: nil
+        case .black, .artwork, .photo: nil
         case .aurora: [Color(red: 0.24, green: 0.13, blue: 0.42), Color(red: 0.05, green: 0.27, blue: 0.33)]
         case .ocean: [Color(red: 0.04, green: 0.16, blue: 0.36), Color(red: 0.02, green: 0.30, blue: 0.40)]
         case .sunset: [Color(red: 0.42, green: 0.13, blue: 0.18), Color(red: 0.40, green: 0.22, blue: 0.08)]
         case .forest: [Color(red: 0.05, green: 0.25, blue: 0.16), Color(red: 0.16, green: 0.26, blue: 0.08)]
         case .graphite: [Color(white: 0.20), Color(white: 0.09)]
+        case .lilac: [Color(red: 0.36, green: 0.22, blue: 0.47), Color(red: 0.50, green: 0.20, blue: 0.34)]
+        case .ember: [Color(red: 0.30, green: 0.07, blue: 0.07), Color(red: 0.58, green: 0.20, blue: 0.09)]
         }
     }
 
@@ -70,7 +81,7 @@ struct PanelBackgroundView: View {
 
     private var colors: [Color]? {
         switch style {
-        case .black: nil
+        case .black, .photo: nil
         case .artwork: artworkColors ?? PanelBackgroundStyle.artworkFallback
         default: style.presetColors
         }
@@ -78,10 +89,24 @@ struct PanelBackgroundView: View {
 
     var body: some View {
         GeometryReader { proxy in
-            if let colors, colors.count >= 2 {
-                LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
-                    .mask(fade(height: proxy.size.height))
+            ZStack {
+                if style == .photo, let photo = BackgroundPhoto.shared.image {
+                    Image(nsImage: photo)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                        // Grown a little, so the blur does not fade the edges.
+                        .scaleEffect(1 + config.backgroundBlur / 120)
+                        .blur(radius: config.backgroundBlur, opaque: true)
+                        .clipped()
+                } else if let colors, colors.count >= 2 {
+                    LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
+                }
+                if style != .black {
+                    Color.black.opacity(config.backgroundDim)
+                }
             }
+            .mask(fade(height: proxy.size.height))
         }
         .allowsHitTesting(false)
         .animation(.easeInOut(duration: 0.6), value: colors)
@@ -111,6 +136,40 @@ struct PanelBackgroundView: View {
             startPoint: .top,
             endPoint: .bottom
         )
+    }
+}
+
+/// The user's own background picture, copied into Krylo's folder so that the
+/// original may be moved or deleted.
+@MainActor
+final class BackgroundPhoto {
+    static let shared = BackgroundPhoto()
+    private static let file = Support.file("background.jpg")
+
+    private(set) lazy var image: NSImage? = NSImage(contentsOf: Self.file)
+
+    func choose() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        panel.level = .modalPanel
+        NSApp.activate(ignoringOtherApps: true)
+        guard panel.runModal() == .OK, let url = panel.url,
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return }
+        // Shrunk to what the panel can show: a photo straight off a phone
+        // would sit in memory at fifty megabytes.
+        let options = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 1800,
+        ] as CFDictionary
+        guard let small = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { return }
+        let bitmap = NSBitmapImageRep(cgImage: small)
+        guard let data = bitmap.representation(using: .jpeg, properties: [.compressionFactor: 0.9]) else { return }
+        try? data.write(to: Self.file, options: .atomic)
+        image = NSImage(cgImage: small, size: NSSize(width: small.width, height: small.height))
+        let config = ConfigStore.shared
+        config.panelBackground = PanelBackgroundStyle.photo.rawValue
+        if config.tileOpacity > 0.95 { config.tileOpacity = 0.72 }
     }
 }
 
@@ -209,46 +268,6 @@ enum ArtworkPalette {
             hue: Double(c.h),
             saturation: Double(min(c.s, 0.8)),
             brightness: Double(min(max(c.b, 0.16), cap))
-        )
-    }
-}
-
-/// A small round preview of a style, for the picker in Settings.
-struct PanelBackgroundSwatch: View {
-    let style: PanelBackgroundStyle
-    let selected: Bool
-
-    var body: some View {
-        ZStack {
-            switch style {
-            case .black:
-                Circle().fill(Color.black)
-            case .artwork:
-                Circle().fill(
-                    AngularGradient(
-                        colors: [.pink, .orange, .yellow, .green, .blue, .purple, .pink],
-                        center: .center
-                    )
-                )
-                Image(systemName: "music.note")
-                    .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.6), radius: 1)
-            default:
-                Circle().fill(
-                    LinearGradient(
-                        colors: style.presetColors ?? [.black],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-            }
-        }
-        .frame(width: 18, height: 18)
-        .overlay(Circle().strokeBorder(Theme.hairline, lineWidth: 1))
-        .padding(2)
-        .overlay(
-            Circle().strokeBorder(selected ? Color.white : Color.clear, lineWidth: 1.5)
         )
     }
 }

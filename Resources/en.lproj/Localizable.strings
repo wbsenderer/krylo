@@ -4,12 +4,11 @@
 
 /* Tabs */
 "Music" = "Music";
-"Shelf" = "Shelf";
+"Shelf" = "Tray";
 "Clipboard" = "Clipboard";
 "Snippets" = "Snippets";
 "Calendar" = "Calendar";
 "Translate" = "Translate";
-"Currency" = "Currency";
 "Settings" = "Settings";
 
 /* Menu bar */
@@ -17,33 +16,27 @@
 "Quit" = "Quit";
 
 /* Settings tab */
-"General" = "General";
 "Launch at Login" = "Launch at Login";
 "Show Menu Bar Icon" = "Show Menu Bar Icon";
 "Open Delay" = "Open Delay";
 "%d ms" = "%d ms";
-"Show in Panel" = "Show in Panel";
 "Displays" = "Displays";
-"Show on All Displays" = "Show on All Displays";
 "Full-Height Notch Without a Cutout" = "Full-Height Notch Without a Cutout";
 
 "Screenshots" = "Screenshots";
 "Save Clipboard Screenshots" = "Save Clipboard Screenshots";
 "Watch Screenshots Folder" = "Watch Screenshots Folder";
 "Choose Screenshots Folder" = "Choose Screenshots Folder";
-"Cyclop will watch this folder for new screenshots and add them to the shelf." = "Krylo will watch this folder for new screenshots and add them to the shelf.";
+"Cyclop will watch this folder for new screenshots and add them to the shelf." = "Krylo will watch this folder for new screenshots and add them to the tray.";
 "Watch" = "Watch";
 "Show Screenshots Folder" = "Show Screenshots Folder";
 "Clear Screenshots Folder" = "Clear Screenshots Folder";
 "Clear Screenshots Folder (%@)" = "Clear Screenshots Folder (%@)";
 "Show Snippets File" = "Show Snippets File";
 
-"Configuration" = "Configuration";
 "Show Config File" = "Show Config File";
 "config.json is broken — click to open; nothing is overwritten" = "config.json is broken — click to open; nothing is overwritten";
 
-"Cyclop" = "Krylo";
-"Quit Cyclop" = "Quit Krylo";
 
 /* Shelf */
 "Selected: %d" = "Selected: %d";
@@ -52,7 +45,7 @@
 "Copy" = "Copy";
 "Open" = "Open";
 "Show in Finder" = "Show in Finder";
-"Remove from Shelf" = "Remove from Shelf";
+"Remove from Shelf" = "Remove from Tray";
 
 /* Media */
 "No artwork" = "No artwork";
@@ -68,7 +61,6 @@
 
 /* Notes */
 "Notes" = "Notes";
-"New Note" = "New Note";
 "Empty note" = "Empty note";
 "Jot something down…" = "Jot something down…";
 
@@ -85,10 +77,8 @@
 
 /* Calendar */
 "Join" = "Join";
-"Join · %@" = "Join · %@";
-"No other meetings this week" = "No other meetings this week";
 "See your next meetings" = "See your next meetings";
-"Cyclop needs access to Calendar. It is the only permission\nthe app asks for, and only for this tab." = "Krylo needs access to Calendar. It is the only permission\nthe app asks for, and only for this tab.";
+"Krylo needs access to Calendar to show what is next.\nIt is asked for only here." = "Krylo needs access to Calendar to show what is next.\nIt is asked for only here.";
 "Continue" = "Continue";
 "Calendar access is off" = "Calendar access is off";
 "Settings → Privacy → Calendars" = "Settings → Privacy → Calendars";
@@ -123,9 +113,7 @@
 
 "Teleprompter" = "Teleprompter";
 "Paste the script here" = "Paste the script here";
-"Ready" = "Ready";
 "Done" = "Done";
-"Utilities" = "Utilities";
 "Lock Keyboard" = "Lock Keyboard";
 "Wipe the keys and the screen. Hold Esc or − for %d s to\nunlock; it also unlocks by itself after a minute" = "Wipe the keys and the screen. Hold Esc or − for %d s to\nunlock; it also unlocks by itself after a minute";
 "Allow in Settings" = "Allow in Settings";
@@ -157,11 +145,9 @@
 "Custom Image…" = "Custom Image…";
 "Choose a picture for the menu bar. A silhouette on a transparent background looks best." = "Choose a picture for the menu bar. A silhouette on a transparent background looks best.";
 
-"Music and Timer in Folded Notch" = "Music and Timer in Folded Notch";
 
 /* Timer, system, utilities */
 "%@ left" = "%@ left";
-"%@ of %@" = "%@ of %@";
 "%d h %d min" = "%d h %d min";
 "%d min" = "%d min";
 "Battery" = "Battery";
@@ -176,7 +162,6 @@
 "GB" = "GB";
 "Heaviest right now" = "Heaviest right now";
 "KB/s" = "KB/s";
-"Lap %d" = "Lap %d";
 "MB/s" = "MB/s";
 "Memory" = "Memory";
 "Network" = "Network";
@@ -187,7 +172,6 @@
 "QR from Clipboard" = "QR from Clipboard";
 "Select an area — its text goes to the clipboard" = "Select an area — its text goes to the clipboard";
 "Stopwatch" = "Stopwatch";
-"System" = "System";
 "Text from Screen" = "Text from Screen";
 "Timer" = "Timer";
 "Too long for a QR code" = "Too long for a QR code";
@@ -216,47 +200,32 @@
 
 /* Power schedule */
 "Power" = "Power";
-"Power On" = "Power On";
-"Power Off" = "Power Off";
-"No Schedule" = "No Schedule";
-"Loading schedule…" = "Loading schedule…";
 "Can't reach the schedule site" = "Can't reach the schedule site";
-"No more outages scheduled" = "No more outages scheduled";
 "No outages scheduled" = "No outages scheduled";
 "No schedule for tomorrow yet" = "No schedule for tomorrow yet";
 "%@ without power" = "%@ without power";
 "Schedule changed" = "Schedule changed";
 "was: %@" = "was: %@";
-"Queue %@ · updated %@" = "Queue %@ · updated %@";
 "Queue %@" = "Queue %@";
 "Refresh Schedule" = "Refresh Schedule";
-"Power (Prykarpattyaoblenergo)" = "Power (Prykarpattyaoblenergo)";
+"Power (Prykarpattyaoblenergo)" = "Prykarpattyaoblenergo schedule";
 "Queue" = "Queue";
 "Warn in the Notch" = "Warn in the Notch";
 "Warn Before" = "Warn Before";
 "Show While the Power Is Off" = "Show While the Power Is Off";
 
 /* Clock and language */
-"Date and Time in the Notch" = "Date and Time in the Notch";
 "Language" = "Language";
 "Auto" = "Auto";
 "The language changes after a restart" = "The language changes after a restart";
 "Restart" = "Restart";
-"until it goes" = "until it goes";
-"until it's back" = "until it's back";
-"off at %@" = "off at %@";
-"on at %@" = "on at %@";
 "Notify Before a Cut" = "Notify Before a Cut";
 "Power goes off in %d min" = "Power goes off in %d min";
 "Queue %@ · %@" = "Queue %@ · %@";
 
 /* Shortcuts, rails, pins */
-"Switch Translation Language" = "Switch Translation Language";
 "Pin" = "Pin";
 "Unpin" = "Unpin";
-"Left Rail" = "Left Rail";
-"Right Rail" = "Right Rail";
-"Drag to reorder or move to the other rail" = "Drag to reorder or move to the other rail";
 "Reset Order" = "Reset Order";
 "Keyboard Shortcuts" = "Keyboard Shortcuts";
 "Tabs" = "Tabs";
@@ -265,7 +234,6 @@
 "Queue %@ · %@ · schedule changed" = "Queue %@ · %@ · schedule changed";
 "Outage extended until %@" = "Outage extended until %@";
 "Power is off until %@" = "Power is off until %@";
-"Back to Current Meeting" = "Back to Current Meeting";
 "Drag to reorder" = "Drag to reorder";
 
 /* Mail */
@@ -320,3 +288,268 @@
 "Queue %@ · was %@" = "Queue %@ · was %@";
 "schedule not updated since %@" = "schedule not updated since %@";
 "schedule not updated" = "schedule not updated";
+
+/* Krylo 2 */
+"%@ into…" = "%@ into…";
+"%d d" = "%d d";
+"1 hour" = "1 hour";
+"AI" = "AI";
+"Accent" = "Accent";
+"Activity" = "Activity";
+"Add" = "Add";
+"Add a countdown" = "Add a countdown";
+"Add an App" = "Add an App";
+"AirDrop is not available" = "AirDrop is not available";
+"Allow" = "Allow";
+"Allow the camera in System Settings → Privacy" = "Allow the camera in System Settings → Privacy";
+"Allowed: %@" = "Allowed: %@";
+"Answer in the Terminal" = "Answer in the Terminal";
+"Apps" = "Apps";
+"Arrange in the Panel" = "Arrange in the Panel";
+"Back" = "Back";
+"Battery is low" = "Battery is low";
+"Blur" = "Blur";
+"Break" = "Break";
+"Brightness" = "Brightness";
+"Browser Downloads" = "Browser Downloads";
+"Cancel" = "Cancel";
+"Change Size" = "Change Size";
+"Charging and Low Battery" = "Charging and Low Battery";
+"Check Internet" = "Check Internet";
+"Choose Another Photo" = "Choose Another Photo";
+"Choose a city for the weather" = "Choose a city for the weather";
+"Choose what to follow" = "Choose what to follow";
+"City" = "City";
+"Claude Code asks for permission" = "Claude Code asks for permission";
+"Clock" = "Clock";
+"Cloudy" = "Cloudy";
+"Color" = "Color";
+"Command, for example: ls ~/Downloads" = "Command, for example: ls ~/Downloads";
+"Connect" = "Connect";
+"Connected" = "Connected";
+"Convert" = "Convert";
+"Converter" = "Converter";
+"Converting to %@" = "Converting to %@";
+"Copied" = "Copied";
+"Copy a link to a file first" = "Copy a link to a file first";
+"Countdown" = "Countdown";
+"Crypto" = "Crypto";
+"Currencies" = "Currencies";
+"Date" = "Date";
+"Date and Time" = "Date and Time";
+"Days and hours until something: a trip, a deadline, a birthday" = "Days and hours until something: a trip, a deadline, a birthday";
+"Declined: %@" = "Declined: %@";
+"Depth" = "Depth";
+"Dimming" = "Dimming";
+"Disconnect" = "Disconnect";
+"Disconnected" = "Disconnected";
+"Disk Space" = "Disk Space";
+"Download a Copied Link" = "Download a Copied Link";
+"Downloaded" = "Downloaded";
+"Downloading" = "Downloading";
+"Drag files to the notch" = "Drag files to the notch";
+"Drag to set the minutes" = "Drag to set the minutes";
+"Drizzle" = "Drizzle";
+"Drum" = "Drum";
+"Edits %@" = "Edits %@";
+"Ember" = "Ember";
+"Events" = "Events";
+"Files and Screenshots" = "Files and Screenshots";
+"Files: %d" = "Files: %d";
+"Finance" = "Finance";
+"Find a city" = "Find a city";
+"Finished" = "Finished";
+"Finished its turn" = "Finished its turn";
+"Finished with code %d" = "Finished with code %d";
+"Focus" = "Focus";
+"Focus and Break" = "Focus and Break";
+"Fog" = "Fog";
+"Got a task" = "Got a task";
+"Headphones Connected" = "Headphones Connected";
+"Home" = "Home";
+"Island" = "Island";
+"Keep Open" = "Keep Open";
+"Keep the Mac Awake" = "Keep the Mac Awake";
+"Krylo Settings" = "Krylo Settings";
+"Lamp" = "Lamp";
+"Left: %d" = "Left: %d";
+"Lights" = "Lights";
+"Lilac" = "Lilac";
+"Line" = "Line";
+"Load" = "Load";
+"Loading" = "Loading";
+"Lock the Screen" = "Lock the Screen";
+"Look" = "Look";
+"Looking for the words" = "Looking for the words";
+"Lyrics could not be loaded" = "Lyrics could not be loaded";
+"Lyrics on the whole screen" = "Lyrics on the whole screen";
+"Meeting" = "Meeting";
+"Metals" = "Metals";
+"Mirror" = "Mirror";
+"Mute" = "Mute";
+"My IP" = "My IP";
+"New Sheet" = "New Sheet";
+"Next Meeting" = "Next Meeting";
+"No cuts ahead" = "No cuts ahead";
+"No lyrics for this track" = "No lyrics for this track";
+"No meetings ahead" = "No meetings ahead";
+"No schedule yet" = "No schedule yet";
+"No such folder" = "No such folder";
+"No tiles yet. Press the grid button below to add some." = "No tiles yet. Press the grid button below to add some.";
+"Not running" = "Not running";
+"Notch" = "Notch";
+"Note" = "Note";
+"Nothing" = "Nothing";
+"Nothing finished yet" = "Nothing finished yet";
+"Nothing left for today" = "Nothing left for today";
+"Nothing planned for the week" = "Nothing planned for the week";
+"On Battery" = "On Battery";
+"Paper" = "Paper";
+"Partly Cloudy" = "Partly Cloudy";
+"Pause" = "Pause";
+"Poster" = "Poster";
+"Prices are unavailable right now" = "Prices are unavailable right now";
+"Quick Actions" = "Quick Actions";
+"Quiet" = "Quiet";
+"Quit Krylo" = "Quit Krylo";
+"Quote" = "Quote";
+"Rain" = "Rain";
+"Reads %@" = "Reads %@";
+"Remove" = "Remove";
+"Reset Tiles" = "Reset Tiles";
+"Resume" = "Resume";
+"Run" = "Run";
+"Runs %@" = "Runs %@";
+"Saved to Notes" = "Saved to Notes";
+"Screen" = "Screen";
+"Searches the code" = "Searches the code";
+"Searches the web" = "Searches the web";
+"Shape" = "Shape";
+"Shares" = "Shares";
+"Show in the Notch" = "Show in the Notch";
+"Show on the home page and in the notch" = "Show on the home page and in the notch";
+"Shows what Claude Code is doing and lets you answer its permission questions without going to the terminal. It adds a hook to ~/.claude/settings.json; the old file is kept beside it." = "Shows what Claude Code is doing and lets you answer its permission questions without going to the terminal. It adds a hook to ~/.claude/settings.json; the old file is kept beside it.";
+"Snow" = "Snow";
+"Sound" = "Sound";
+"Stage" = "Stage";
+"Stop" = "Stop";
+"Stopwatch is running" = "Stopwatch is running";
+"Take the Color from the Album Cover" = "Take the Color from the Album Cover";
+"Tasks" = "Tasks";
+"Terminal" = "Terminal";
+"The Mac can sleep again" = "The Mac can sleep again";
+"The Mac stays awake" = "The Mac stays awake";
+"The answer shows up here" = "The answer shows up here";
+"The file could not be downloaded" = "The file could not be downloaded";
+"This Week" = "This Week";
+"This file cannot be converted" = "This file cannot be converted";
+"This file could not be converted" = "This file could not be converted";
+"Thunderstorm" = "Thunderstorm";
+"Tile Opacity" = "Tile Opacity";
+"Timer and Stopwatch" = "Timer and Stopwatch";
+"To Notes" = "To Notes";
+"Tools" = "Tools";
+"Turn on the mirror" = "Turn on the mirror";
+"Typewriter" = "Typewriter";
+"Uptime" = "Uptime";
+"Volume" = "Volume";
+"Waits for your answer" = "Waits for your answer";
+"Weather" = "Weather";
+"What are we waiting for?" = "What are we waiting for?";
+"Whole Screen" = "Whole Screen";
+"Widen the Folded Notch" = "Widen the Folded Notch";
+"Words later" = "Words later";
+"Words sooner" = "Words sooner";
+"Working" = "Working";
+"Write a note" = "Write a note";
+"Your Photo" = "Your Photo";
+"s" = "s";
+"~/.claude/settings.json cannot be read, so it was left alone" = "~/.claude/settings.json cannot be read, so it was left alone";
+"Arrange Tiles" = "Arrange Tiles";
+"Gold" = "Gold";
+"Silver" = "Silver";
+"Copied text and pictures show up here" = "Copied text and pictures show up here";
+"%@ at %@ falls into an outage" = "%@ at %@ falls into an outage";
+"2 hours" = "2 hours";
+"24 hours" = "24 hours";
+"A name or a ticker" = "A name or a ticker";
+"Add Files" = "Add Files";
+"Always" = "Always";
+"Basics" = "Basics";
+"Behavior" = "Behavior";
+"Browser" = "Browser";
+"Change the format" = "Change the format";
+"Characters: %d" = "Characters: %d";
+"Choose Currencies" = "Choose Currencies";
+"Colors" = "Colors";
+"Comes back at %@" = "Comes back at %@";
+"Disk" = "Disk";
+"Earlier" = "Earlier";
+"Edit" = "Edit";
+"Faster" = "Faster";
+"File" = "File";
+"Fold" = "Fold";
+"Fold the Notch and Look" = "Fold the Notch and Look";
+"For music, timers and the display above" = "For music, timers and the display above";
+"From open-meteo.com, free and without an account. Your location is not asked for." = "From open-meteo.com, free and without an account. Your location is not asked for.";
+"Goes off at %@, back at %@" = "Goes off at %@, back at %@";
+"Goes off tomorrow at %@, back at %@" = "Goes off tomorrow at %@, back at %@";
+"Happening Now" = "Happening Now";
+"Hides mail, clipboard, notes and meetings" = "Hides mail, clipboard, notes and meetings";
+"Higher" = "Higher";
+"Home Tiles" = "Home Tiles";
+"How Long" = "How Long";
+"Into the Tray" = "Into the Tray";
+"Keep at hand" = "Keep at hand";
+"Lap" = "Lap";
+"Larger Text" = "Larger Text";
+"Later" = "Later";
+"Link" = "Link";
+"Links" = "Links";
+"Lower" = "Lower";
+"My Script" = "My Script";
+"New task, a time if there is one: 18:00" = "New task, a time if there is one: 18:00";
+"No" = "No";
+"No meetings on this day" = "No meetings on this day";
+"No power for another %@" = "No power for another %@";
+"Nothing found" = "Nothing found";
+"Nothing here yet. Press Add and pick what to follow." = "Nothing here yet. Press Add and pick what to follow.";
+"Now" = "Now";
+"Open on Hover" = "Open on Hover";
+"Panel Background" = "Panel Background";
+"Picture" = "Picture";
+"Pictures" = "Pictures";
+"Pinned" = "Pinned";
+"Pinned in the notch" = "Pinned in the notch";
+"Power for another %@" = "Power for another %@";
+"Press a file to send it or change its format; ⌘-click picks several. Drag one out to use it." = "Press a file to send it or change its format; ⌘-click picks several. Drag one out to use it.";
+"Press to hide or show, drag to rearrange" = "Press to hide or show, drag to rearrange";
+"Privacy Mode" = "Privacy Mode";
+"Reset" = "Reset";
+"Search" = "Search";
+"Send to a device nearby" = "Send to a device nearby";
+"Show a warning" = "Show a warning";
+"Show how it looks" = "Show how it looks";
+"Slower" = "Slower";
+"Smaller Text" = "Smaller Text";
+"Standby" = "Standby";
+"Start" = "Start";
+"Symbol and Color" = "Symbol and Color";
+"The agent waits for a task" = "The agent waits for a task";
+"The first line that is on shows in the folded notch" = "The first line that is on shows in the folded notch";
+"The power goes off soon" = "The power goes off soon";
+"The schedule has no more outages" = "The schedule has no more outages";
+"The schedule is being loaded" = "The schedule is being loaded";
+"To the Beginning" = "To the Beginning";
+"Try" = "Try";
+"Until %@" = "Until %@";
+"When off, the notch opens only with a click or a shortcut" = "When off, the notch opens only with a click or a shortcut";
+"Words" = "Words";
+"Your Own Shade" = "Your Own Shade";
+"h" = "h";
+"is" = "is";
+"min" = "min";
+"or until" = "or until";
+"project %@" = "project %@";
+"up to %@" = "up to %@";
+"%d h" = "%d h";

@@ -55,7 +55,7 @@ struct CurrencyPane: View {
                     currencies.swap()
                 } label: {
                     Image(systemName: "arrow.left.arrow.right")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(Theme.secondary)
                         .frame(width: 28, height: 28)
                         .background(
@@ -80,7 +80,7 @@ struct CurrencyPane: View {
 
             if let failure = currencies.failure, currencies.rates.isEmpty {
                 Text(failure)
-                    .font(.system(size: 10))
+                    .font(.system(size: 12))
                     .foregroundStyle(Theme.secondary)
                     .lineLimit(2)
             }
@@ -101,15 +101,15 @@ struct CurrencyPane: View {
             } label: {
                 HStack(spacing: 6) {
                     Text(code.uppercased())
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(.white)
                     Text(name)
-                        .font(.system(size: 10))
+                        .font(.system(size: 12))
                         .foregroundStyle(Theme.tertiary)
                         .lineLimit(1)
                     Spacer(minLength: 2)
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 8, weight: .bold))
+                        .font(.system(size: 9.5, weight: .bold))
                         .foregroundStyle(Theme.tertiary)
                 }
                 .padding(.horizontal, 8)
@@ -151,11 +151,11 @@ struct CurrencyPane: View {
         return VStack(spacing: 6) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Theme.tertiary)
                 TextField(localized("Search currency"), text: $query)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 11))
+                    .font(.system(size: 12.5))
                     .foregroundStyle(.white)
                     .tint(Theme.secondary)
                     .focused($focused, equals: .search)
@@ -170,7 +170,7 @@ struct CurrencyPane: View {
                 if !query.isEmpty {
                     Button { query = "" } label: {
                         Image(systemName: "xmark")
-                            .font(.system(size: 9, weight: .semibold))
+                            .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(Theme.secondary)
                     }
                     .buttonStyle(.plain)
@@ -179,7 +179,7 @@ struct CurrencyPane: View {
                 Button(localized("Done")) { closePicker() }
                     .buttonStyle(.plain)
                     .pointerStyle(.default)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(.white)
             }
             .padding(.horizontal, 9)
@@ -191,13 +191,13 @@ struct CurrencyPane: View {
 
             if let failure = currencies.failure, currencies.currencies.isEmpty {
                 Text(failure)
-                    .font(.system(size: 11))
+                    .font(.system(size: 12.5))
                     .foregroundStyle(Theme.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .padding(.top, 8)
             } else if matches.isEmpty {
                 Text(localized("No currencies match"))
-                    .font(.system(size: 11))
+                    .font(.system(size: 12.5))
                     .foregroundStyle(Theme.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .padding(.top, 8)
@@ -210,17 +210,17 @@ struct CurrencyPane: View {
                             } label: {
                                 HStack(spacing: 8) {
                                     Text(currency.displayCode)
-                                        .font(.system(size: 11, weight: .semibold).monospaced())
+                                        .font(.system(size: 12.5, weight: .semibold).monospaced())
                                         .foregroundStyle(.white)
                                         .frame(width: 44, alignment: .leading)
                                     Text(currency.name)
-                                        .font(.system(size: 11))
+                                        .font(.system(size: 12.5))
                                         .foregroundStyle(Theme.secondary)
                                         .lineLimit(1)
                                     Spacer(minLength: 0)
                                     if currency.code == selected {
                                         Image(systemName: "checkmark")
-                                            .font(.system(size: 10, weight: .bold))
+                                            .font(.system(size: 12, weight: .bold))
                                             .foregroundStyle(.white)
                                     }
                                 }

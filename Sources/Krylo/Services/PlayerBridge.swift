@@ -13,6 +13,9 @@ enum PlayerApp: String, CaseIterable {
         }
     }
 
+    @MainActor
+    var isInstalled: Bool { NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) != nil }
+
     var displayName: String {
         switch self {
         case .music: return "Apple Music"

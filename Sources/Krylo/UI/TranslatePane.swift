@@ -13,13 +13,14 @@ struct TranslatePane: View {
     @Binding var wantsKeyboard: Bool
 
     @FocusState private var focused: Bool
+    @Environment(\.krAccent) private var accent
     @State private var configuration: TranslationSession.Configuration?
     /// Measured once, off the layout path. See `body`.
     @State private var paneSize: CGSize = .zero
 
     /// Largest first. Four rungs, far enough apart that a change is always a
     /// deliberate-looking drop rather than a wobble.
-    private let ladder: [CGFloat] = [27, 20, 15, 11]
+    private let ladder: [CGFloat] = [24, 19, 15, 12]
 
     var body: some View {
         let font = fontSize(in: paneSize)
@@ -58,7 +59,7 @@ struct TranslatePane: View {
             if !translator.input.isEmpty {
                 Button { translator.reset() } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Theme.secondary)
                 }
                 .buttonStyle(.plain)
@@ -92,24 +93,19 @@ struct TranslatePane: View {
                     return .handled
                 }
         }
-        .padding(10)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Theme.surface)
-        )
+
     }
 
     // MARK: - Right
 
     private func result(_ font: CGFloat) -> some View {
-        column(Translator.name(translator.route.target), onTitle: { translator.cycleTarget() }) {
+        column("", switchable: true) {
             if !translator.output.isEmpty {
                 CopyButton { translator.copyOutput() }
             }
         } content: {
             outcome(font)
         }
-        .padding(10)
     }
 
     @ViewBuilder
@@ -117,7 +113,7 @@ struct TranslatePane: View {
         if let failure = translator.failure {
             VStack(alignment: .leading, spacing: 6) {
                 Text(failure)
-                    .font(.system(size: 11))
+                    .font(.system(size: 12.5))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 10) {
@@ -128,15 +124,15 @@ struct TranslatePane: View {
                 }
                 .buttonStyle(.plain)
                 .pointerStyle(.default)
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.white)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else if !translator.output.isEmpty {
             ScrollView(showsIndicators: false) {
                 Text(translator.output)
-                    .font(.system(size: font))
-                    .foregroundStyle(.white)
+                    .font(.system(size: font, weight: .semibold))
+                    .foregroundStyle(accent)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
             }
@@ -162,8 +158,8 @@ struct TranslatePane: View {
     /// minus the gap, minus the padding, minus the title row above it.
     private func textArea(in size: CGSize) -> CGSize {
         CGSize(
-            width: max(40, (size.width - 10) / 2 - 20),
-            height: max(40, size.height - 40)
+            width: max(40, (size.width - 10) / 2 - 30),
+            height: max(40, size.height - 72)
         )
     }
 
@@ -185,42 +181,36 @@ struct TranslatePane: View {
 
     // MARK: - Shared
 
-    /// A column with its language on top. With `onTitle` the language is a
-    /// switch: a click moves on to the next one.
+    /// A column: the language above, the text on a tile under it. On the
+    /// right the language is a choice of every other one.
     private func column<Accessory: View, Content: View>(
         _ title: String,
-        onTitle: (() -> Void)? = nil,
+        switchable: Bool = false,
         @ViewBuilder accessory: () -> Accessory,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 9) {
             HStack(spacing: 6) {
-                if let onTitle {
-                    Button(action: onTitle) {
-                        HStack(spacing: 3) {
-                            Text(title.uppercased())
-                                .font(.system(size: 9, weight: .semibold))
-                                .tracking(0.8)
-                            Image(systemName: "chevron.up.chevron.down")
-                                .font(.system(size: 7.5, weight: .bold))
-                        }
-                        .foregroundStyle(Theme.secondary)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .help(localized("Switch Translation Language"))
+                if switchable {
+                    Segments(
+                        translator.targets.map { $0.id },
+                        title: { id in translator.targets.first { $0.id == id }?.name ?? id },
+                        selection: translator.targets.first { $0.chosen }?.id
+                    ) { translator.chooseTarget($0) }
                 } else {
-                    Text(title.uppercased())
-                        .font(.system(size: 9, weight: .semibold))
-                        .tracking(0.8)
-                        .foregroundStyle(Theme.tertiary)
+                    Text(verbatim: title)
+                        .font(.system(size: 14.5, weight: .bold))
+                        .foregroundStyle(.white)
                 }
                 Spacer(minLength: 4)
                 accessory()
             }
-            .frame(height: 14)
+            .frame(height: 34)
 
             content()
+                .padding(13)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .tile(18)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }

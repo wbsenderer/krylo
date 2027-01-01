@@ -50,19 +50,44 @@ final class SystemMonitor: ObservableObject {
 
     private static let historyLength = 60
 
+    private var watchers = 0
+    /// Whether the folded notch wants a number. It is on screen all day, so it
+    /// gets a slow sample and no list of processes.
+    private var keepsGlance = false
+
+    func setGlance(_ on: Bool) {
+        guard on != keepsGlance else { return }
+        keepsGlance = on
+        if on { begin() } else if watchers == 0 { end() }
+    }
+
+    /// Counted: a home tile and the Tools tab may both be watching while one
+    /// fades into the other.
     func start() {
+        watchers += 1
+        if watchers == 1, keepsGlance { end() }
+        begin()
+    }
+
+    private func begin() {
         guard loop == nil else { return }
         tick = 0
         loop = Task { [weak self] in
             while !Task.isCancelled {
                 guard let monitor = self else { return }
                 monitor.sample()
-                try? await Task.sleep(for: .seconds(1))
+                try? await Task.sleep(for: .seconds(monitor.watchers > 0 ? 1 : 5))
             }
         }
     }
 
     func stop() {
+        watchers = max(0, watchers - 1)
+        guard watchers == 0, !keepsGlance else { return }
+        end()
+    }
+
+    private func end() {
         loop?.cancel()
         loop = nil
         // A rate measured across the time the pane was closed would be an
@@ -76,7 +101,7 @@ final class SystemMonitor: ObservableObject {
         sampleMemory()
         sampleNetwork()
         if tick % 10 == 0 { sampleBattery() }
-        if tick % 2 == 0 { refreshTopProcesses() }
+        if tick % 2 == 0, watchers > 0 { refreshTopProcesses() }
         tick += 1
     }
 
@@ -173,12 +198,13 @@ final class SystemMonitor: ObservableObject {
     // MARK: - Battery
 
     private func sampleBattery() {
+        battery = Self.readBattery()
+    }
+
+    nonisolated static func readBattery() -> Battery? {
         guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
               let list = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef]
-        else {
-            battery = nil
-            return
-        }
+        else { return nil }
         for source in list {
             guard let description = IOPSGetPowerSourceDescription(info, source)?
                     .takeUnretainedValue() as? [String: Any],
@@ -189,16 +215,26 @@ final class SystemMonitor: ObservableObject {
             let maximum = description["Max Capacity"] as? Int ?? 100
             let toEmpty = description["Time to Empty"] as? Int ?? -1
             let toFull = description["Time to Full Charge"] as? Int ?? -1
-            battery = Battery(
+            return Battery(
                 percent: maximum > 0 ? current * 100 / maximum : current,
                 isCharging: description["Is Charging"] as? Bool ?? false,
                 onPower: description["Power Source State"] as? String == "AC Power",
                 minutesToEmpty: toEmpty > 0 ? toEmpty : nil,
                 minutesToFull: toFull > 0 ? toFull : nil
             )
-            return
         }
-        battery = nil
+        return nil
+    }
+
+    // MARK: - Disk
+
+    /// Free space the way Finder counts it, purgeable included.
+    nonisolated static func readDisk() -> (free: Int64, total: Int64)? {
+        let keys: Set<URLResourceKey> = [.volumeAvailableCapacityForImportantUsageKey, .volumeTotalCapacityKey]
+        guard let values = try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: keys),
+              let free = values.volumeAvailableCapacityForImportantUsage,
+              let total = values.volumeTotalCapacity else { return nil }
+        return (free, Int64(total))
     }
 
     // MARK: - Processes

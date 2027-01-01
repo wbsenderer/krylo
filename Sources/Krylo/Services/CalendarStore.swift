@@ -170,11 +170,15 @@ final class CalendarStore: ObservableObject {
     }
 
     private static func currentAccess() -> Access {
+        #if TOUR
+        return .granted
+        #else
         switch EKEventStore.authorizationStatus(for: .event) {
         case .fullAccess: return .granted
         case .notDetermined: return .notRequested
         default: return .denied
         }
+        #endif
     }
 
     /// Calendars unchecked in Calendar.app's sidebar. EventKit has no public
@@ -239,7 +243,34 @@ final class CalendarStore: ObservableObject {
 
     // MARK: - Loading
 
+    #if TOUR
+    /// Meetings for the screenshots, where there is no calendar to read.
+    func pretend() {
+        access = .granted
+        let today = Foundation.Calendar.current.startOfDay(for: Date())
+        let soon = Date().addingTimeInterval(21 * 60)
+        let list: [(String, Date, String?)] = [
+            ("Синк по CRM", soon, "https://meet.google.com/abc-defg-hij"),
+            ("Отчёт за месяц", today.addingTimeInterval(86_400 * 2 + 39_600), nil),
+            ("Созвон с Джоном", today.addingTimeInterval(86_400 * 5 + 64_800), "https://zoom.us/j/123456789"),
+        ]
+        monthMeetings = list.enumerated().map { index, item in
+            let link = item.2.flatMap(URL.init(string:))
+            return Meeting(
+                id: "tour-\(index)", title: item.0, start: item.1, end: item.1.addingTimeInterval(1800),
+                calendarColor: .systemTeal, link: link, provider: link.flatMap { MeetingLink.provider(for: $0) },
+                accountID: "tour"
+            )
+        }
+        meetings = monthMeetings
+        now = Date()
+    }
+    #endif
+
     func reload() {
+        #if TOUR
+        return
+        #endif
         guard access == .granted else { return }
         let hidden = Self.hiddenCalendarIdentifiers()
         let calendars = store.calendars(for: .event)
@@ -269,6 +300,7 @@ final class CalendarStore: ObservableObject {
 
         guard !calendars.isEmpty else {
             meetings = []
+            monthMeetings = []
             now = Date()
             return
         }
@@ -276,12 +308,14 @@ final class CalendarStore: ObservableObject {
         // part of the day the list shows, greyed out once they are over.
         let start = Foundation.Calendar.current.startOfDay(for: Date())
         loadedDay = start
-        let predicate = store.predicateForEvents(
-            withStart: start,
-            end: Date().addingTimeInterval(horizon),
-            calendars: calendars
-        )
-        meetings = store.events(matching: predicate)
+        meetings = events(from: start, to: Date().addingTimeInterval(horizon), in: calendars)
+        if let month { monthMeetings = events(from: month.start, to: month.end, in: calendars) }
+        now = Date()
+    }
+
+    private func events(from start: Date, to end: Date, in calendars: [EKCalendar]) -> [Meeting] {
+        let predicate = store.predicateForEvents(withStart: start, end: end, calendars: calendars)
+        return store.events(matching: predicate)
             .filter { !$0.isAllDay && $0.status != .canceled }
             .sorted { $0.startDate < $1.startDate }
             .map { event in
@@ -301,8 +335,30 @@ final class CalendarStore: ObservableObject {
                     accountID: event.calendar.source?.sourceIdentifier ?? ""
                 )
             }
-        now = Date()
     }
+
+    // MARK: - Month
+
+    /// The month on the tab's grid, kept apart from `meetings`: that one is
+    /// what comes next, whatever month is being leafed through.
+    @Published private(set) var monthMeetings: [Meeting] = []
+    private var month: DateInterval?
+
+    func loadMonth(_ date: Date) {
+        let next = Foundation.Calendar.current.dateInterval(of: .month, for: date)
+        guard next != month else { return }
+        month = next
+        reload()
+    }
+
+    func meetings(on day: Date) -> [Meeting] {
+        monthMeetings.filter {
+            (accountFilter == nil || $0.accountID == accountFilter)
+                && Foundation.Calendar.current.isDate($0.start, inSameDayAs: day)
+        }
+    }
+
+    func hasMeeting(on day: Date) -> Bool { !meetings(on: day).isEmpty }
 
     /// Calendars for the status-bar picker (#36), each labelled with the pick
     /// already in effect. Empty until access is granted — the menu checks

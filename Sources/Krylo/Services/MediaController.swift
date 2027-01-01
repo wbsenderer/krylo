@@ -136,6 +136,9 @@ final class MediaController: ObservableObject {
     // MARK: - Feed
 
     private func apply(_ snapshot: NowPlayingFeed.Snapshot) {
+        #if TOUR
+        return
+        #endif
         guard !snapshot.isEmpty else { return clear() }
 
         let key = "\(snapshot.title)|\(snapshot.artist)|\(snapshot.album)"
@@ -392,7 +395,7 @@ final class MediaController: ObservableObject {
     private func updateTicker() {
         ticker?.invalidate()
         ticker = nil
-        guard isPlaying, isActive else { return }
+        guard isPlaying, isActive || onStage else { return }
         // Four times a second: the bar advances in sub-pixel steps, so it reads
         // as smooth without any animation smoothing the seek away with it.
         let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
@@ -401,6 +404,34 @@ final class MediaController: ObservableObject {
         timer.tolerance = 0.05
         RunLoop.main.add(timer, forMode: .common)
         ticker = timer
+    }
+
+    /// The full-screen stage follows the song with the panel closed.
+    var onStage = false {
+        didSet {
+            guard onStage != oldValue else { return }
+            updateTicker()
+            tick()
+        }
+    }
+
+    #if TOUR
+    /// A song for the screenshots, where nothing can play.
+    func pretend(playing: Bool) {
+        track = Track(title: "Yesterday", artist: "The Beatles", album: "Help!", key: "tour")
+        duration = 125
+        isPlaying = playing
+        sourceName = "Music"
+        setAnchor(42)
+        updateTicker()
+    }
+    #endif
+
+    /// Where the song is right now, between two ticks of `position`.
+    func livePosition(at now: Date = Date()) -> TimeInterval {
+        guard let anchor, isPlaying else { return position }
+        let value = anchor.position + now.timeIntervalSince(anchor.at)
+        return duration > 0 ? min(value, duration) : value
     }
 
     private func tick() {

@@ -37,11 +37,11 @@ struct SnippetsPane: View {
     private var search: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(Theme.tertiary)
             TextField("", text: $snippets.query)
                 .textFieldStyle(.plain)
-                .font(.system(size: 11))
+                .font(.system(size: 12.5))
                 .foregroundStyle(.white)
                 .tint(Theme.secondary)
                 .focused($focused, equals: .search)
@@ -52,7 +52,7 @@ struct SnippetsPane: View {
             if !snippets.query.isEmpty {
                 Button { snippets.query = "" } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Theme.secondary)
                 }
                 .buttonStyle(.plain)
@@ -61,7 +61,7 @@ struct SnippetsPane: View {
             PrivacySwitch(privacy: privacy, section: .snippets)
             Button { beginAdding() } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(Theme.secondary)
             }
             .buttonStyle(.plain)
@@ -87,10 +87,10 @@ struct SnippetsPane: View {
     private var brokenNotice: some View {
         HStack(spacing: 6) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 9, weight: .semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Color.yellow.opacity(0.85))
             Text("snippets.json is broken — click to open; nothing is overwritten")
-                .font(.system(size: 10))
+                .font(.system(size: 12))
                 .foregroundStyle(Theme.secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -112,7 +112,7 @@ struct SnippetsPane: View {
             // which is the worst place for something that only looks like one.
             TextField(localized("Name"), text: $draftLabel)
                 .textFieldStyle(.plain)
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: 12.5, weight: .medium))
                 .foregroundStyle(.white)
                 .tint(Theme.secondary)
                 .padding(.horizontal, 7)
@@ -126,7 +126,7 @@ struct SnippetsPane: View {
 
             TextField(localized("Text"), text: $draftText)
                 .textFieldStyle(.plain)
-                .font(.system(size: 11))
+                .font(.system(size: 12.5))
                 .foregroundStyle(.white)
                 .tint(Theme.secondary)
                 .padding(.horizontal, 7)
@@ -140,7 +140,7 @@ struct SnippetsPane: View {
 
             Button { commit() } label: {
                 Image(systemName: "checkmark")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(draftText.isEmpty ? Theme.tertiary : Color.green)
             }
             .buttonStyle(.plain)
@@ -149,7 +149,7 @@ struct SnippetsPane: View {
 
             Button { cancelAdding() } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Theme.secondary)
             }
             .buttonStyle(.plain)
@@ -216,7 +216,7 @@ struct SnippetsPane: View {
                     .foregroundStyle(Theme.tertiary)
                 if snippets.items.isEmpty, !isAdding {
                     Text("Nothing here yet — add with +")
-                        .font(.system(size: 10))
+                        .font(.system(size: 12))
                         .foregroundStyle(Theme.tertiary)
                 }
             }
@@ -269,7 +269,7 @@ private struct SnippetRow: View {
         HStack(spacing: editing ? 6 : 9) {
             if !editing {
                 Image(systemName: justCopied ? "checkmark" : item.symbol)
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(justCopied ? Color.green : Theme.tertiary)
                     .frame(width: 14)
             }
@@ -285,7 +285,7 @@ private struct SnippetRow: View {
                 // read as text that had lost its alignment.
                 TextField(localized("Name"), text: $draftLabel)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(.white)
                     .tint(Theme.secondary)
                     .padding(.horizontal, 7)
@@ -299,7 +299,7 @@ private struct SnippetRow: View {
 
                 TextField(localized("Text"), text: $draftText)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 11))
+                    .font(.system(size: 12.5))
                     .foregroundStyle(.white)
                     .tint(Theme.secondary)
                     .padding(.horizontal, 7)
@@ -313,7 +313,7 @@ private struct SnippetRow: View {
 
                 Button { commit() } label: {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(draftText.isEmpty ? Theme.tertiary : Color.green)
                 }
                 .buttonStyle(.plain)
@@ -321,14 +321,14 @@ private struct SnippetRow: View {
 
                 Button { cancel() } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Theme.secondary)
                 }
                 .buttonStyle(.plain)
             } else {
                 if !item.label.isEmpty {
                     Text(item.label)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.system(size: 12.5, weight: .medium))
                         .foregroundStyle(.white)
                         .lineLimit(1)
                         .layoutPriority(1)
@@ -354,7 +354,7 @@ private struct SnippetRow: View {
                 // ends, and how it coexists with the taps that copy and edit.
                 Button { move(to: index - 1) } label: {
                     Image(systemName: "chevron.up")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(index == 0 ? Theme.tertiary : Theme.secondary)
                 }
                 .buttonStyle(.plain)
@@ -362,7 +362,7 @@ private struct SnippetRow: View {
 
                 Button { move(to: index + 1) } label: {
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(isLast ? Theme.tertiary : Theme.secondary)
                 }
                 .buttonStyle(.plain)
@@ -370,7 +370,7 @@ private struct SnippetRow: View {
 
                 Button { remove() } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Theme.secondary)
                 }
                 .buttonStyle(.plain)

@@ -25,6 +25,74 @@ final class ConfigStore: ObservableObject {
         var fontSize: Double = 30
     }
 
+    /// Everything that came with the redesign, in one nested object: its
+    /// decoder is as forgiving as the file's own, key by key.
+    private struct Look: Codable, Equatable {
+        var accent = "#FFB84D"
+        var accentFromCover = false
+        /// "notch" or "island".
+        var shape = "notch"
+        var backgroundBlur: Double = 0
+        var backgroundDim: Double = 0.2
+        var tileOpacity: Double = 1
+        var openOnHover = true
+        /// Home tiles in order, and the size each is set to.
+        var homeTiles: [String] = HomeTile.defaultOrder
+        var homeSizes: [String: Int] = [:]
+        /// What the folded notch shows when nothing is going on.
+        var standby = "clock"
+        var activities: [String] = ["agent", "timer", "music", "countdown"]
+        var showLyrics = true
+        var weatherCity = ""
+        var weatherLatitude: Double = 0
+        var weatherLongitude: Double = 0
+        /// Bundle paths of the apps on the home page.
+        var quickApps: [String] = []
+        var stageStyle = "poster"
+        var stageClock = true
+        var stageGlow = true
+        var paper = 0
+        var typeSound = true
+        var typeLamp = true
+        var eventHeadphones = true
+        var eventCharging = true
+        var eventDownloads = true
+        var financePin = ""
+
+        init() {}
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            let d = Look()
+            accent = try c.decodeIfPresent(String.self, forKey: .accent) ?? d.accent
+            accentFromCover = try c.decodeIfPresent(Bool.self, forKey: .accentFromCover) ?? d.accentFromCover
+            shape = try c.decodeIfPresent(String.self, forKey: .shape) ?? d.shape
+            backgroundBlur = try c.decodeIfPresent(Double.self, forKey: .backgroundBlur) ?? d.backgroundBlur
+            backgroundDim = try c.decodeIfPresent(Double.self, forKey: .backgroundDim) ?? d.backgroundDim
+            tileOpacity = try c.decodeIfPresent(Double.self, forKey: .tileOpacity) ?? d.tileOpacity
+            openOnHover = try c.decodeIfPresent(Bool.self, forKey: .openOnHover) ?? d.openOnHover
+            homeTiles = try c.decodeIfPresent([String].self, forKey: .homeTiles) ?? d.homeTiles
+            homeSizes = try c.decodeIfPresent([String: Int].self, forKey: .homeSizes) ?? d.homeSizes
+            standby = try c.decodeIfPresent(String.self, forKey: .standby) ?? d.standby
+            activities = try c.decodeIfPresent([String].self, forKey: .activities) ?? d.activities
+            showLyrics = try c.decodeIfPresent(Bool.self, forKey: .showLyrics) ?? d.showLyrics
+            weatherCity = try c.decodeIfPresent(String.self, forKey: .weatherCity) ?? d.weatherCity
+            weatherLatitude = try c.decodeIfPresent(Double.self, forKey: .weatherLatitude) ?? d.weatherLatitude
+            weatherLongitude = try c.decodeIfPresent(Double.self, forKey: .weatherLongitude) ?? d.weatherLongitude
+            quickApps = try c.decodeIfPresent([String].self, forKey: .quickApps) ?? d.quickApps
+            stageStyle = try c.decodeIfPresent(String.self, forKey: .stageStyle) ?? d.stageStyle
+            stageClock = try c.decodeIfPresent(Bool.self, forKey: .stageClock) ?? d.stageClock
+            stageGlow = try c.decodeIfPresent(Bool.self, forKey: .stageGlow) ?? d.stageGlow
+            paper = try c.decodeIfPresent(Int.self, forKey: .paper) ?? d.paper
+            typeSound = try c.decodeIfPresent(Bool.self, forKey: .typeSound) ?? d.typeSound
+            typeLamp = try c.decodeIfPresent(Bool.self, forKey: .typeLamp) ?? d.typeLamp
+            eventHeadphones = try c.decodeIfPresent(Bool.self, forKey: .eventHeadphones) ?? d.eventHeadphones
+            eventCharging = try c.decodeIfPresent(Bool.self, forKey: .eventCharging) ?? d.eventCharging
+            eventDownloads = try c.decodeIfPresent(Bool.self, forKey: .eventDownloads) ?? d.eventDownloads
+            financePin = try c.decodeIfPresent(String.self, forKey: .financePin) ?? d.financePin
+        }
+    }
+
     private struct File: Codable, Equatable {
         var showOnAllDisplays = true
         var saveClipboardImages = true
@@ -58,6 +126,7 @@ final class ConfigStore: ObservableObject {
         var powerWarnInNotch = true
         var powerShowWhileOff = false
         var powerNotify = true
+        var look = Look()
 
         init() {}
 
@@ -94,6 +163,14 @@ final class ConfigStore: ObservableObject {
             powerWarnInNotch = try c.decodeIfPresent(Bool.self, forKey: .powerWarnInNotch) ?? d.powerWarnInNotch
             powerShowWhileOff = try c.decodeIfPresent(Bool.self, forKey: .powerShowWhileOff) ?? d.powerShowWhileOff
             powerNotify = try c.decodeIfPresent(Bool.self, forKey: .powerNotify) ?? d.powerNotify
+            if let saved = try c.decodeIfPresent(Look.self, forKey: .look) {
+                look = saved
+            } else {
+                // Before the redesign the folded notch had one switch: clock
+                // or nothing.
+                look = d.look
+                look.standby = showClock ? "clock" : "off"
+            }
         }
     }
 
@@ -348,6 +425,129 @@ final class ConfigStore: ObservableObject {
     var hiddenTabs: [String] {
         get { value.hiddenTabs }
         set { value.hiddenTabs = newValue; persist() }
+    }
+
+    // MARK: - Look and the newer tabs
+
+    /// All of these are drawn from directly, so each announces its change.
+    private func change(_ edit: (inout Look) -> Void) {
+        objectWillChange.send()
+        edit(&value.look)
+        persistSoon()
+    }
+
+    /// Sliders move many times a second; the file is written when they rest.
+    private let saves = DebouncedWrite(after: 0.4)
+
+    private func persistSoon() {
+        saves.schedule { [weak self] in self?.persist() }
+    }
+
+    func flush() { saves.flush() }
+
+    var accent: String {
+        get { value.look.accent }
+        set { change { $0.accent = newValue } }
+    }
+    var accentFromCover: Bool {
+        get { value.look.accentFromCover }
+        set { change { $0.accentFromCover = newValue } }
+    }
+    var shape: String {
+        get { value.look.shape }
+        set { change { $0.shape = newValue } }
+    }
+    var backgroundBlur: Double {
+        get { value.look.backgroundBlur }
+        set { change { $0.backgroundBlur = newValue } }
+    }
+    var backgroundDim: Double {
+        get { value.look.backgroundDim }
+        set { change { $0.backgroundDim = newValue } }
+    }
+    var tileOpacity: Double {
+        get { value.look.tileOpacity }
+        set { change { $0.tileOpacity = newValue } }
+    }
+    var openOnHover: Bool {
+        get { value.look.openOnHover }
+        set { change { $0.openOnHover = newValue } }
+    }
+    var homeTiles: [String] {
+        get { value.look.homeTiles }
+        set { change { $0.homeTiles = newValue } }
+    }
+    var homeSizes: [String: Int] {
+        get { value.look.homeSizes }
+        set { change { $0.homeSizes = newValue } }
+    }
+    var standby: String {
+        get { value.look.standby }
+        set { change { $0.standby = newValue } }
+    }
+    var activities: [String] {
+        get { value.look.activities }
+        set { change { $0.activities = newValue } }
+    }
+    var showLyrics: Bool {
+        get { value.look.showLyrics }
+        set { change { $0.showLyrics = newValue } }
+    }
+    var weatherCity: String {
+        get { value.look.weatherCity }
+        set { change { $0.weatherCity = newValue } }
+    }
+    var weatherLatitude: Double {
+        get { value.look.weatherLatitude }
+        set { change { $0.weatherLatitude = newValue } }
+    }
+    var weatherLongitude: Double {
+        get { value.look.weatherLongitude }
+        set { change { $0.weatherLongitude = newValue } }
+    }
+    var quickApps: [String] {
+        get { value.look.quickApps }
+        set { change { $0.quickApps = newValue } }
+    }
+    var stageStyle: String {
+        get { value.look.stageStyle }
+        set { change { $0.stageStyle = newValue } }
+    }
+    var stageClock: Bool {
+        get { value.look.stageClock }
+        set { change { $0.stageClock = newValue } }
+    }
+    var stageGlow: Bool {
+        get { value.look.stageGlow }
+        set { change { $0.stageGlow = newValue } }
+    }
+    var paper: Int {
+        get { value.look.paper }
+        set { change { $0.paper = newValue } }
+    }
+    var typeSound: Bool {
+        get { value.look.typeSound }
+        set { change { $0.typeSound = newValue } }
+    }
+    var typeLamp: Bool {
+        get { value.look.typeLamp }
+        set { change { $0.typeLamp = newValue } }
+    }
+    var eventHeadphones: Bool {
+        get { value.look.eventHeadphones }
+        set { change { $0.eventHeadphones = newValue } }
+    }
+    var eventCharging: Bool {
+        get { value.look.eventCharging }
+        set { change { $0.eventCharging = newValue } }
+    }
+    var eventDownloads: Bool {
+        get { value.look.eventDownloads }
+        set { change { $0.eventDownloads = newValue } }
+    }
+    var financePin: String {
+        get { value.look.financePin }
+        set { change { $0.financePin = newValue } }
     }
 
     // MARK: - Migration
