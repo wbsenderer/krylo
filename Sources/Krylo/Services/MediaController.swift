@@ -412,6 +412,18 @@ final class MediaController: ObservableObject {
         }
     }
 
+    #if TOUR
+    /// A song for the screenshots, where nothing can play.
+    func pretend(playing: Bool) {
+        track = Track(title: "Yesterday", artist: "The Beatles", album: "Help!", key: "tour")
+        duration = 125
+        isPlaying = playing
+        sourceName = "Music"
+        setAnchor(42)
+        updateTicker()
+    }
+    #endif
+
     /// Where the song is right now, between two ticks of `position`.
     func livePosition(at now: Date = Date()) -> TimeInterval {
         guard let anchor, isPlaying else { return position }

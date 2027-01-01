@@ -1,0 +1,134 @@
+#if TOUR
+import AppKit
+import SwiftUI
+
+/// Walks the panel through every tab and photographs the screen, for the
+/// screenshots job in CI. Compiled only with `-D TOUR`: the app people run
+/// has none of this.
+@MainActor
+enum Tour {
+    static var folder: String? { ProcessInfo.processInfo.environment["KRYLO_TOUR"] }
+
+    static func start(vm: NotchViewModel, open: @escaping () -> Void, keep: @escaping (Bool) -> Void) {
+        guard let folder else { return }
+        Task { @MainActor in
+            await run(vm: vm, folder: folder, open: open, keep: keep)
+            NSApp.terminate(nil)
+        }
+    }
+
+    private static func pause(_ seconds: Double) async {
+        try? await Task.sleep(for: .seconds(seconds))
+    }
+
+    private static func shoot(_ name: String, _ folder: String) async {
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        task.arguments = ["-x", "-t", "png", "\(folder)/\(name).png"]
+        try? task.run()
+        while task.isRunning { await pause(0.05) }
+    }
+
+    private static func run(
+        vm: NotchViewModel, folder: String, open: () -> Void, keep: (Bool) -> Void
+    ) async {
+        await pause(2)
+        let config = ConfigStore.shared
+        seed(vm)
+        await pause(6)
+        await shoot("00-folded-music", folder)
+        vm.media.pretend(playing: false)
+        await pause(4)
+        await shoot("01-folded-clock", folder)
+        vm.events.show(NotchEvent(
+            symbol: "headphones", tint: Look.sky, title: "AirPods Pro", detail: localized("Connected")
+        ))
+        await pause(1)
+        await shoot("02-toast", folder)
+        vm.media.pretend(playing: true)
+
+        open()
+        keep(true)
+        for (index, tab) in NotchViewModel.Tab.allCases.enumerated() {
+            vm.tab = tab
+            await pause(tab == .currency || tab == .home || tab == .media ? 4 : 1.6)
+            await shoot(String(format: "%02d-%@", index + 10, tab.rawValue), folder)
+        }
+        for page in ToolsPane.Page.allCases {
+            UserDefaults.standard.set(page.rawValue, forKey: "tools.page")
+            vm.tab = .tools
+            if page == .terminal { vm.shell.run("uptime; df -h /") }
+            await pause(2)
+            await shoot("30-tools-\(page.rawValue)", folder)
+        }
+        vm.tab = .home
+        vm.isEditingHome = true
+        await pause(1.5)
+        await shoot("40-home-edit", folder)
+        vm.isEditingHome = false
+        config.homeTiles = HomeTile.allCases.map(\.rawValue)
+        await pause(2)
+        await shoot("41-home-all", folder)
+        config.homeTiles = HomeTile.defaultOrder
+        config.shape = "island"
+        config.panelBackground = "aurora"
+        config.tileOpacity = 0.7
+        config.accent = Look.palette[1]
+        await pause(1.5)
+        await shoot("42-island", folder)
+        config.shape = "notch"
+        config.panelBackground = "black"
+        config.tileOpacity = 1
+        config.accent = Look.palette[0]
+        for page in SettingsPane.Page.allCases {
+            SettingsWindow.shared.show(vm: vm, page: page)
+            await pause(1.3)
+            await shoot("50-settings-\(page.rawValue)", folder)
+        }
+        SettingsWindow.shared.toggle(vm: vm)
+        keep(false)
+        for style in StageController.Style.allCases {
+            config.stageStyle = style.rawValue
+            if style == .poster { vm.stage.show() }
+            await pause(style == .poster ? 5 : 2.5)
+            await shoot("60-stage-\(style.rawValue)", folder)
+        }
+        vm.stage.hide()
+        await pause(1)
+        vm.showTypewriterFullScreen()
+        await pause(2)
+        await shoot("70-typewriter-full", folder)
+        vm.typewriter.hideFullScreen()
+    }
+
+    private static func seed(_ vm: NotchViewModel) {
+        let config = ConfigStore.shared
+        config.weatherCity = "Київ"
+        config.weatherLatitude = 50.45
+        config.weatherLongitude = 30.52
+        NotchGeometry.drawsFullSizeNotch = true
+        vm.media.pretend(playing: true)
+        for title in ["Дописать письмо клиентам", "Забрать посылку", "Отжаться 30 раз"] {
+            vm.tasks.add(title)
+            vm.tasks.nextColor()
+        }
+        vm.countdowns.add(
+            title: "День рождения", symbol: "birthday.cake.fill", color: Look.palette[2],
+            due: Date().addingTimeInterval(12 * 86_400 + 5000)
+        )
+        vm.countdowns.add(
+            title: "Защита диплома", symbol: "graduationcap.fill", color: Look.palette[4],
+            due: Date().addingTimeInterval(160 * 86_400)
+        )
+        vm.typewriter.typed("Сегодня тихий вечер.\nЗа окном снег, на столе лампа\nи новая строка")
+        vm.timers.startCountdown()
+        vm.timers.pauseCountdown()
+        let files = ["/System/Library/CoreServices/DefaultDesktop.heic", "/etc/hosts"]
+        vm.shelf.add(files.map(URL.init(fileURLWithPath:)))
+        vm.notes.add()
+        if let id = vm.notes.selected {
+            vm.notes.update(id, text: "Купить кофе\nПозвонить Джону\nПроверить отчёт", rtf: nil)
+        }
+    }
+}
+#endif

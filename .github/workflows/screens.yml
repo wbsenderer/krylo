@@ -1,0 +1,32 @@
+name: screens
+
+# Собирает Krylo с «экскурсией» (-D TOUR), открывает каждую вкладку и снимает
+# экран. Снимки — в артефактах прогона. Только вручную, как и build.
+on:
+  workflow_dispatch:
+
+jobs:
+  screens:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: .build
+          key: screens-${{ runner.os }}-${{ github.sha }}
+          restore-keys: screens-${{ runner.os }}-
+      - name: Сборка
+        run: SWIFT_FLAGS="-Xswiftc -DTOUR" ./Scripts/bundle.sh release
+      - name: Экскурсия
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          defaults write com.prspkn.krylo AppleLanguages -array ru
+          KRYLO_TOUR="$RUNNER_TEMP/shots" timeout 300 build/Krylo.app/Contents/MacOS/Krylo >"$RUNNER_TEMP/shots/log.txt" 2>&1 || echo "код $?"
+          cp "$HOME/Library/Logs/DiagnosticReports"/Krylo*.ips "$RUNNER_TEMP/shots/" 2>/dev/null || true
+          ls "$RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: shots
+          path: ${{ runner.temp }}/shots

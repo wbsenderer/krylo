@@ -57,6 +57,14 @@ final class NotchController {
             }
             .store(in: &cancellables)
 
+        #if TOUR
+        Tour.start(
+            vm: vm,
+            open: { [weak self] in self?.toggle() },
+            keep: { [weak self] keep in self?.panels.values.forEach { $0.state.isKept = keep } }
+        )
+        #endif
+
         HotKeys.shared.onPress = { [weak self] id in self?.hotKey(id) }
         HotKeys.shared.apply()
         // `apply` compares with what is registered, so the settings that have
