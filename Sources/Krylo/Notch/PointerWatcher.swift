@@ -162,7 +162,10 @@ final class PointerWatcher {
             onInteractiveChange?(interactive)
         }
 
-        let inside = (isInside ? closeRect : openRect).contains(point)
+        // An open panel is entered anywhere, not only through the notch: one
+        // unpinned or summoned with the pointer already on it must not fold.
+        let isOpen = isPanelOpen()
+        let inside = (isInside || isOpen ? closeRect : openRect).contains(point)
 
         // Whether the panel is open and where the pointer is are two separate
         // facts, and only one of them is tracked here. They are supposed to
@@ -174,7 +177,7 @@ final class PointerWatcher {
         // the pointer is the authority, so say so again.
         // A drag is the one time the panel is meant to stand open with the
         // pointer off it: it was opened to be dropped onto.
-        if !inside, !isInside, !isDragging(), isPanelOpen() {
+        if !inside, !isInside, !isDragging(), isOpen {
             guard let start = awaitingSince else {
                 awaitingSince = Date()
                 return
@@ -193,7 +196,7 @@ final class PointerWatcher {
             awaitingSince = Date()
             return
         }
-        guard Date().timeIntervalSince(start) >= (inside ? openDelay() : closeDelay) else { return }
+        guard Date().timeIntervalSince(start) >= (inside && !isOpen ? openDelay() : closeDelay) else { return }
         awaitingSince = nil
         isInside = inside
         if !inside, let settled = settledRect {

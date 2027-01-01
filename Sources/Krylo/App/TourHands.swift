@@ -58,6 +58,8 @@ struct TourHands {
             await post(.mouseMoved, CGPoint(x: from.x + (at.x - from.x) * t, y: from.y + (at.y - from.y) * t))
         }
         guard press else { return }
+        // A hand does not press the very moment it arrives.
+        await Tour.pause(0.15)
         await post(.leftMouseDown, at)
         await Tour.pause(0.03)
         await post(.leftMouseUp, at)
@@ -288,6 +290,7 @@ struct TourHands {
         // An icon carried to another place.
         vm.tab = .home
         await Tour.pause(1)
+        await Tour.pause(0.8)
         let order = vm.dockTabs
         let grip = dock(order[3]), goal = dock(order[6])
         await drag(from: grip, to: CGPoint(x: goal.x + 4, y: goal.y))
