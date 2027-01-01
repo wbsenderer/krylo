@@ -46,6 +46,6 @@ enum SystemPane {
     static func duration(_ minutes: Int) -> String {
         let h = minutes / 60, m = minutes % 60
         if h == 0 { return localized("%d min", m) }
-        return localized("%d h %d min", h, m)
+        return m == 0 ? localized("%d h", h) : localized("%d h %d min", h, m)
     }
 }

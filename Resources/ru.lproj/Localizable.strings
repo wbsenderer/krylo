@@ -75,7 +75,7 @@
 "No currencies match" = "Ничего не найдено";
 
 /* Календарь */
-"Join" = "Подключиться";
+"Join" = "Войти";
 "See your next meetings" = "Показать ближайшие встречи";
 "Krylo needs access to Calendar to show what is next.\nIt is asked for only here." = "Нужен доступ к Календарю, чтобы показать, что дальше.\nОн спрашивается только здесь.";
 "Continue" = "Продолжить";
@@ -551,3 +551,4 @@
 "or until" = "или до";
 "project %@" = "проект %@";
 "up to %@" = "до %@";
+"%d h" = "%d ч";

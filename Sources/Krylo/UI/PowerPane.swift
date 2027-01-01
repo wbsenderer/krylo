@@ -37,7 +37,7 @@ struct PowerPane: View {
                         .help(localized("Refresh Schedule"))
                 }
                 if let day = power.day(offset: 0) { today(day, at: time) }
-                if let clash = clash(at: time) {
+                if let clash = Self.clash(power, calendar, at: time) {
                     HStack(spacing: 9) {
                         Image(systemName: "bolt.slash.fill")
                         Text(localized("%@ at %@ falls into an outage", clash.title, PowerStore.clock.string(from: clash.start)))
@@ -134,7 +134,7 @@ struct PowerPane: View {
     }
 
     /// The first meeting of today still ahead that the power will miss.
-    private func clash(at time: Date) -> CalendarStore.Meeting? {
+    static func clash(_ power: PowerStore, _ calendar: CalendarStore, at time: Date) -> CalendarStore.Meeting? {
         guard let day = power.day(offset: 0) else { return nil }
         return calendar.visibleMeetings.first { meeting in
             meeting.start > time && day.outages.contains { meeting.start >= $0.start && meeting.start < $0.end }

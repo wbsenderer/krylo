@@ -49,6 +49,8 @@ struct TourHands {
         await Tour.pause(0.5)
     }
 
+    /// Straight to the window: an app that never becomes active has no key
+    /// window to route the keys to.
     private func type(_ text: String, in window: NSWindow?) async {
         guard let window else { return }
         for character in text {
@@ -58,7 +60,7 @@ struct TourHands {
                     with: kind, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                     windowNumber: window.windowNumber, context: nil, characters: String(character),
                     charactersIgnoringModifiers: String(character), isARepeat: false, keyCode: code
-                ) { NSApp.postEvent(event, atStart: false) }
+                ) { window.sendEvent(event) }
             }
             await Tour.pause(0.05)
         }
@@ -126,14 +128,14 @@ struct TourHands {
             await click(point.x, point.y)
             check("dock: \(tab.rawValue)", vm.tab == tab, "got \(vm.tab.rawValue)")
             vm.tab = tab
-            await Tour.pause(0.25)
+            await Tour.pause(0.9)
         }
 
         // Typing.
         var point = dock(.tasks)
         await click(point.x, point.y)
         await Tour.pause(0.6)
-        check("tasks: panel holds the keyboard", panel?.isKeyWindow == true)
+        check("tasks: panel holds the keyboard", panel?.isKeyWindow == true, "\(panel?.firstResponder.map { String(describing: Swift.type(of: $0)) } ?? "none")")
         let count = vm.tasks.items.count
         await type("Проверка\r", in: panel)
         check("tasks: type and Return", vm.tasks.items.count == count + 1, vm.tasks.items.first?.title ?? "")
@@ -144,6 +146,7 @@ struct TourHands {
         await Tour.pause(0.8)
         vm.typewriter.newSheet()
         await Tour.pause(0.4)
+        print("TRY      typewriter responder", panel?.firstResponder.map { String(describing: Swift.type(of: $0)) } ?? "none")
         await type("Привет, мир\rстрока\u{7F}", in: panel)
         check("typewriter: typing", vm.typewriter.text == "Привет, мир\nстрок", vm.typewriter.text.debugDescription)
         await Tour.shoot("81-typed", folder)

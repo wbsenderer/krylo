@@ -103,6 +103,10 @@ final class NotchViewModel: ObservableObject {
             size.height = HomeGrid.height(rows: HomeGrid.pack(homeSpans).rows) + (isEditingHome ? 42 : 0)
         case .media:
             if ConfigStore.shared.showLyrics, media.track != nil { size.height += 128 }
+        case .power:
+            // A line for a meeting without power, one for changed hours.
+            if PowerPane.clash(power, calendar, at: power.now) != nil { size.height += 46 }
+            if !power.previous.isEmpty { size.height += 22 * CGFloat(min(power.previous.count, 2)) }
         default:
             break
         }

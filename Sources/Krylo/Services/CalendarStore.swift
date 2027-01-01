@@ -170,11 +170,15 @@ final class CalendarStore: ObservableObject {
     }
 
     private static func currentAccess() -> Access {
+        #if TOUR
+        return .granted
+        #else
         switch EKEventStore.authorizationStatus(for: .event) {
         case .fullAccess: return .granted
         case .notDetermined: return .notRequested
         default: return .denied
         }
+        #endif
     }
 
     /// Calendars unchecked in Calendar.app's sidebar. EventKit has no public
