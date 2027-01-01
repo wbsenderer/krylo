@@ -640,7 +640,7 @@ struct CalendarPane: View {
             Text("See your next meetings")
                 .font(.system(size: 13.5, weight: .medium))
                 .foregroundStyle(Theme.secondary)
-            Text("Cyclop needs access to Calendar. It is the only permission\nthe app asks for, and only for this tab.")
+            Text("Krylo needs access to Calendar to show what is next.\nIt is asked for only here.")
                 .font(.system(size: 12))
                 .foregroundStyle(Theme.tertiary)
                 .multilineTextAlignment(.center)

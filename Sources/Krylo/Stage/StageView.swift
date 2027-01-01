@@ -113,7 +113,7 @@ struct StageView: View {
         HStack(alignment: .top) {
             if config.stageClock {
                 TimelineView(.everyMinute) { context in
-                    Text(context.date, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
+                    Text(verbatim: NotchDates.time.string(from: context.date))
                         .font(.system(size: 40, weight: .bold, design: .rounded).monospacedDigit())
                         .foregroundStyle(.white)
                 }

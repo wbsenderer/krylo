@@ -253,7 +253,7 @@ private struct TypewriterSheet: View {
             .fill(LinearGradient(
                 colors: [Color(white: 0.75), Color(white: 0.4)], startPoint: .leading, endPoint: .trailing
             ))
-            .frame(width: size * 0.16, height: lineHeight * 0.92)
+            .frame(width: size * 0.09, height: lineHeight * 0.8)
             .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
     }
 

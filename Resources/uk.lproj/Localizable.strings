@@ -82,7 +82,7 @@
 "Join · %@" = "Під'єднатися · %@";
 "No other meetings this week" = "Інших зустрічей цього тижня немає";
 "See your next meetings" = "Показати найближчі зустрічі";
-"Cyclop needs access to Calendar. It is the only permission\nthe app asks for, and only for this tab." = "Потрібен доступ до Календаря. Це єдиний дозвіл,\nякий просить Krylo — і лише для цієї вкладки.";
+"Krylo needs access to Calendar to show what is next.\nIt is asked for only here." = "Потрібен доступ до Календаря, щоб показати, що далі.\nВін запитується лише тут.";
 "Continue" = "Продовжити";
 "Calendar access is off" = "Доступ до Календаря закрито";
 "Settings → Privacy → Calendars" = "Параметри → Конфіденційність → Календарі";
