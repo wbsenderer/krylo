@@ -200,17 +200,22 @@ private struct StageLights: View {
     let colors: [Color]
 
     var body: some View {
-        Canvas { context, size in
-            context.addFilter(.blur(radius: 90))
-            context.blendMode = .plusLighter
-            for (index, color) in colors.prefix(4).enumerated() {
+        // Gradients rather than blurred circles: a blur this wide, redrawn
+        // thirty times a second over a whole screen, is real work for the GPU.
+        GeometryReader { proxy in
+            ForEach(Array(colors.prefix(4).enumerated()), id: \.offset) { index, color in
                 let seed = Double(index) * 1.9
-                let x = size.width * (0.5 + 0.42 * sin(time * 0.21 + seed))
-                let y = size.height * (0.5 + 0.38 * cos(time * 0.17 + seed * 1.4))
                 let beat = 0.5 + 0.5 * sin(time * 4.2 + seed)
-                let radius = size.width * (0.16 + 0.03 * beat)
-                let circle = CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2)
-                context.fill(Path(ellipseIn: circle), with: .color(color.opacity(0.4 + 0.15 * beat)))
+                let side = proxy.size.width * CGFloat(0.72 + 0.08 * beat)
+                RadialGradient(
+                    colors: [color.opacity(0.42 + 0.16 * beat), color.opacity(0)],
+                    center: .center, startRadius: 0, endRadius: side / 2
+                )
+                .frame(width: side, height: side)
+                .position(
+                    x: proxy.size.width * CGFloat(0.5 + 0.42 * sin(time * 0.21 + seed)),
+                    y: proxy.size.height * CGFloat(0.5 + 0.38 * cos(time * 0.17 + seed * 1.4))
+                )
             }
         }
         .allowsHitTesting(false)

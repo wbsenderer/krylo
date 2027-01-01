@@ -196,26 +196,37 @@ struct MinuteRuler: View {
 
     private let step: CGFloat = 9
 
-    var body: some View {
-        Canvas { context, size in
-            let middle = size.width / 2
-            let reach = Int(middle / step) + 1
-            let center = Int(minutes.rounded())
-            for minute in max(0, center - reach)...max(0, center + reach) {
-                let x = middle + (CGFloat(minute) - CGFloat(minutes)) * step
-                guard x >= 0, x <= size.width else { continue }
-                let long = minute % 5 == 0
-                let fade = 1 - Double(abs(x - middle) / middle) * 0.85
-                let line = CGRect(x: x - 0.75, y: long ? 4 : 8, width: 1.5, height: long ? 18 : 10)
-                context.fill(Path(line), with: .color(.white.opacity((long ? 0.9 : 0.45) * fade)))
-                if long {
-                    let label = Text(verbatim: "\(minute)")
-                        .font(.system(size: 11, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(Color.white.opacity(0.75 * fade))
-                    context.draw(label, at: CGPoint(x: x, y: 34))
-                }
+    private func tick(_ minute: Int, at x: CGFloat, middle: CGFloat) -> some View {
+        let long = minute % 5 == 0
+        let fade = max(0, 1 - Double(abs(x - middle) / max(middle, 1)))
+        return ZStack(alignment: .top) {
+            Capsule()
+                .fill(Color.white.opacity(long ? 0.9 : 0.45))
+                .frame(width: 1.5, height: long ? 18 : 10)
+                .padding(.top, long ? 4 : 8)
+            if long {
+                Text(verbatim: "\(minute)")
+                    .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(Color.white.opacity(0.75))
+                    .fixedSize()
+                    .padding(.top, 28)
             }
         }
+        .frame(width: 24, height: 44, alignment: .top)
+        .opacity(fade)
+        .position(x: x, y: 22)
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let middle = proxy.size.width / 2
+            let reach = Int(middle / step) + 1
+            let center = Int(minutes.rounded())
+            ForEach(max(0, center - reach)...max(0, center + reach), id: \.self) { minute in
+                tick(minute, at: middle + (CGFloat(minute) - CGFloat(minutes)) * step, middle: middle)
+            }
+        }
+        .clipped()
         .overlay(alignment: .top) {
             Capsule().fill(accent).frame(width: 3, height: 26)
         }
