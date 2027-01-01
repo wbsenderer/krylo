@@ -41,8 +41,13 @@ final class ConfigStore: ObservableObject {
         var homeSizes: [String: Int] = [:]
         /// What the folded notch shows when nothing is going on.
         var standby = "clock"
+        /// The two halves of the display put together by hand.
+        var standbyLeft = "date"
+        var standbyRight = "time"
         var activities: [String] = ["agent", "timer", "music", "countdown"]
         var showLyrics = true
+        /// nil until picked: then it goes by what is installed.
+        var musicSources: [String]?
         var weatherCity = ""
         var weatherLatitude: Double = 0
         var weatherLongitude: Double = 0
@@ -74,6 +79,9 @@ final class ConfigStore: ObservableObject {
             homeTiles = try c.decodeIfPresent([String].self, forKey: .homeTiles) ?? d.homeTiles
             homeSizes = try c.decodeIfPresent([String: Int].self, forKey: .homeSizes) ?? d.homeSizes
             standby = try c.decodeIfPresent(String.self, forKey: .standby) ?? d.standby
+            standbyLeft = try c.decodeIfPresent(String.self, forKey: .standbyLeft) ?? d.standbyLeft
+            standbyRight = try c.decodeIfPresent(String.self, forKey: .standbyRight) ?? d.standbyRight
+            musicSources = try c.decodeIfPresent([String].self, forKey: .musicSources)
             activities = try c.decodeIfPresent([String].self, forKey: .activities) ?? d.activities
             showLyrics = try c.decodeIfPresent(Bool.self, forKey: .showLyrics) ?? d.showLyrics
             weatherCity = try c.decodeIfPresent(String.self, forKey: .weatherCity) ?? d.weatherCity
@@ -484,6 +492,18 @@ final class ConfigStore: ObservableObject {
     var standby: String {
         get { value.look.standby }
         set { change { $0.standby = newValue } }
+    }
+    var standbyLeft: String {
+        get { value.look.standbyLeft }
+        set { change { $0.standbyLeft = newValue } }
+    }
+    var standbyRight: String {
+        get { value.look.standbyRight }
+        set { change { $0.standbyRight = newValue } }
+    }
+    var musicSources: [String]? {
+        get { value.look.musicSources }
+        set { change { $0.musicSources = newValue } }
     }
     var activities: [String] {
         get { value.look.activities }

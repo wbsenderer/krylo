@@ -73,7 +73,7 @@ final class NotchViewModel: ObservableObject {
         var contentSize: CGSize {
             switch self {
             case .home: CGSize(width: 840, height: 260)
-            case .media: CGSize(width: 580, height: 206)
+            case .media: CGSize(width: 470, height: 206)
             case .power: CGSize(width: 720, height: 316)
             case .calendar: CGSize(width: 720, height: 286)
             case .mail: CGSize(width: 640, height: 276)
@@ -104,6 +104,10 @@ final class NotchViewModel: ObservableObject {
         case .media:
             if ConfigStore.shared.showLyrics, media.track != nil { size.height += 128 }
         case .power:
+            guard power.day(offset: 0) != nil else {
+                size = CGSize(width: 560, height: power.hasTomorrow ? 190 : 112)
+                break
+            }
             // A line for a meeting without power, one for changed hours.
             if PowerPane.clash(power, calendar, at: power.now) != nil { size.height += 46 }
             if !power.previous.isEmpty { size.height += 22 * CGFloat(min(power.previous.count, 2)) }
@@ -340,12 +344,12 @@ final class NotchViewModel: ObservableObject {
     private func updateTileServices() {
         let config = ConfigStore.shared
         let wantsPrices = (isPanelActive && (tab == .currency || isOnHome(.finance)))
-            || config.standby == Standby.finance.rawValue
+            || Standby.shows(.finance)
         if wantsPrices { finance.start() } else { finance.stop() }
-        let wantsWeather = (isPanelActive && isOnHome(.weather)) || config.standby == Standby.weather.rawValue
+        let wantsWeather = (isPanelActive && isOnHome(.weather)) || Standby.shows(.weather)
         if wantsWeather { weather.start() } else { weather.stop() }
         system.setGlance(
-            [Standby.cpu, .memory, .battery].map(\.rawValue).contains(config.standby) && config.liveActivity
+            Standby.shows(.cpu, .memory, .battery, .network) && config.liveActivity
         )
     }
 

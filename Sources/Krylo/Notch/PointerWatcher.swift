@@ -14,6 +14,9 @@ final class PointerWatcher {
     var openRect: CGRect = .zero
     /// Leaving this closes the panel, in screen coordinates.
     var closeRect: CGRect = .zero
+    /// Set while the panel has shrunk away from a resting pointer: closing
+    /// waits until the pointer has been on the new shape once.
+    private var settledRect: CGRect?
     /// Where the panel takes clicks. Everywhere else the window must let them
     /// through, so this doubles as the `ignoresMouseEvents` trigger.
     var interactiveRect: CGRect = .zero
@@ -122,11 +125,33 @@ final class PointerWatcher {
     /// Force the state, e.g. when the panel is toggled from the menu bar.
     func setInside(_ value: Bool) {
         awaitingSince = nil
+        if !value, let settled = settledRect {
+            closeRect = settled
+            settledRect = nil
+        }
         isInside = value
+    }
+
+    /// The panel has changed its size. Someone who has just pressed a tab may
+    /// find the new one smaller and the pointer outside it, having moved
+    /// nothing; that is not leaving.
+    func resize(closeRect new: CGRect) {
+        let point = NSEvent.mouseLocation
+        if !isInside || new.contains(point) || !closeRect.contains(point) {
+            closeRect = new
+            settledRect = nil
+        } else {
+            closeRect = closeRect.union(new)
+            settledRect = new
+        }
     }
 
     private func tick() {
         let point = NSEvent.mouseLocation
+        if let settled = settledRect, settled.contains(point) {
+            closeRect = settled
+            settledRect = nil
+        }
         updateRate(for: point)
 
         let interactive = isDragging() || interactiveRect.contains(point)
@@ -169,6 +194,10 @@ final class PointerWatcher {
         guard Date().timeIntervalSince(start) >= (inside ? openDelay() : closeDelay) else { return }
         awaitingSince = nil
         isInside = inside
+        if !inside, let settled = settledRect {
+            closeRect = settled
+            settledRect = nil
+        }
         onChange?(inside)
     }
 }

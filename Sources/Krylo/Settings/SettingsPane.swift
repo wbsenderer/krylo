@@ -44,7 +44,7 @@ struct SettingsPane: View {
             let keys: [String] = switch self {
             case .general: [localized("Language"), localized("Launch at Login"), localized("Menu Bar Icon"), localized("Quit Krylo")]
             case .look: [localized("Accent"), localized("Color"), localized("Background"), localized("Island"), localized("Notch Glow"), localized("Blur"), localized("Dimming"), localized("Tile Opacity")]
-            case .behavior: [localized("Open Delay"), localized("Keyboard Shortcuts"), localized("Displays"), localized("Privacy Mode")]
+            case .behavior: [localized("Open Delay"), localized("Keyboard Shortcuts"), localized("Displays"), localized("Privacy Mode"), localized("On the Music Tab"), "Spotify Apple Music"]
             case .tabs: NotchViewModel.Tab.allCases.map(\.title)
             case .home: HomeTile.allCases.map(\.title)
             case .notch: Standby.allCases.map(\.title) + [localized("Left of Notch")]
@@ -154,6 +154,25 @@ struct SettingsPane: View {
         section {
             displayModeRow
             toggleRow(title: localized("Full-Height Notch Without a Cutout"), isOn: fullSizeNotchBinding)
+        }
+        section {
+            row(title: localized("On the Music Tab")) {
+                HStack(spacing: 6) {
+                    ForEach(MusicSource.allCases) { source in
+                        let on = MusicSource.shown.contains(source)
+                        Button { MusicSource.show(source, !on) } label: {
+                            Text(verbatim: source.title)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(on ? Look.ink : Color.white)
+                                .padding(.horizontal, 12)
+                                .frame(height: 30)
+                                .background(Capsule().fill(on ? accent : Look.chip))
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
         }
         section {
             shortcutRow

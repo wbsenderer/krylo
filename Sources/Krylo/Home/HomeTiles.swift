@@ -398,7 +398,7 @@ struct WeatherTile: View {
         } else {
             VStack(spacing: 8) {
                 HStack(spacing: 11) {
-                    Image(systemName: WeatherStore.symbol(weather.code))
+                    Image(systemName: WeatherStore.symbol(weather.code, night: weather.isNight))
                         .font(.system(size: 19, weight: .medium))
                         .symbolRenderingMode(.multicolor)
                         .frame(width: 26)

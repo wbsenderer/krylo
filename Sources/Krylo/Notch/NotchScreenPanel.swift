@@ -334,7 +334,8 @@ final class NotchScreenPanel {
     // MARK: - Open / close
 
     /// Whether this screen is the one a running script is pinning open.
-    private var holdsOpen: Bool { (isPinned && vm.holdsOpen) || state.isKept || vm.isShowingSettings }
+    private var holdsOpen: Bool { (isPinned && vm.holdsOpen) || state.isKept || state.isArranging
+        || vm.isShowingSettings }
 
     /// Hands the keyboard to the panel, or gives it back.
     private func setKeyboard(_ wants: Bool) {
@@ -452,7 +453,7 @@ final class NotchScreenPanel {
     private func refreshOpenRects() {
         guard state.isOpen else { return }
         applyActiveRect(open: true)
-        pointer.closeRect = geometry.hoverRect(for: state.openFootprint)
+        pointer.resize(closeRect: geometry.hoverRect(for: state.openFootprint))
     }
 
     private func applyActiveRect(open: Bool) {

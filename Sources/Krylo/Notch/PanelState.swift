@@ -32,6 +32,8 @@ final class PanelState: ObservableObject {
 
     /// Kept open by the pin on the dock, whatever the pointer does.
     @Published var isKept = false
+    /// A tab is being carried along the dock; the panel waits for it to land.
+    @Published var isArranging = false
     /// Which of the shelf's three targets a dragged file is over.
     @Published var dropZone: Int?
 

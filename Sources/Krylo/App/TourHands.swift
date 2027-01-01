@@ -42,7 +42,9 @@ struct TourHands {
 
     /// Through the window server, as a hand does it: the pointer really
     /// travels, so hovering is part of the test.
-    private func press(_ x: CGFloat, _ y: CGFloat) async {
+    private func press(_ x: CGFloat, _ y: CGFloat) async { await hover(x, y, press: true) }
+
+    private func hover(_ x: CGFloat, _ y: CGFloat, press: Bool = false) async {
         guard let screen = NSScreen.screens.first else { return }
         let at = CGPoint(x: screen.frame.width / 2 + x, y: y)
         let from = CGPoint(x: NSEvent.mouseLocation.x, y: screen.frame.height - NSEvent.mouseLocation.y)
@@ -55,6 +57,7 @@ struct TourHands {
             let t = CGFloat(step) / 14
             await post(.mouseMoved, CGPoint(x: from.x + (at.x - from.x) * t, y: from.y + (at.y - from.y) * t))
         }
+        guard press else { return }
         await post(.leftMouseDown, at)
         await Tour.pause(0.03)
         await post(.leftMouseUp, at)
@@ -182,8 +185,21 @@ struct TourHands {
             check("settings: tile off", vm.isOnHome(.music) != tiles)
             await card(312, 99)
             check("settings: tile on", vm.isOnHome(.music) == tiles)
+            for kind in [Standby.dateTime, .custom, .week] {
+                ConfigStore.shared.standby = kind.rawValue
+                SettingsWindow.shared.show(vm: vm, page: .notch)
+                await Tour.pause(1.2)
+                await Tour.shoot("86-standby-\(kind.rawValue)", folder)
+            }
+            ConfigStore.shared.standby = "clock"
+            vm.weather.forget()
+            SettingsWindow.shared.show(vm: vm, page: .weather)
+            await Tour.pause(1)
+            await Tour.shoot("86-no-city", folder)
+            check("weather: city removed", ConfigStore.shared.weatherCity.isEmpty && vm.weather.temperature == nil)
             SettingsWindow.shared.show(vm: vm, page: .tabs)
             await Tour.pause(1)
+            keep(true)
             let second = vm.tabOrder[1]
             await card(500, 99)
             check("settings: tab off", !vm.isVisible(second), second.rawValue)
@@ -269,7 +285,41 @@ struct TourHands {
             await Tour.pause(0.9)
         }
 
-        // And with the real pointer, where hovering has its say as well.
+        // An icon carried to another place.
+        vm.tab = .home
+        await Tour.pause(1)
+        let order = vm.dockTabs
+        let grip = dock(order[3]), goal = dock(order[6])
+        await drag(from: grip, to: CGPoint(x: goal.x + 4, y: goal.y))
+        check("dock: carried", vm.dockTabs.firstIndex(of: order[3]) == 6 && vm.tab == .home,
+              vm.dockTabs.map(\.rawValue).joined(separator: " "))
+        await Tour.shoot("83-carried", folder)
+        vm.resetTabOrder()
+        await Tour.pause(0.6)
+
+        // Resting on an icon is not choosing it, and a panel that shrinks from
+        // under the pointer stays.
+        keep(false)
+        if state()?.isOpen != true { open() }
+        vm.tab = .typewriter
+        await Tour.pause(1)
+        let rest = dock(.notes)
+        await hover(rest.x, rest.y)
+        await Tour.pause(0.8)
+        check("dock: hovering does not choose", vm.tab == .typewriter && state()?.isOpen == true, vm.tab.rawValue)
+        await press(dock(.shelf).x, dock(.shelf).y)
+        await Tour.pause(1.5)
+        check("shrinking does not fold", vm.tab == .shelf && state()?.isOpen == true,
+              "\(vm.tab.rawValue) open \(state()?.isOpen ?? false)")
+        await Tour.shoot("83-shrunk", folder)
+        await hover(dock(.shelf).x, dock(.shelf).y)
+        await hover(0, 900)
+        await Tour.pause(1)
+        check("leaving folds", state()?.isOpen == false)
+        keep(true)
+        if state()?.isOpen != true { open() }
+
+        // And with the real pointer.
         vm.tab = .home
         await Tour.pause(1)
         var missed: [String] = []

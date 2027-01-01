@@ -228,27 +228,34 @@ struct NotchContentView: View {
 }
 
 /// Tab switcher: a strip of icons under the panel, the chosen one named.
-///
-/// Hovering switches tabs, but only after the pointer has stopped: a pointer
-/// crossing the dock on its way somewhere else is gone in a few dozen
-/// milliseconds, while one that came to choose stays put. The same dwell
-/// threshold is what separates "the mouse was flung across the top of the
-/// screen" from "the mouse came to the notch" in `PointerWatcher`.
+/// A press picks; an icon dragged sideways takes another place, the rest
+/// making room for it.
 private struct Dock: View {
     @ObservedObject var vm: NotchViewModel
     @ObservedObject var panel: PanelState
     @Environment(\.krAccent) private var accent
 
     @State private var hovered: NotchViewModel.Tab?
+    @State private var pressed: NotchViewModel.Tab?
+    @State private var drag: Drag?
+    /// The named icon is wider than the rest, by how much only it knows.
+    @State private var widths: [NotchViewModel.Tab: CGFloat] = [:]
 
-    /// Long enough to swallow a pass-through, short enough that a deliberate
-    /// hover still feels like it answered instantly.
-    private let dwell = Duration.milliseconds(220)
+    private struct Drag {
+        let tab: NotchViewModel.Tab
+        var shift: CGFloat
+        /// Where it would land if let go now.
+        var target: Int
+    }
+
+    private static let gap: CGFloat = 1
+    /// Less than this is a press with an unsteady hand.
+    private static let slack: CGFloat = 6
 
     var body: some View {
-        HStack(spacing: 1) {
+        HStack(spacing: Self.gap) {
             ForEach(vm.dockTabs) { tab in
-                tabButton(tab)
+                icon(tab)
             }
             Capsule()
                 .fill(Color.white.opacity(0.14))
@@ -273,43 +280,51 @@ private struct Dock: View {
         .overlay(Capsule().strokeBorder(Color.white.opacity(0.07), lineWidth: 1).allowsHitTesting(false))
         .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
         .animation(Theme.openAnimation, value: vm.tab)
-        // Moving to another icon cancels the pending one, so sweeping across
-        // the dock settles on the last icon only.
-        .task(id: hovered) {
-            guard let hovered, hovered != vm.tab else { return }
-            try? await Task.sleep(for: dwell)
-            guard !Task.isCancelled else { return }
-            panel.select(hovered)
-        }
+        .onDisappear { panel.isArranging = false }
     }
 
-    private func tabButton(_ tab: NotchViewModel.Tab) -> some View {
+    private func icon(_ tab: NotchViewModel.Tab) -> some View {
         let on = vm.tab == tab
-        return Button { panel.select(tab) } label: {
-            HStack(spacing: 6) {
-                Image(systemName: tab.symbol)
-                    .font(.system(size: 13.5, weight: .medium))
-                if on {
-                    Text(tab.title)
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .lineLimit(1)
-                        .fixedSize()
-                }
+        let lifted = drag?.tab == tab
+        return HStack(spacing: 6) {
+            Image(systemName: tab.symbol)
+                .font(.system(size: 13.5, weight: .medium))
+            if on {
+                Text(tab.title)
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .lineLimit(1)
+                    .fixedSize()
             }
-            .foregroundStyle(on ? accent : (hovered == tab ? Color.white : Color.white.opacity(0.55)))
-            .padding(.horizontal, on ? 13 : 0)
-            .frame(minWidth: 34)
-            .frame(height: 32)
-            .background(Capsule().fill(on ? accent.opacity(0.2) : Color.clear))
-            .overlay(alignment: .topTrailing) {
-                if tab == .agent, vm.agent.request != nil, !on {
-                    Circle().fill(accent).frame(width: 7, height: 7).offset(x: -4, y: 4)
-                }
-            }
-            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .foregroundStyle(on ? accent : (hovered == tab || lifted ? Color.white : Color.white.opacity(0.55)))
+        .padding(.horizontal, on ? 13 : 0)
+        .frame(minWidth: 34)
+        .frame(height: 32)
+        .background(Capsule().fill(background(on: on, lifted: lifted, hovered: hovered == tab)))
+        .overlay(alignment: .topTrailing) {
+            if tab == .agent, vm.agent.request != nil, !on {
+                Circle().fill(accent).frame(width: 7, height: 7).offset(x: -4, y: 4)
+            }
+        }
+        .contentShape(Capsule())
+        .opacity(pressed == tab && !lifted ? 0.6 : 1)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { widths[tab] = $0 }
+        .scaleEffect(lifted ? 1.12 : 1)
+        .offset(x: shift(of: tab))
+        .zIndex(lifted ? 1 : 0)
+        .animation(lifted ? nil : .spring(response: 0.28, dampingFraction: 0.8), value: drag?.target)
+        .gesture(
+            // One gesture for both: a button would take the release at the end
+            // of a drag for a press, since the icon travels under the pointer.
+            DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                .onChanged { follow(tab, $0.translation.width) }
+                .onEnded { _ in letGo(of: tab) }
+        )
         .help(tab.title)
+        .accessibilityElement()
+        .accessibilityLabel(tab.title)
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { panel.select(tab) }
         .onHover { inside in
             if inside {
                 hovered = tab
@@ -317,6 +332,69 @@ private struct Dock: View {
                 hovered = nil
             }
         }
+    }
+
+    private func background(on: Bool, lifted: Bool, hovered: Bool) -> Color {
+        if lifted { return Look.control }
+        if on { return accent.opacity(0.2) }
+        return hovered ? Color.white.opacity(0.1) : .clear
+    }
+
+    // MARK: - Rearranging
+
+    private func width(_ tab: NotchViewModel.Tab) -> CGFloat { (widths[tab] ?? 34) + Self.gap }
+
+    private func follow(_ tab: NotchViewModel.Tab, _ shift: CGFloat) {
+        guard drag != nil || abs(shift) > Self.slack else {
+            pressed = tab
+            return
+        }
+        panel.isArranging = true
+        let tabs = vm.dockTabs
+        guard let from = tabs.firstIndex(of: tab) else { return }
+        // Past the middle of a neighbour is that neighbour's place.
+        var target = from, left = shift
+        while left > 0, target + 1 < tabs.count, left > width(tabs[target + 1]) / 2 {
+            target += 1
+            left -= width(tabs[target])
+        }
+        while left < 0, target > 0, -left > width(tabs[target - 1]) / 2 {
+            target -= 1
+            left += width(tabs[target])
+        }
+        drag = Drag(tab: tab, shift: shift, target: target)
+    }
+
+    /// How far an icon stands from its own place while one is being carried.
+    private func shift(of tab: NotchViewModel.Tab) -> CGFloat {
+        guard let drag else { return 0 }
+        if drag.tab == tab { return drag.shift }
+        let tabs = vm.dockTabs
+        guard let from = tabs.firstIndex(of: drag.tab), let index = tabs.firstIndex(of: tab) else { return 0 }
+        if index > from, index <= drag.target { return -width(drag.tab) }
+        if index < from, index >= drag.target { return width(drag.tab) }
+        return 0
+    }
+
+    private func letGo(of tab: NotchViewModel.Tab) {
+        pressed = nil
+        guard let landed = drag else {
+            panel.select(tab)
+            return
+        }
+        let tabs = vm.dockTabs
+        // The order changes and the offsets go in one unanimated step: every
+        // icon already stands where the new order puts it.
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) {
+            drag = nil
+            if let from = tabs.firstIndex(of: tab), from != landed.target {
+                let next = landed.target > from ? landed.target + 1 : landed.target
+                vm.moveTab(tab, before: next < tabs.count ? tabs[next] : nil)
+            }
+        }
+        panel.isArranging = false
     }
 
     private func control(

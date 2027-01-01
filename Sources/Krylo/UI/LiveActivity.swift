@@ -108,11 +108,7 @@ struct LiveActivityView: View {
             // Room for a clock time on the right.
             return max(square, 50)
         case .idle:
-            switch Standby.current {
-            case .clock, .finance: return max(square, 74)
-            case .date, .power: return max(square, 68)
-            default: return max(square, 54)
-            }
+            return max(square, Standby.current.wing)
         case .waiting:
             return max(square, 74)
         case .agentAsks, .agentWorks:
@@ -239,7 +235,7 @@ struct LiveActivityView: View {
             }
         case .idle:
             // The penguin keeps watch beside the clock, for whoever chose it.
-            if NotchCompanion.current == .penguin, Standby.current == .clock {
+            if NotchCompanion.current == .penguin, [.clock, .dateTime, .time].contains(Standby.current) {
                 companion
             } else {
                 StandbyWing(kind: .current, side: .left, vm: vm)
