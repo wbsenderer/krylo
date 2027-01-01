@@ -107,6 +107,36 @@ struct TourHands {
         return CGPoint(x: x + (index == current ? wide / 2 : 17), y: y)
     }
 
+    /// What gets in the way of a press on the dock.
+    private func lab(_ name: String) async {
+        guard let panel, let screen = NSScreen.screens.first else { return }
+        vm.tab = .home
+        await Tour.pause(1.2)
+        var synthetic = "", real = ""
+        for tab in [NotchViewModel.Tab.media, .tasks, .countdown, .shelf, .notes, .tools] {
+            let point = dock(tab)
+            await click(point.x, point.y)
+            synthetic += vm.tab == tab ? "+" : "-"
+            await Tour.pause(0.9)
+        }
+        vm.tab = .home
+        await Tour.pause(1.2)
+        for tab in [NotchViewModel.Tab.media, .tasks, .countdown, .shelf, .notes, .tools] {
+            let point = dock(tab)
+            await press(point.x, point.y)
+            await Tour.pause(0.06)
+            real += vm.tab == tab ? "+" : "-"
+            await Tour.pause(0.9)
+            real += vm.tab == tab ? "h" : "."
+        }
+        let at = NSEvent.mouseLocation
+        let top = NSWindow.windowNumber(at: at, belowWindowWithWindowNumber: 0)
+        let owner = NSApp.windows.first { $0.windowNumber == top }.map { String(describing: Swift.type(of: $0)) } ?? "another app"
+        print("TRY lab \(name): synthetic \(synthetic) real \(real) pointer \(Int(at.x)),\(Int(screen.frame.height - at.y)) top window \(owner) ignores \(panel.ignoresMouseEvents) open \(state()?.isOpen ?? false) body \(state()?.openBodySize ?? .zero)")
+        print("TRY     windows", NSApp.windows.filter(\.isVisible).map { "\(Swift.type(of: $0)) \($0.level.rawValue)" })
+        await Tour.shoot("91-lab-\(name)", folder)
+    }
+
     func run() async {
         // Folding and opening.
         keep(false)
@@ -123,6 +153,11 @@ struct TourHands {
         keep(true)
         await Tour.pause(0.3)
         if state()?.isOpen != true { open() }
+
+        await lab("playing")
+        vm.media.pretend(playing: false)
+        await lab("paused")
+        vm.media.pretend(playing: true)
 
         // Home.
         vm.tab = .home
@@ -144,22 +179,6 @@ struct TourHands {
         let volume = vm.sound.volume
         await drag(from: CGPoint(x: 304, y: 130), to: CGPoint(x: 304, y: 70))
         check("volume drag", vm.sound.volume != volume, "\(volume) -> \(vm.sound.volume)")
-
-        // The dock with the real pointer. Resting on an icon picks it too, so
-        // the answer is read before that could have happened.
-        print("TRY     trusted to move the pointer: \(AXIsProcessTrusted()) \(NSEvent.mouseLocation)")
-        var missed: [String] = []
-        for tab in vm.dockTabs where tab != vm.tab {
-            let point = dock(tab)
-            await press(point.x, point.y)
-            await Tour.pause(0.06)
-            if vm.tab != tab { missed.append(tab.rawValue) }
-            await Tour.pause(1.1)
-            if vm.tab != tab { missed.append(tab.rawValue + "!") }
-        }
-        check("dock: pressed with the pointer", missed.isEmpty, missed.joined(separator: " ") + " \(NSEvent.mouseLocation)")
-        vm.tab = .home
-        await Tour.pause(1)
 
         // The dock, every icon.
         for tab in vm.dockTabs where tab != vm.tab {

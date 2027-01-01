@@ -283,7 +283,12 @@ private struct Dock: View {
 
     private func tabButton(_ tab: NotchViewModel.Tab) -> some View {
         let on = vm.tab == tab
-        return Button { panel.select(tab) } label: {
+        return Button {
+            #if TOUR
+            print("TRY       dock button \(tab.rawValue)")
+            #endif
+            panel.select(tab)
+        } label: {
             HStack(spacing: 6) {
                 Image(systemName: tab.symbol)
                     .font(.system(size: 13.5, weight: .medium))
@@ -309,6 +314,9 @@ private struct Dock: View {
         .buttonStyle(.plain)
         .help(tab.title)
         .onHover { inside in
+            #if TOUR
+            print("TRY       dock hover \(tab.rawValue) \(inside)")
+            #endif
             if inside {
                 hovered = tab
             } else if hovered == tab {
