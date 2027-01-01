@@ -122,14 +122,16 @@ struct TourHands {
         await on(.media, -228, 216, "lyrics on") { "\(config.showLyrics)" }
         await on(.tasks, -258, 94, "tick") { "\(vm.tasks.items.filter(\.done).count)" }
         await on(.countdown, 180, 53, "pin") { "\(vm.countdowns.pinnedItem?.title ?? "none")" }
-        await on(.currency, 325, 53, "pin") { config.financePin }
+        await on(.currency, 325, 80, "pin") { config.financePin }
         await on(.clipboard, -217, 155, "pin") { "\(vm.clipboard.items.filter(\.pinned).count)" }
         await on(.typewriter, -320, 44, "paper") { "\(config.paper)" }
         await on(.tools, -160, 44, "timer page") { UserDefaults.standard.string(forKey: "tools.page") ?? "none" }
         await on(.activity, 254, 99, "first line down") { NotchActivity.order.map { "\($0)" }.joined(separator: " ") }
+        vm.tab = .home
         await on(.home, dockEnd(66), dock(.home).y, "privacy eye") { "\(vm.privacy.coversAll)" }
         await on(.clipboard, 0, 0, "covered, for the picture") { UUID().uuidString }
         vm.privacy.setCoveringAll(false)
+        vm.tab = .home
         await on(.home, dockEnd(99), dock(.home).y, "arrange tiles") { "\(vm.isEditingHome)" }
         vm.isEditingHome = false
 
@@ -269,8 +271,14 @@ struct TourHands {
 
         // Typing.
         var point = dock(.tasks)
+        func keys(_ when: String) {
+            print("TRY     keys \(when): tab \(vm.tab.rawValue) wants \(state()?.wantsKeyboard ?? false) accepts \(panel?.acceptsKeyboard ?? false) key \(panel?.isKeyWindow ?? false) open \(state()?.isOpen ?? false) app active \(NSApp.isActive) key window \(NSApp.keyWindow.map { String(describing: Swift.type(of: $0)) } ?? "none")")
+        }
+        keys("before")
         await click(point.x, point.y)
+        keys("after the click")
         await Tour.pause(0.6)
+        keys("later")
         check("tasks: panel holds the keyboard", panel?.isKeyWindow == true, "\(panel?.firstResponder.map { String(describing: Swift.type(of: $0)) } ?? "none")")
         let count = vm.tasks.items.count
         await type("Проверка\r", in: panel)
