@@ -238,6 +238,15 @@ struct StandbyPicker: View {
     @Environment(\.krAccent) private var accent
 
     var body: some View {
+        if config.standby == Standby.custom.rawValue {
+            VStack(alignment: .leading, spacing: 0) {
+                pieces(localized("On the Left"), chosen: config.standbyLeft) { config.standbyLeft = $0 }
+                Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1)
+                pieces(localized("On the Right"), chosen: config.standbyRight) { config.standbyRight = $0 }
+            }
+            .padding(.horizontal, 15)
+            .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(Look.group))
+        }
         LazyVGrid(columns: SwitchCard.columns, spacing: 9) {
             ForEach(Standby.allCases) { kind in
                 let on = config.standby == kind.rawValue
@@ -270,15 +279,6 @@ struct StandbyPicker: View {
                 }
                 .buttonStyle(.plain)
             }
-        }
-        if config.standby == Standby.custom.rawValue {
-            VStack(alignment: .leading, spacing: 0) {
-                pieces(localized("On the Left"), chosen: config.standbyLeft) { config.standbyLeft = $0 }
-                Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1)
-                pieces(localized("On the Right"), chosen: config.standbyRight) { config.standbyRight = $0 }
-            }
-            .padding(.horizontal, 15)
-            .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(Look.group))
         }
         Color.clear.frame(height: 0).onAppear {
             // The samples show real numbers, so those have to be fetched.

@@ -140,8 +140,8 @@ struct TourHands {
             await Tour.shoot("85-\(tab.rawValue)", folder)
         }
         let config = ConfigStore.shared
-        await on(.media, -228, 216, "lyrics off") { "\(config.showLyrics)" }
-        await on(.media, -228, 216, "lyrics on") { "\(config.showLyrics)" }
+        await on(.media, -173, 216, "lyrics off") { "\(config.showLyrics)" }
+        await on(.media, -173, 216, "lyrics on") { "\(config.showLyrics)" }
         await on(.tasks, -258, 94, "tick") { "\(vm.tasks.items.filter(\.done).count)" }
         await on(.countdown, 180, 53, "pin") { "\(vm.countdowns.pinnedItem?.title ?? "none")" }
         await on(.currency, 325, 95, "pin") { config.financePin }
@@ -299,12 +299,12 @@ struct TourHands {
 
         // Resting on an icon is not choosing it, and a panel that shrinks from
         // under the pointer stays.
-        keep(false)
-        if state()?.isOpen != true { open() }
         vm.tab = .typewriter
         await Tour.pause(1)
         let resting = dock(.notes)
         await hover(resting.x, resting.y)
+        await Tour.pause(0.4)
+        keep(false)
         await Tour.pause(0.8)
         check("dock: hovering does not choose", vm.tab == .typewriter && state()?.isOpen == true, vm.tab.rawValue)
         await press(dock(.shelf).x, dock(.shelf).y)

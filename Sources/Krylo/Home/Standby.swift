@@ -3,8 +3,8 @@ import SwiftUI
 /// What the folded notch shows when nothing is going on: a ready pair, or two
 /// halves of one's own.
 enum Standby: String, CaseIterable, Identifiable {
-    case off, clock, dateTime, time, seconds, date, weekday, week
-    case weather, events, tasks, countdown, cpu, memory, battery, network, power, finance, custom
+    case custom, off, dateTime, clock, time, seconds, date, weekday, week
+    case weather, events, tasks, countdown, cpu, memory, battery, network, power, finance
 
     var id: String { rawValue }
 

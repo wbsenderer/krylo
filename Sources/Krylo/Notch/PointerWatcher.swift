@@ -110,7 +110,9 @@ final class PointerWatcher {
         }
         let moving = Date().timeIntervalSince(lastMovedAt) < restThreshold
         let near: Bool
-        if isInside {
+        // Open without the pointer, pinned or summoned: one that comes to
+        // press something must find the panel listening already.
+        if isInside || isPanelOpen() {
             near = true
         } else if isWarm {
             near = point.y >= warmZone.minY - coolMargin

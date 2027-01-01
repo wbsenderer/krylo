@@ -288,7 +288,10 @@ struct LiveActivityView: View {
             LiveEqualizer(isPlaying: shown, color: tint)
         case .waiting:
             if let item = countdowns.pinnedItem {
-                TimelineView(.animation(minimumInterval: 1, paused: item.isPaused)) { context in
+                // Days do not need a tick every second.
+                TimelineView(.periodic(
+                    from: .now, by: item.isPaused || item.remaining() > 86_400 ? 60 : 1
+                )) { context in
                     WingText(Self.short(item.remaining(at: context.date)))
                 }
             }
