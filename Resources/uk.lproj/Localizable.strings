@@ -3,7 +3,7 @@
 
 /* Вкладки */
 "Music" = "Музика";
-"Shelf" = "Полиця";
+"Shelf" = "Лоток";
 "Clipboard" = "Буфер";
 "Snippets" = "Заготовки";
 "Calendar" = "Календар";
@@ -26,7 +26,7 @@
 "Save Clipboard Screenshots" = "Зберігати скриншоти з буфера";
 "Watch Screenshots Folder" = "Стежити за текою знімків";
 "Choose Screenshots Folder" = "Вибір теки для знімків";
-"Cyclop will watch this folder for new screenshots and add them to the shelf." = "Krylo стежитиме за цією текою й кластиме нові знімки на полицю.";
+"Cyclop will watch this folder for new screenshots and add them to the shelf." = "Krylo стежитиме за цією текою й кластиме нові знімки у лоток.";
 "Watch" = "Стежити";
 "Show Screenshots Folder" = "Показати теку скриншотів";
 "Clear Screenshots Folder" = "Очистити теку знімків";
@@ -37,14 +37,14 @@
 "config.json is broken — click to open; nothing is overwritten" = "config.json не читається — натисни, щоб відкрити; поверх нічого не пишеться";
 
 
-/* Полиця */
+/* Лоток */
 "Selected: %d" = "Вибрано: %d";
 "Deselect" = "Зняти вибір";
 "Clear" = "Очистити";
 "Copy" = "Копіювати";
 "Open" = "Відкрити";
 "Show in Finder" = "Показати у Finder";
-"Remove from Shelf" = "Прибрати з полиці";
+"Remove from Shelf" = "Прибрати з лотка";
 
 /* Музика */
 "No artwork" = "Обкладинки немає";
@@ -107,7 +107,7 @@
 "Hide" = "Приховати";
 "All" = "Усе";
 
-"Teleprompter" = "Телесуфлер";
+"Teleprompter" = "Суфлер";
 "Paste the script here" = "Вставте сюди сценарій";
 "Lock Keyboard" = "Заблокувати клавіатуру";
 "Wipe the keys and the screen. Hold Esc or − for %d s to\nunlock; it also unlocks by itself after a minute" = "Протри клавіші та екран. Щоб розблокувати — тримай Esc\nабо − %d с; само зніметься за хвилину";
@@ -203,7 +203,7 @@
 "was: %@" = "було: %@";
 "Queue %@" = "Черга %@";
 "Refresh Schedule" = "Оновити графік";
-"Power (Prykarpattyaoblenergo)" = "Світло (Прикарпаттяобленерго)";
+"Power (Prykarpattyaoblenergo)" = "Графік Прикарпаттяобленерго";
 "Queue" = "Черга";
 "Warn in the Notch" = "Попереджати в чубчику";
 "Warn Before" = "Попереджати за";

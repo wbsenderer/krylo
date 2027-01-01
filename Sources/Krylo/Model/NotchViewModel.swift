@@ -20,7 +20,7 @@ final class NotchViewModel: ObservableObject {
             case .shelf: return "tray"
             case .clipboard: return "list.clipboard"
             case .snippets: return "text.badge.star"
-            case .notes: return "note.text"
+            case .notes: return "square.and.pencil"
             case .mail: return "envelope"
             case .power: return "bolt"
             case .translate: return "translate"

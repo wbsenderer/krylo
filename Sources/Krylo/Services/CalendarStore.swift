@@ -239,7 +239,34 @@ final class CalendarStore: ObservableObject {
 
     // MARK: - Loading
 
+    #if TOUR
+    /// Meetings for the screenshots, where there is no calendar to read.
+    func pretend() {
+        access = .granted
+        let today = Foundation.Calendar.current.startOfDay(for: Date())
+        let soon = Date().addingTimeInterval(21 * 60)
+        let list: [(String, Date, String?)] = [
+            ("Синк по CRM", soon, "https://meet.google.com/abc-defg-hij"),
+            ("Отчёт за месяц", today.addingTimeInterval(86_400 * 2 + 39_600), nil),
+            ("Созвон с Джоном", today.addingTimeInterval(86_400 * 5 + 64_800), "https://zoom.us/j/123456789"),
+        ]
+        monthMeetings = list.enumerated().map { index, item in
+            let link = item.2.flatMap(URL.init(string:))
+            return Meeting(
+                id: "tour-\(index)", title: item.0, start: item.1, end: item.1.addingTimeInterval(1800),
+                calendarColor: .systemTeal, link: link, provider: link.flatMap { MeetingLink.provider(for: $0) },
+                accountID: "tour"
+            )
+        }
+        meetings = monthMeetings
+        now = Date()
+    }
+    #endif
+
     func reload() {
+        #if TOUR
+        return
+        #endif
         guard access == .granted else { return }
         let hidden = Self.hiddenCalendarIdentifiers()
         let calendars = store.calendars(for: .event)

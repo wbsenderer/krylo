@@ -133,7 +133,7 @@ struct SettingsPane: View {
         section {
             row(title: "Krylo \(Bundle.main.versionDescription)") {
                 Button(localized("Quit Krylo")) { NSApp.terminate(nil) }
-                    .buttonStyle(PillButtonStyle(height: 30))
+                    .buttonStyle(PillButtonStyle(height: 30, plain: Look.chip))
             }
         }
     }
@@ -201,7 +201,7 @@ struct SettingsPane: View {
                         symbol: "headphones", tint: Look.sky, title: "AirPods Pro", detail: localized("Connected")
                     ))
                 }
-                .buttonStyle(PillButtonStyle(height: 30))
+                .buttonStyle(PillButtonStyle(height: 30, plain: Look.chip))
             }
         }
     }
@@ -219,7 +219,7 @@ struct SettingsPane: View {
                         detail: localized("%d min", config.powerWarnMinutes), progress: 0.3
                     ))
                 }
-                .buttonStyle(PillButtonStyle(height: 30))
+                .buttonStyle(PillButtonStyle(height: 30, plain: Look.chip))
             }
         }
         section {

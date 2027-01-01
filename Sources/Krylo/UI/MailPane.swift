@@ -40,7 +40,7 @@ struct MailPane: View {
                 ) {
                     mail.openMailApp()
                 }
-            case .idle, .loading where mail.messages.isEmpty && mail.accounts.isEmpty:
+            case .idle where mail.messages.isEmpty && mail.accounts.isEmpty, .loading where mail.messages.isEmpty && mail.accounts.isEmpty:
                 Text(localized("Loading mail…"))
                     .font(.system(size: 12.5))
                     .foregroundStyle(Theme.tertiary)

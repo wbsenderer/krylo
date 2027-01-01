@@ -78,7 +78,7 @@ extension SettingsPane {
             if config.panelBackground == PanelBackgroundStyle.photo.rawValue {
                 row(title: localized("Your Photo")) {
                     Button(localized("Choose Another Photo")) { BackgroundPhoto.shared.choose() }
-                        .buttonStyle(PillButtonStyle(height: 30))
+                        .buttonStyle(PillButtonStyle(height: 30, plain: Look.chip))
                 }
                 sliderRow(
                     title: localized("Blur"),
@@ -141,7 +141,7 @@ extension SettingsPane {
             row(title: localized("City")) {
                 KrField(
                     placeholder: config.weatherCity.isEmpty ? localized("Find a city") : config.weatherCity,
-                    text: $cityQuery
+                    text: $cityQuery, fill: Look.chip
                 )
                 .frame(width: 250)
                 .onChange(of: cityQuery) { _, text in weather.find(text) }

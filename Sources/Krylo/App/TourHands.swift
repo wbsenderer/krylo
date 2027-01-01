@@ -89,9 +89,14 @@ struct TourHands {
         if state()?.isOpen == true { open() }
         await Tour.pause(1.2)
         check("folds when the pointer is away", state()?.isOpen == false)
-        await click(0, 6)
+        // Read at once: the real pointer is elsewhere, and a moment later the
+        // panel folds because of it.
+        if let panel { mouse(.leftMouseDown, 0, 6, panel) }
+        await Tour.pause(0.1)
         check("a press on the folded notch opens it", state()?.isOpen == true)
+        if let panel { mouse(.leftMouseUp, 0, 6, panel) }
         keep(true)
+        await Tour.pause(0.3)
         if state()?.isOpen != true { open() }
 
         // Home.
@@ -112,7 +117,7 @@ struct TourHands {
         await click(177, 190)
         check("keep awake off", !vm.actions.isAwake)
         let volume = vm.sound.volume
-        await drag(from: CGPoint(x: 281, y: 130), to: CGPoint(x: 281, y: 70))
+        await drag(from: CGPoint(x: 304, y: 130), to: CGPoint(x: 304, y: 70))
         check("volume drag", vm.sound.volume != volume, "\(volume) -> \(vm.sound.volume)")
 
         // The dock, every icon.

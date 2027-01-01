@@ -3,7 +3,7 @@
 
 /* Вкладки */
 "Music" = "Музыка";
-"Shelf" = "Полка";
+"Shelf" = "Лоток";
 "Clipboard" = "Буфер";
 "Snippets" = "Заготовки";
 "Calendar" = "Календарь";
@@ -26,7 +26,7 @@
 "Save Clipboard Screenshots" = "Сохранять скриншоты из буфера";
 "Watch Screenshots Folder" = "Отслеживать папку снимков";
 "Choose Screenshots Folder" = "Выбор папки для снимков";
-"Cyclop will watch this folder for new screenshots and add them to the shelf." = "Krylo будет следить за этой папкой и класть новые снимки на полку.";
+"Cyclop will watch this folder for new screenshots and add them to the shelf." = "Krylo будет следить за этой папкой и класть новые снимки в лоток.";
 "Watch" = "Следить";
 "Show Screenshots Folder" = "Показать папку скриншотов";
 "Clear Screenshots Folder" = "Очистить папку снимков";
@@ -37,14 +37,14 @@
 "config.json is broken — click to open; nothing is overwritten" = "config.json не читается — нажми, чтобы открыть; поверх ничего не пишется";
 
 
-/* Полка */
+/* Лоток */
 "Selected: %d" = "Выбрано: %d";
 "Deselect" = "Снять выбор";
 "Clear" = "Очистить";
 "Copy" = "Копировать";
 "Open" = "Открыть";
 "Show in Finder" = "Показать в Finder";
-"Remove from Shelf" = "Убрать с полки";
+"Remove from Shelf" = "Убрать из лотка";
 
 /* Музыка */
 "No artwork" = "Обложки нет";
@@ -110,7 +110,7 @@
 "Hide" = "Скрыть";
 "All" = "Всё";
 
-"Teleprompter" = "Телесуфлёр";
+"Teleprompter" = "Суфлёр";
 "Paste the script here" = "Вставьте сюда сценарий";
 "Done" = "Готово";
 "Lock Keyboard" = "Заблокировать клавиатуру";
@@ -207,7 +207,7 @@
 "was: %@" = "было: %@";
 "Queue %@" = "Очередь %@";
 "Refresh Schedule" = "Обновить график";
-"Power (Prykarpattyaoblenergo)" = "Свет (Прикарпаттяобленерго)";
+"Power (Prykarpattyaoblenergo)" = "График Прикарпаттяобленерго";
 "Queue" = "Очередь";
 "Warn in the Notch" = "Предупреждать в чёлке";
 "Warn Before" = "Предупреждать за";

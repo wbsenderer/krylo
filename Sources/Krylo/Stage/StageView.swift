@@ -454,7 +454,7 @@ private struct DrumWords: View {
             let current = line ?? 0
             let radius = proxy.size.height * 0.52
             ZStack {
-                ForEach(lines.filter { abs($0.id - current) <= 3 }) { item in
+                ForEach(lines.filter { abs($0.id - current) <= 2 }) { item in
                     let angle = Double(item.id - current) * 26
                     let now = item.id == line
                     Text(verbatim: item.text.isEmpty ? "♪" : item.text)

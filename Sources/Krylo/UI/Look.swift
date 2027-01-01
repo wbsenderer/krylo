@@ -98,6 +98,8 @@ struct PillButtonStyle: ButtonStyle {
     var height: CGFloat = 30
     /// A circle for a lone icon.
     var round = false
+    /// Lighter where it stands on something lighter than the panel.
+    var plain = Look.control
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -106,7 +108,7 @@ struct PillButtonStyle: ButtonStyle {
             .lineLimit(1)
             .padding(.horizontal, round ? 0 : height * 0.42)
             .frame(minWidth: height, minHeight: height, maxHeight: height)
-            .background(Capsule().fill(prominent ? accent : Look.control))
+            .background(Capsule().fill(prominent ? accent : plain))
             .contentShape(Capsule())
             .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.4)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
@@ -201,6 +203,7 @@ struct KrField: View {
     var mono = false
     /// Takes the caret as soon as it appears.
     var autofocus = false
+    var fill = Look.control
     var onSubmit: () -> Void = {}
     @FocusState private var focused: Bool
 
@@ -211,7 +214,7 @@ struct KrField: View {
             .foregroundStyle(.white)
             .padding(.horizontal, 13)
             .frame(height: 32)
-            .background(Capsule().fill(Look.control))
+            .background(Capsule().fill(fill))
             .focused($focused)
             .onSubmit(onSubmit)
             .onAppear {

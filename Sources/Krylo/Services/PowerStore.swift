@@ -150,7 +150,29 @@ final class PowerStore: ObservableObject {
 
     // MARK: - Fetch
 
+    #if TOUR
+    private var isPretending = false
+    /// A schedule for the screenshots: three cuts today, three tomorrow.
+    func pretend() {
+        isPretending = true
+        let today = Self.calendar.startOfDay(for: Date())
+        days = [["08:00-11:30", "16:00-18:00", "20:00-23:30"], ["09:00-12:30", "17:00-19:00", "21:00-23:00"]]
+            .enumerated().map { offset, spans in
+                let date = Self.calendar.date(byAdding: .day, value: offset, to: today) ?? today
+                return Day(date: date, outages: spans.compactMap {
+                    let ends = $0.split(separator: "-").map(String.init)
+                    return Self.outage(on: date, from: ends[0], to: ends[1])
+                }, approvedSince: nil)
+            }
+        now = Date()
+        scheduleClock()
+    }
+    #endif
+
     func refresh() async {
+        #if TOUR
+        if isPretending { return }
+        #endif
         let queue = ConfigStore.shared.powerQueue
         guard let url = URL(string: "https://be-svitlo.oe.if.ua/schedule-by-queue?queue=\(queue)") else { return }
         loading = true

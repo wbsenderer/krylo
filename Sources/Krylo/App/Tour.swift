@@ -11,12 +11,25 @@ enum Tour {
 
     static func start(vm: NotchViewModel, open: @escaping () -> Void, state: @escaping () -> PanelState?, keep: @escaping (Bool) -> Void) {
         guard let folder else { return }
+        reportAborts()
         Task { @MainActor in
             await run(vm: vm, folder: folder, open: open, keep: keep)
             await TourHands(vm: vm, folder: folder, state: state, open: open, keep: keep).run()
             print("TRY finished")
             fflush(stdout)
             NSApp.terminate(nil)
+        }
+    }
+
+    /// An abort deep inside a system framework says what was wrong but not who
+    /// asked; the stack does.
+    private nonisolated static func reportAborts() {
+        signal(SIGABRT) { _ in
+            print("TRY ABORT")
+            for line in Thread.callStackSymbols { print("TRY  ", line) }
+            fflush(stdout)
+            signal(SIGABRT, SIG_DFL)
+            raise(SIGABRT)
         }
     }
 
@@ -38,7 +51,7 @@ enum Tour {
         await pause(2)
         backdrop()
         let config = ConfigStore.shared
-        seed(vm)
+        await seed(vm)
         await pause(6)
         await shoot("00-folded-music", folder)
         vm.media.pretend(playing: false)
@@ -97,7 +110,11 @@ enum Tour {
             config.stageStyle = style.rawValue
             if style == .poster { vm.stage.show() }
             vm.media.pretend(playing: true)
-            await pause(style == .poster ? 5 : 2.5)
+            if style == .poster {
+                await pause(2.5)
+                await shoot("60-stage-controls", folder)
+            }
+            await pause(2.5)
             await shoot("60-stage-\(style.rawValue)", folder)
         }
         vm.stage.hide()
@@ -196,7 +213,7 @@ enum Tour {
         wallpaper = window
     }
 
-    private static func seed(_ vm: NotchViewModel) {
+    private static func seed(_ vm: NotchViewModel) async {
         let config = ConfigStore.shared
         config.weatherCity = "Київ"
         config.weatherLatitude = 50.45
@@ -218,8 +235,14 @@ enum Tour {
             due: Date().addingTimeInterval(160 * 86_400)
         )
         vm.typewriter.typed("Сегодня тихий вечер.\nЗа окном снег, на столе лампа\nи новая строка")
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString("Текст, который только что скопировали", forType: .string)
+        vm.power.pretend()
+        vm.calendar.pretend()
+        vm.teleprompter.script = "Привет! Сегодня покажу, как работает чёлка на моём Mac.\n\nЭтот текст стоит прямо под камерой, поэтому взгляд не уходит в сторону."
+        for text in ["#103237", "cd ~/krylo && git pull", "#FFB84D", "https://github.com/wbsenderer/krylo", "Созвон перенесли на 18:15, ссылка та же"] {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+            await pause(1.5)
+        }
         vm.timers.startCountdown()
         vm.timers.pauseCountdown()
         let files = ["/System/Library/CoreServices/DefaultDesktop.heic", "/etc/hosts"]
