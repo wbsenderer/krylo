@@ -120,7 +120,7 @@ struct TourHands {
         let config = ConfigStore.shared
         await on(.media, -228, 216, "lyrics off") { "\(config.showLyrics)" }
         await on(.media, -228, 216, "lyrics on") { "\(config.showLyrics)" }
-        await on(.tasks, -258, 94, "tick") { "\(vm.tasks.items.filter(\.isDone).count)" }
+        await on(.tasks, -258, 94, "tick") { "\(vm.tasks.items.filter(\.done).count)" }
         await on(.countdown, 180, 53, "pin") { "\(vm.countdowns.pinnedItem?.title ?? "none")" }
         await on(.currency, 325, 53, "pin") { config.financePin }
         await on(.clipboard, -217, 155, "pin") { "\(vm.clipboard.items.filter(\.pinned).count)" }
