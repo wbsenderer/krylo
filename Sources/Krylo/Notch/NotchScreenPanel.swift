@@ -441,7 +441,9 @@ final class NotchScreenPanel {
             // Resync either way. A pointer that is still on the panel has to be
             // recorded as inside, or hover tracking stays convinced it left and
             // the panel hangs open until the notch is touched again.
-            let away = !geometry.hoverRect(for: state.openFootprint).contains(NSEvent.mouseLocation)
+            // Asked of the watcher, which knows when the panel has only just
+            // shrunk from under a pointer that did not move.
+            let away = !pointer.closeRect.contains(NSEvent.mouseLocation)
             pointer.setInside(!away)
             // Summoned and still holding the keyboard: switching tabs from the
             // keyboard lets go of it for a moment, and that is not a close.
