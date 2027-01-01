@@ -15,7 +15,12 @@ on:
 jobs:
   build:
     # macOS 15 — минимум приложения: Translation.framework младше не бывает.
-    runs-on: macos-15
+    # Две машины сразу: бесплатные раннеры выдают не всегда, хватит любой.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
 
