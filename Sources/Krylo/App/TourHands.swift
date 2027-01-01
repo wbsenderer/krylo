@@ -125,8 +125,20 @@ struct TourHands {
         // The dock, every icon.
         for tab in vm.dockTabs where tab != vm.tab {
             let point = dock(tab)
+            if let panel, let view = panel.contentView {
+                let at = NSPoint(x: panel.frame.width / 2 + point.x, y: panel.frame.height - point.y)
+                let hit = view.hitTest(at).map { String(describing: Swift.type(of: $0)).prefix(40) } ?? "nothing"
+                let body = state()?.openBodySize ?? .zero
+                print("TRY     \(tab.rawValue) at \(Int(point.x)),\(Int(point.y)) hit \(hit) body \(Int(body.width))x\(Int(body.height)) playing \(vm.media.isPlaying) timer \(vm.timers.isRunning)")
+            }
             await click(point.x, point.y)
-            check("dock: \(tab.rawValue)", vm.tab == tab, "got \(vm.tab.rawValue)")
+            let first = vm.tab
+            if first != tab {
+                await click(point.x, point.y)
+                print("TRY     again: \(vm.tab.rawValue)")
+                await Tour.shoot("90-dock-\(tab.rawValue)", folder)
+            }
+            check("dock: \(tab.rawValue)", first == tab, "got \(first.rawValue)")
             vm.tab = tab
             await Tour.pause(0.9)
         }
