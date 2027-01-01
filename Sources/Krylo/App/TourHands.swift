@@ -45,11 +45,19 @@ struct TourHands {
     private func press(_ x: CGFloat, _ y: CGFloat) async {
         guard let screen = NSScreen.screens.first else { return }
         let at = CGPoint(x: screen.frame.width / 2 + x, y: y)
-        for kind in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
-            CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: at, mouseButton: .left)?
+        let from = CGPoint(x: NSEvent.mouseLocation.x, y: screen.frame.height - NSEvent.mouseLocation.y)
+        func post(_ kind: CGEventType, _ point: CGPoint) async {
+            CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: point, mouseButton: .left)?
                 .post(tap: .cghidEventTap)
-            await Tour.pause(0.04)
+            await Tour.pause(0.025)
         }
+        for step in 1...14 {
+            let t = CGFloat(step) / 14
+            await post(.mouseMoved, CGPoint(x: from.x + (at.x - from.x) * t, y: from.y + (at.y - from.y) * t))
+        }
+        await post(.leftMouseDown, at)
+        await Tour.pause(0.03)
+        await post(.leftMouseUp, at)
     }
 
     private func drag(from: CGPoint, to: CGPoint) async {
