@@ -5,7 +5,7 @@ import SwiftUI
 @MainActor
 final class TypewriterStore: ObservableObject {
     /// Characters to a line, and where the bell rings before its end.
-    static let columns = 46
+    nonisolated static let columns = 46
 
     @Published private(set) var text = ""
     /// Bumped with every key, for the hammer.
