@@ -22,7 +22,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
             bring(window)
             return
         }
-        let size = NSSize(width: 800, height: 540)
+        let size = NSSize(width: 840, height: 560)
         let window = PlainWindow(
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
@@ -110,7 +110,7 @@ private struct SettingsRoot: View {
             }
             .padding(.top, 44)
             .padding(.horizontal, 10)
-            .frame(width: 214)
+            .frame(width: 238)
             .background(Color.white.opacity(0.035))
             VStack(alignment: .leading, spacing: 16) {
                 Text(verbatim: route.page.title)

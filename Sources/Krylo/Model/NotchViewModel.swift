@@ -88,7 +88,7 @@ final class NotchViewModel: ObservableObject {
             case .teleprompter: CGSize(width: 640, height: 350)
             case .typewriter: CGSize(width: 760, height: 300)
             case .tools: CGSize(width: 720, height: 262)
-            case .activity: CGSize(width: 580, height: 246)
+            case .activity: CGSize(width: 580, height: 270)
             case .agent: CGSize(width: 580, height: 216)
             }
         }

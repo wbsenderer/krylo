@@ -780,7 +780,7 @@ struct FinanceTile: View {
             VStack(spacing: 8) {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: asset.name)
+                        Text(verbatim: asset.title)
                             .font(.system(size: 12.5, weight: .medium))
                             .foregroundStyle(Look.text2)
                         Text(verbatim: quote.map(FinanceStore.price) ?? "—")

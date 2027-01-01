@@ -50,7 +50,7 @@ enum Tour {
 
         open()
         keep(true)
-        for (index, tab) in NotchViewModel.Tab.allCases.enumerated() {
+        for (index, tab) in NotchViewModel.Tab.allCases.enumerated() where tab != .mail {
             vm.tab = tab
             await pause(tab == .currency || tab == .home || tab == .media ? 4 : 1.6)
             await shoot(String(format: "%02d-%@", index + 10, tab.rawValue), folder)
@@ -62,6 +62,8 @@ enum Tour {
             await pause(2)
             await shoot("30-tools-\(page.rawValue)", folder)
         }
+        await tryTray(vm, folder)
+        await tryAgent(vm, folder)
         vm.tab = .home
         vm.isEditingHome = true
         await pause(1.5)
@@ -91,6 +93,7 @@ enum Tour {
         for style in StageController.Style.allCases {
             config.stageStyle = style.rawValue
             if style == .poster { vm.stage.show() }
+            vm.media.pretend(playing: true)
             await pause(style == .poster ? 5 : 2.5)
             await shoot("60-stage-\(style.rawValue)", folder)
         }
@@ -100,6 +103,78 @@ enum Tour {
         await pause(2)
         await shoot("70-typewriter-full", folder)
         vm.typewriter.hideFullScreen()
+    }
+
+    /// Every conversion there is, and what came of it, to the log.
+    private static func tryTray(_ vm: NotchViewModel, _ folder: String) async {
+        vm.tab = .shelf
+        let picture = URL(fileURLWithPath: "\(folder)/10-home.png")
+        vm.tray.choose([picture])
+        await pause(1.2)
+        await shoot("35-tray-choose", folder)
+        vm.tray.askFormat(picture)
+        await pause(1.2)
+        await shoot("36-tray-formats", folder)
+        vm.tray.back()
+        var sources = [picture]
+        let sound = URL(fileURLWithPath: "/System/Library/Sounds/Glass.aiff")
+        sources.append(sound)
+        for source in sources {
+            for format in Converter.formats(for: source) {
+                do {
+                    let result = try await Converter.convert(source, to: format)
+                    let size = (try? FileManager.default.attributesOfItem(atPath: result.path)[.size]) as? Int ?? 0
+                    print("TRY convert \(source.pathExtension) -> \(format.rawValue): \(size) bytes")
+                    if format == .pdf, let text = try? await Converter.convert(result, to: .jpg) {
+                        print("TRY convert pdf -> jpg: \(text.lastPathComponent)")
+                    }
+                } catch {
+                    print("TRY convert \(source.pathExtension) -> \(format.rawValue): FAILED \(error)")
+                }
+            }
+        }
+        fflush(stdout)
+    }
+
+    /// The hook from end to end: install it, ask a question the way Claude
+    /// Code does, press the button, read what the hook printed.
+    private static func tryAgent(_ vm: NotchViewModel, _ folder: String) async {
+        vm.agent.install()
+        print("TRY agent installed: \(vm.agent.isInstalled) problem: \(vm.agent.problem ?? "none")")
+        vm.tab = .agent
+        ask(#"{"hook_event_name":"PreToolUse","tool_name":"Read","tool_input":{"file_path":"/x/App.swift"},"cwd":"/x/krylo"}"#, "PreToolUse")
+        await pause(1.5)
+        await shoot("37-agent-working", folder)
+        for press in ["allow", "deny"] {
+            let answer = ask(
+                #"{"hook_event_name":"PermissionRequest","tool_name":"Bash","tool_input":{"command":"git push origin main","description":"Push"},"cwd":"/x/krylo","permission_suggestions":[{"type":"addRules"}]}"#,
+                "PermissionRequest"
+            )
+            await pause(2)
+            if press == "allow" { await shoot("38-agent-asks", folder) }
+            print("TRY agent request: \(vm.agent.request?.summary ?? "NONE")")
+            if press == "allow" { vm.agent.allow() } else { vm.agent.deny() }
+            await pause(1.5)
+            let data = answer?.fileHandleForReading.availableData ?? Data()
+            print("TRY agent \(press): \(String(decoding: data, as: UTF8.self))")
+        }
+        vm.agent.uninstall()
+        print("TRY agent uninstalled: \(!vm.agent.isInstalled)")
+        fflush(stdout)
+    }
+
+    @discardableResult
+    private static func ask(_ json: String, _ event: String) -> Pipe? {
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/bin/sh")
+        task.arguments = [Support.folder.appendingPathComponent("agent/krylo-hook.sh").path, event]
+        let input = Pipe(), output = Pipe()
+        task.standardInput = input
+        task.standardOutput = output
+        guard (try? task.run()) != nil else { return nil }
+        input.fileHandleForWriting.write(Data(json.utf8))
+        try? input.fileHandleForWriting.close()
+        return output
     }
 
     private static var wallpaper: NSWindow?
@@ -124,6 +199,8 @@ enum Tour {
         config.weatherLatitude = 50.45
         config.weatherLongitude = 30.52
         NotchGeometry.drawsFullSizeNotch = true
+        // Would ask for a permission nobody is there to give.
+        vm.setVisible(.mail, false)
         vm.media.pretend(playing: true)
         for title in ["Дописать письмо клиентам", "Забрать посылку", "Отжаться 30 раз"] {
             vm.tasks.add(title)
@@ -138,6 +215,8 @@ enum Tour {
             due: Date().addingTimeInterval(160 * 86_400)
         )
         vm.typewriter.typed("Сегодня тихий вечер.\nЗа окном снег, на столе лампа\nи новая строка")
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString("Текст, который только что скопировали", forType: .string)
         vm.timers.startCountdown()
         vm.timers.pauseCountdown()
         let files = ["/System/Library/CoreServices/DefaultDesktop.heic", "/etc/hosts"]

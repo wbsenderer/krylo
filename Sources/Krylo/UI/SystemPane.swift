@@ -7,7 +7,7 @@ struct SystemPane: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
-            VStack(spacing: 4) {
+            VStack(spacing: 6) {
                 cpuRow
                 memoryRow
                 networkRow
@@ -15,7 +15,7 @@ struct SystemPane: View {
                     batteryRow(battery)
                 }
             }
-            .frame(width: 270)
+            .frame(width: 350)
 
             processes
         }
@@ -31,7 +31,7 @@ struct SystemPane: View {
             Sparkline(values: monitor.cpuHistory)
                 .frame(width: 70, height: 16)
             Text(verbatim: Self.percent(monitor.cpu))
-                .frame(width: 40, alignment: .trailing)
+                .frame(width: 52, alignment: .trailing)
         }
     }
 
@@ -40,17 +40,17 @@ struct SystemPane: View {
         return row(symbol: "memorychip", title: localized("Memory")) {
             meter(fraction)
             Text(localized("%@ of %@", Self.gigabytes(monitor.memoryUsed), Self.gigabytes(monitor.memoryTotal)))
-                .frame(width: 92, alignment: .trailing)
+                .frame(width: 128, alignment: .trailing)
         }
     }
 
     private var networkRow: some View {
         row(symbol: "network", title: localized("Network")) {
             Text(verbatim: "↓ " + Self.speed(monitor.download))
-                .frame(width: 72, alignment: .trailing)
+                .frame(width: 92, alignment: .trailing)
             Text(verbatim: "↑ " + Self.speed(monitor.upload))
                 .foregroundStyle(Theme.secondary)
-                .frame(width: 72, alignment: .trailing)
+                .frame(width: 92, alignment: .trailing)
         }
     }
 
@@ -60,7 +60,7 @@ struct SystemPane: View {
                 .foregroundStyle(Theme.secondary)
                 .lineLimit(1)
             Text(verbatim: "\(battery.percent) %")
-                .frame(width: 40, alignment: .trailing)
+                .frame(width: 52, alignment: .trailing)
         }
     }
 
@@ -81,8 +81,9 @@ struct SystemPane: View {
         }
         .font(.system(size: 12.5, weight: .medium).monospacedDigit())
         .foregroundStyle(.white)
-        .padding(.horizontal, 8)
-        .frame(height: 30)
+        .lineLimit(1)
+        .padding(.horizontal, 12)
+        .frame(height: 38)
         .background(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(Theme.surface)
@@ -121,7 +122,7 @@ struct SystemPane: View {
                 }
                 .font(.system(size: 12.5, weight: .medium).monospacedDigit())
                 .padding(.horizontal, 6)
-                .frame(height: 22)
+                .frame(height: 27)
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)

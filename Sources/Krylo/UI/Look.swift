@@ -134,11 +134,11 @@ struct Segments<Value: Hashable>: View {
                         if let symbol = option.symbol {
                             Image(systemName: symbol).font(.system(size: 11, weight: .semibold))
                         }
-                        Text(verbatim: option.title).lineLimit(1)
+                        Text(verbatim: option.title).lineLimit(1).minimumScaleFactor(0.85)
                     }
                     .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(on ? accent : Look.text2)
-                    .padding(.horizontal, 11)
+                    .padding(.horizontal, fill ? 4 : 11)
                     .frame(height: 28)
                     .frame(maxWidth: fill ? .infinity : nil)
                     .background(Capsule().fill(on ? accent.opacity(0.2) : Color.clear))

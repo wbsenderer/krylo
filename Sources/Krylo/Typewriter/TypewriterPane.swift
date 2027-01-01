@@ -170,7 +170,9 @@ private struct TypewriterSheet: View {
                 lamp(size: proxy.size)
                 TypewriterInput(store: store)
             }
-            .frame(width: proxy.size.width, height: proxy.size.height)
+            // The sheet is larger than what shows of it, and without this it
+            // would be centred by that size.
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
             .clipped()
         }
         .onChange(of: store.strikes) { _, _ in
@@ -259,7 +261,7 @@ private struct TypewriterSheet: View {
     private func lamp(size area: CGSize) -> some View {
         if config.typeLamp {
             RadialGradient(
-                colors: [Color(red: 1, green: 0.82, blue: 0.5).opacity(0.3), .clear],
+                colors: [Color(red: 1, green: 0.82, blue: 0.5).opacity(config.paper == 2 ? 0.2 : 0.13), .clear],
                 center: UnitPoint(x: 0.5, y: 0.1), startRadius: 0, endRadius: area.width * 0.55
             )
             .blendMode(.plusLighter)

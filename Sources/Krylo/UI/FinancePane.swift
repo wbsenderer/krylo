@@ -86,7 +86,7 @@ struct FinancePane: View {
         let pinned = config.financePin == asset.symbol
         return VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 6) {
-                Text(verbatim: asset.name)
+                Text(verbatim: asset.title)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
@@ -131,7 +131,7 @@ struct FinancePane: View {
                             Image(systemName: on ? "checkmark.circle.fill" : "circle")
                                 .font(.system(size: 16))
                                 .foregroundStyle(on ? Look.good : Look.text2)
-                            Text(verbatim: asset.name)
+                            Text(verbatim: asset.title)
                                 .font(.system(size: 13.5))
                                 .foregroundStyle(.white)
                             Spacer(minLength: 4)

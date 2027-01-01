@@ -60,6 +60,7 @@ private struct ActivityList: View {
             Text(localized("The topmost one that is on shows in the folded notch. Drag to rearrange."))
                 .font(.system(size: 12.5))
                 .foregroundStyle(Look.text2)
+                .fixedSize(horizontal: false, vertical: true)
             ForEach(order) { item in
                 row(item, leads: item == leader)
             }

@@ -522,3 +522,6 @@
 "s" = "s";
 "~/.claude/settings.json cannot be read, so it was left alone" = "~/.claude/settings.json cannot be read, so it was left alone";
 "Arrange Tiles" = "Arrange Tiles";
+"Gold" = "Gold";
+"Silver" = "Silver";
+"Copied text and pictures show up here" = "Copied text and pictures show up here";

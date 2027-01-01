@@ -194,7 +194,7 @@ jobs:
         # где хранилище артефактов закрыто.
         run: |
           cd "$RUNNER_TEMP/shots"
-          tail -c 3000 log.txt
+          tail -c 6000 log.txt
           for f in *.ips; do [ -e "$f" ] && python3 -c "
           import json,sys
           t=open('$f').read().split(chr(10),1)[1]; d=json.loads(t)

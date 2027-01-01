@@ -73,6 +73,9 @@ final class FullScreenWindow: NSWindow {
         hosting.sizingOptions = []
         contentView = hosting
         setFrame(screen.frame, display: true)
+        // Over the menu bar even when macOS keeps another app in front, and
+        // still under the notch.
+        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.mainMenuWindow)) + 1)
         alphaValue = 0
         // The Dock and the menu bar step aside while this window is in front.
         NSApp.presentationOptions = [.autoHideDock, .autoHideMenuBar]

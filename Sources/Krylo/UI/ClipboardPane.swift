@@ -7,9 +7,11 @@ struct ClipboardPane: View {
     var body: some View {
         VStack(spacing: 0) {
             if clipboard.items.isEmpty {
-                Image(systemName: "list.clipboard")
-                    .font(.system(size: 20, weight: .light))
-                    .foregroundStyle(Theme.tertiary)
+                VStack(spacing: 10) {
+                    Image(systemName: "list.clipboard").font(.system(size: 22, weight: .regular))
+                    Text(localized("Copied text and pictures show up here")).font(.system(size: 13.5, weight: .medium))
+                }
+                    .foregroundStyle(Look.text2)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView(showsIndicators: false) {

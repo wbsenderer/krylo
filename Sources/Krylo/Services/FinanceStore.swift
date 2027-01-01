@@ -28,6 +28,15 @@ final class FinanceStore: ObservableObject {
         let kind: String
         var id: String { symbol }
 
+        /// The name, translated where it is an ordinary word.
+        var title: String {
+            switch symbol {
+            case "GC=F": localized("Gold")
+            case "SI=F": localized("Silver")
+            default: name
+            }
+        }
+
         /// What to print under the name.
         var short: String {
             symbol.replacingOccurrences(of: "-USD", with: "")

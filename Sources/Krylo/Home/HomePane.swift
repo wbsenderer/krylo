@@ -23,13 +23,17 @@ struct HomePane: View {
                     .frame(height: HomeGrid.rowHeight)
                     .tile()
             } else {
-                HomeGridLayout(spans: vm.homeSpans) {
-                    ForEach(tiles) { tile in
-                        cell(tile)
+                // Scrolls once there are more rows than the panel may be tall.
+                ScrollView(showsIndicators: false) {
+                    HomeGridLayout(spans: vm.homeSpans) {
+                        ForEach(tiles) { tile in
+                            cell(tile)
+                        }
                     }
+                    .frame(height: HomeGrid.height(rows: HomeGrid.pack(vm.homeSpans).rows))
+                    .animation(Theme.openAnimation, value: tiles)
                 }
-                .frame(height: HomeGrid.height(rows: HomeGrid.pack(vm.homeSpans).rows))
-                .animation(Theme.openAnimation, value: tiles)
+                .scrollBounceBehavior(.basedOnSize)
             }
             if editing { shelfOfTiles }
         }

@@ -521,3 +521,6 @@
 "s" = "с";
 "~/.claude/settings.json cannot be read, so it was left alone" = "Не получилось прочитать ~/.claude/settings.json, поэтому файл не тронут";
 "Arrange Tiles" = "Расставить плитки";
+"Gold" = "Золото";
+"Silver" = "Серебро";
+"Copied text and pictures show up here" = "Здесь появится всё, что ты копируешь";

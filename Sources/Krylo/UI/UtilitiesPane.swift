@@ -20,7 +20,7 @@ struct UtilitiesPane: View {
         ZStack {
             HStack(spacing: 10) {
                 lockTile
-                    .frame(width: 196)
+                    .frame(width: 240)
                 VStack(spacing: 6) {
                     toolRow(
                         .text,
