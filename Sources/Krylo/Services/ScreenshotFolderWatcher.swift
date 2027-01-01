@@ -51,7 +51,7 @@ final class ScreenshotFolderWatcher {
         let panel = NSOpenPanel()
         panel.title = localized("Choose Screenshots Folder")
         panel.message = localized(
-            "Cyclop will watch this folder for new screenshots and add them to the shelf."
+            "Krylo will watch this folder for new screenshots and add them to the shelf."
         )
         panel.prompt = localized("Watch")
         panel.canChooseDirectories = true

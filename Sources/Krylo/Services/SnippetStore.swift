@@ -83,7 +83,7 @@ final class SnippetStore: ObservableObject {
         return items.filter { $0.label.matches(needle) || $0.text.matches(needle) }
     }
 
-    /// `~/Library/Application Support/Cyclop/snippets.json`. A plain array of
+    /// `~/Library/Application Support/Krylo/snippets.json`. A plain array of
     /// `{"label": "...", "text": "..."}`, where `label` may be left out.
     ///
     /// Given rather than looked up, for one reason: every failure this class
@@ -116,7 +116,7 @@ final class SnippetStore: ObservableObject {
             // say so: silence here is what used to turn a stray comma into a
             // lost file.
             fileBroken = true
-            NSLog("Cyclop: snippets.json is not readable: \(error.localizedDescription)")
+            NSLog("Krylo: snippets.json is not readable: \(error.localizedDescription)")
         }
     }
 
@@ -134,7 +134,7 @@ final class SnippetStore: ObservableObject {
         // dropped rather than kept in memory as if saved: pretending would
         // trade a visible refusal now for a silent loss at relaunch.
         guard !fileBroken else {
-            NSLog("Cyclop: refusing to write over an unreadable snippets.json")
+            NSLog("Krylo: refusing to write over an unreadable snippets.json")
             return
         }
         // Only an exact duplicate — same name and same value — is dropped, and
@@ -187,7 +187,7 @@ final class SnippetStore: ObservableObject {
         reload()
         // A file that could not be read must not be written over.
         guard !fileBroken else {
-            NSLog("Cyclop: refusing to write over an unreadable snippets.json")
+            NSLog("Krylo: refusing to write over an unreadable snippets.json")
             return
         }
         // An edit that turns this row into an exact copy of another one leaves
@@ -212,7 +212,7 @@ final class SnippetStore: ObservableObject {
         do {
             try encoder.encode(items).write(to: file, options: .atomic)
         } catch {
-            NSLog("Cyclop: cannot write snippets.json: \(error.localizedDescription)")
+            NSLog("Krylo: cannot write snippets.json: \(error.localizedDescription)")
         }
     }
 

@@ -1,6 +1,6 @@
 import AppKit
 
-/// Everything about Cyclop that makes sense on somebody else's Mac, in one
+/// Everything about Krylo that makes sense on somebody else's Mac, in one
 /// file next to `snippets.json` and `notes.json` (#67).
 ///
 /// Before this, the same handful of settings each kept their own place and
@@ -176,7 +176,7 @@ final class ConfigStore: ObservableObject {
 
     static let shared = ConfigStore()
 
-    /// `~/Library/Application Support/Cyclop/config.json`.
+    /// `~/Library/Application Support/Krylo/config.json`.
     static let file = Support.file("config.json")
 
     /// True when the file exists but cannot be parsed — same meaning and the
@@ -194,7 +194,7 @@ final class ConfigStore: ObservableObject {
             } catch {
                 value = File()
                 fileBroken = true
-                NSLog("Cyclop: config.json is not readable: \(error.localizedDescription)")
+                NSLog("Krylo: config.json is not readable: \(error.localizedDescription)")
             }
         } else {
             // Nothing on disk yet, so nothing to protect — assembled from
@@ -600,7 +600,7 @@ final class ConfigStore: ObservableObject {
         do {
             try encoder.encode(file).write(to: Self.file, options: .atomic)
         } catch {
-            NSLog("Cyclop: cannot write config.json: \(error.localizedDescription)")
+            NSLog("Krylo: cannot write config.json: \(error.localizedDescription)")
         }
     }
 

@@ -22,7 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// Reopen is the one gesture left once the icon is hidden: launching
-    /// Cyclop.app again from Finder or Spotlight while it is already running.
+    /// Krylo.app again from Finder or Spotlight while it is already running.
     /// `LSUIElement` gives it no Dock icon and no window to raise, but this
     /// delegate method still fires — it is how the icon comes back (#5).
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -46,7 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // relaunches on its own, the same mechanism the explicit switch in
         // Settings uses through `AppDelegate.isMenuBarIconVisible` below (#5).
         item.behavior = .removalAllowed
-        item.autosaveName = "CyclopMenuBarIcon"
+        item.autosaveName = "KryloMenuBarIcon"
 
         let menu = NSMenu()
         menu.delegate = self

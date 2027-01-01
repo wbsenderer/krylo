@@ -1,4 +1,4 @@
-/* Cyclop — русский. Ключи — английский текст, поэтому строка без перевода
+/* Krylo — русский. Ключи — английский текст, поэтому строка без перевода
    просто останется английской, а не превратится в идентификатор. */
 
 /* Вкладки */
@@ -26,7 +26,7 @@
 "Save Clipboard Screenshots" = "Сохранять скриншоты из буфера";
 "Watch Screenshots Folder" = "Отслеживать папку снимков";
 "Choose Screenshots Folder" = "Выбор папки для снимков";
-"Cyclop will watch this folder for new screenshots and add them to the shelf." = "Krylo будет следить за этой папкой и класть новые снимки в лоток.";
+"Krylo will watch this folder for new screenshots and add them to the shelf." = "Krylo будет следить за этой папкой и класть новые снимки в лоток.";
 "Watch" = "Следить";
 "Show Screenshots Folder" = "Показать папку скриншотов";
 "Clear Screenshots Folder" = "Очистить папку снимков";
@@ -124,7 +124,7 @@
 "The previous lock is still being taken down.\nPress again in a moment" = "Предыдущая блокировка ещё снимается.\nНажми снова через мгновение";
 "An app is holding secure keyboard entry — a password field,\na password manager, a terminal. Close it and press again" = "Какое-то приложение держит защищённый ввод — поле пароля,\nменеджер паролей, терминал. Закрой его и нажми снова";
 "The system refused the event tap. Re-granting Accessibility\nusually fixes it — the permission is tied to the app's signature" = "Система не дала перехват событий. Обычно помогает выдать\nУниверсальный доступ заново — он привязан к подписи сборки";
-"Cyclop needs Accessibility to swallow keys and clicks.\nSystem Settings → Privacy & Security → Accessibility" = "Нужен Универсальный доступ, чтобы гасить нажатия и клики.\nНастройки → Конфиденциальность → Универсальный доступ";
+"Krylo needs Accessibility to swallow keys and clicks.\nSystem Settings → Privacy & Security → Accessibility" = "Нужен Универсальный доступ, чтобы гасить нажатия и клики.\nНастройки → Конфиденциальность → Универсальный доступ";
 "Keyboard and trackpad are locked" = "Клавиатура и трекпад заблокированы";
 "Hold Esc or − for %d s" = "Держи Esc или − %d с";
 "Unlocks by itself in %d s" = "Само снимется через %d с";

@@ -187,7 +187,7 @@ enum MenuBarIcon {
         NSApp.activate()
         guard panel.runModal() == .OK, let source = panel.url else { return }
         guard customImage(at: source) != nil else {
-            NSLog("Cyclop: \(source.lastPathComponent) is not a picture macOS can read")
+            NSLog("Krylo: \(source.lastPathComponent) is not a picture macOS can read")
             return
         }
 
@@ -198,7 +198,7 @@ enum MenuBarIcon {
         do {
             try fm.copyItem(at: source, to: target)
         } catch {
-            NSLog("Cyclop: cannot copy the menu bar icon: \(error.localizedDescription)")
+            NSLog("Krylo: cannot copy the menu bar icon: \(error.localizedDescription)")
             return
         }
         ConfigStore.shared.menuBarIcon = filePrefix + target.lastPathComponent

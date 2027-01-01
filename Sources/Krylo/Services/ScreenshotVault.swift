@@ -40,7 +40,7 @@ enum ScreenshotVault {
             try png.write(to: url, options: .atomic)
             return url
         } catch {
-            NSLog("Cyclop: failed to save image: \(error.localizedDescription)")
+            NSLog("Krylo: failed to save image: \(error.localizedDescription)")
             return nil
         }
     }

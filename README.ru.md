@@ -8,13 +8,7 @@
 инструментами. Пока играет музыка, свёрнутая чёлка раздвигается и показывает
 обложку и эквалайзер.
 
-> **Krylo — форк [Cyclop](https://github.com/akalikbergenov/cyclop) от
-> akalikbergenov, переименован, изменён и доработан prspkn.** Основа —
-> панель, полка, буфер, заготовки, перевод, валюта, заметки, телесуфлёр и
-> способ читать «Сейчас играет» — сделана автором оригинала. Лицензия MIT и
-> его копирайт сохранены — см. [LICENSE](LICENSE).
-
-![Панель (снимок из оригинального Cyclop)](docs/panel.png)
+![Панель Krylo](docs/panel.png)
 
 ```
 0 % CPU в покое  ·  ≈40 МБ + 14 МБ helper  ·  без аналитики и автообновлений
@@ -134,9 +128,8 @@ ditto -c -k --keepParent /Applications/Krylo.app ~/Desktop/Krylo.zip
 «Программах»; настройки, заметки и разрешения сохраняются. Номер версии —
 первая строка меню значка, хранится в `Scripts/version`.
 
-Скрипты автора для подписанных и нотаризованных релизов (`Scripts/dmg.sh`,
-`Scripts/release.sh`, `docs/signing.md`) остались и работают с сертификатом
-Developer ID.
+Скрипты для подписанных и нотаризованных релизов (`Scripts/dmg.sh`,
+`Scripts/release.sh`, `docs/signing.md`) требуют сертификат Developer ID.
 
 ## Разрешения
 
@@ -179,15 +172,11 @@ Developer ID.
 - `~/Pictures/Krylo/` — снимки из буфера. Сами не удаляются: «Настройки →
   Очистить папку снимков» или выключить «Сохранять скриншоты из буфера».
 
-При первом запуске после переименования данные из папок и настроек Cyclop
-переезжают в Krylo сами.
-
 ## Как это устроено
 
 Почему окно именно такое, почему курсор опрашивается таймером, почему «Сейчас
-играет» читается из `/usr/bin/perl`, во что обходится простой — записки
-автора оригинала: **[docs/architecture.ru.md](docs/architecture.ru.md)**
-(там приложение называется Cyclop).
+играет» читается из `/usr/bin/perl`, во что обходится простой:
+**[docs/architecture.ru.md](docs/architecture.ru.md)**.
 
 ## Ограничения
 
@@ -212,12 +201,12 @@ Developer ID.
 
 ```
 Sources/Krylo
-├── main.swift                    точка входа; перенос данных из Cyclop
+├── main.swift                    точка входа
 ├── App/
 │   ├── AppDelegate.swift         значок в меню-баре, автозапуск
 │   ├── MenuBarIcon.swift         перо, символы или своя картинка
 │   ├── InterfaceLanguage.swift   язык из настроек
-│   ├── Migration.swift           один раз: папки и настройки Cyclop → Krylo
+│   ├── Migration.swift           мелкая уборка после обновления
 │   └── Strings.swift             строки и текущий язык
 ├── Notch/                        окно над чёлкой, геометрия, курсор, экраны
 ├── Model/                        модель вкладок, скрытие содержимого
@@ -239,17 +228,6 @@ Sources/Krylo
 Sources/KryloMediaHelper/helper.m dylib для /usr/bin/perl: MediaRemote → JSON
 ```
 
-## Автор оригинала
-
-[Cyclop](https://github.com/akalikbergenov/cyclop) сделал akalikbergenov.
-Поддержать его: **[☕ Buy Me a Coffee](https://buymeacoffee.com/akalikbergenov)**.
-В оригинал помогали: @DontTrustMexD, @a58becde, @ispy4you, @iFuzYs, @zhd-dm,
-@komekovars, @superkai-sdk1, @Ariet2003.
-
-[CONTRIBUTING.md](CONTRIBUTING.md) и [SECURITY.md](SECURITY.md) — правила и
-описание безопасности оригинального проекта.
-
 ## Лицензия
 
-MIT — © 2026 akalikbergenov; изменения и дополнения Krylo — © 2026 prspkn.
-См. [LICENSE](LICENSE).
+MIT — см. [LICENSE](LICENSE).

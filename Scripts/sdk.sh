@@ -18,7 +18,7 @@
 # ветки проверяются на поддельном каталоге, без macOS 27 под рукой:
 #   DEVELOPER_DIR=/tmp/clt-27 ./Scripts/bundle.sh release
 
-cyclop_sdk_has_state_macro() {
+krylo_sdk_has_state_macro() {
     grep -qs 'type: "StateMacro"' \
         "$1"/System/Library/Frameworks/SwiftUICore.framework/Modules/SwiftUICore.swiftmodule/*.swiftinterface
 }
@@ -28,12 +28,12 @@ if [ -z "${SDKROOT:-}" ]; then
     _DEVELOPER="${_DEVELOPER%/}"
     _PLUGINS="$_DEVELOPER/usr/lib/swift/host/plugins"
     if [ -d "$_PLUGINS" ] && [ ! -e "$_PLUGINS/libSwiftUIMacros.dylib" ] \
-        && cyclop_sdk_has_state_macro "$_DEVELOPER/SDKs/MacOSX.sdk"; then
+        && krylo_sdk_has_state_macro "$_DEVELOPER/SDKs/MacOSX.sdk"; then
         _FALLBACK=""
         # Версии по убыванию; симлинки вида MacOSX.sdk и MacOSX26.sdk
         # отсекает шаблон с точкой.
         for _SDK in $(ls -d "$_DEVELOPER"/SDKs/MacOSX*.*.sdk 2>/dev/null | sort -V -r); do
-            if ! cyclop_sdk_has_state_macro "$_SDK"; then
+            if ! krylo_sdk_has_state_macro "$_SDK"; then
                 _FALLBACK="$_SDK"
                 break
             fi

@@ -6,10 +6,10 @@ import Testing
 ///
 /// Почему именно здесь: этот файл ломался трижды (#7, #14, #64), и ни одна из
 /// трёх поломок не требовала ни одного вью, чтобы её увидеть. Панель не
-/// тестируется и тестироваться не будет — см. CONTRIBUTING.md.
+/// тестируется и тестироваться не будет.
 ///
 /// Каждый тест работает со своим файлом во временной папке. Настоящий
-/// `~/Library/Application Support/Cyclop/snippets.json` не читается и не
+/// `~/Library/Application Support/Krylo/snippets.json` не читается и не
 /// пишется: иначе прогон тестов правил бы заготовки того, кто его запустил.
 @MainActor
 struct SnippetStoreTests {
@@ -21,7 +21,7 @@ struct SnippetStoreTests {
         function: String = #function
     ) throws -> (store: SnippetStore, file: URL) {
         let folder = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("cyclop-tests-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("krylo-tests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appendingPathComponent("snippets.json")
         if let contents { try Data(contents.utf8).write(to: file) }

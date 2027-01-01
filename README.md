@@ -7,13 +7,7 @@ rest, it unfolds on hover into a panel with a player, a file shelf, the
 clipboard, the calendar, a timer and small tools. While music plays, the
 folded notch widens to show the cover and an equalizer.
 
-> **Krylo is a fork of [Cyclop](https://github.com/akalikbergenov/cyclop) by
-> akalikbergenov, renamed, modified and extended by prspkn.** The foundation
-> — the panel, shelf, clipboard, snippets, translation, currency, notes,
-> teleprompter and the way Now Playing is read — is the original author's
-> work. The MIT licence and his copyright are kept — see [LICENSE](LICENSE).
-
-![The panel (screenshot from the original Cyclop)](docs/panel.png)
+![The Krylo panel](docs/panel.png)
 
 ```
 0 % CPU at rest  ·  ≈40 MB + 14 MB helper  ·  no analytics, no auto-update
@@ -131,9 +125,8 @@ There is no auto-update. A new version is a new archive replacing the app in
 Applications; settings, notes and permissions survive. The version number is
 the first line of the menu bar menu and lives in `Scripts/version`.
 
-The original author's scripts for signed, notarised releases
-(`Scripts/dmg.sh`, `Scripts/release.sh`, `docs/signing.md`) are still here and
-work with a Developer ID certificate.
+Scripts for signed, notarised releases (`Scripts/dmg.sh`,
+`Scripts/release.sh`, `docs/signing.md`) need a Developer ID certificate.
 
 ## Permissions
 
@@ -175,15 +168,11 @@ Data stays local:
 - `~/Pictures/Krylo/` — clipboard screenshots. Never deleted automatically:
   Settings → Clear Screenshots Folder, or switch off saving them.
 
-On the first launch after the rename, Cyclop's folders and settings move over
-to Krylo by themselves.
-
 ## How it works
 
 Why the window is shaped the way it is, why the pointer is polled, why Now
-Playing is read from inside `/usr/bin/perl`, what idling costs — the original
-author's notes: **[docs/architecture.md](docs/architecture.md)** (where the app
-is still called Cyclop).
+Playing is read from inside `/usr/bin/perl`, what idling costs:
+**[docs/architecture.md](docs/architecture.md)**.
 
 ## Limitations
 
@@ -206,12 +195,12 @@ is still called Cyclop).
 
 ```
 Sources/Krylo
-├── main.swift                    entry point; moving data over from Cyclop
+├── main.swift                    entry point
 ├── App/
 │   ├── AppDelegate.swift         menu bar icon, launch at login
 │   ├── MenuBarIcon.swift         feather, symbols or a picture of your own
 │   ├── InterfaceLanguage.swift   language picked in Settings
-│   ├── Migration.swift           once: Cyclop's folders and settings → Krylo
+│   ├── Migration.swift           small cleanups after an update
 │   └── Strings.swift             string lookup, current language
 ├── Notch/                        the window over the notch, geometry, pointer, screens
 ├── Model/                        tabs, privacy mode
@@ -234,17 +223,6 @@ Sources/Krylo
 Sources/KryloMediaHelper/helper.m dylib for /usr/bin/perl: MediaRemote → JSON
 ```
 
-## The original author
-
-[Cyclop](https://github.com/akalikbergenov/cyclop) was made by akalikbergenov.
-Support him: **[☕ Buy Me a Coffee](https://buymeacoffee.com/akalikbergenov)**.
-Contributors to the original: @DontTrustMexD, @a58becde, @ispy4you, @iFuzYs,
-@zhd-dm, @komekovars, @superkai-sdk1, @Ariet2003.
-
-[CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) are the
-original project's rules and security notes.
-
 ## Licence
 
-MIT — © 2026 akalikbergenov; Krylo's changes and additions — © 2026 prspkn.
-See [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).

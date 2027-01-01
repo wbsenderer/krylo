@@ -38,7 +38,7 @@ final class ScreenTools: ObservableObject {
         busy = .text
         problem = nil
         let file = FileManager.default.temporaryDirectory
-            .appendingPathComponent("cyclop-ocr-\(UUID().uuidString).png")
+            .appendingPathComponent("krylo-ocr-\(UUID().uuidString).png")
 
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
