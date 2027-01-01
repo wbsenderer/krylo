@@ -11,19 +11,8 @@ source "$ROOT/Scripts/sdk.sh"
 # The version is the last merged pull request: 0.14 is "everything up to #14".
 # Read from the history, so nobody has to remember to bump it. Without git
 # (a source zip) it falls back to Scripts/version.
-#
-# The repository was recreated after #26 and GitHub began counting from one
-# again, so what was merged since is added on top: its #1 is 0.27.
-RESTART=2e51e39b4f2fd63eddbea8566037613a5ceead60
-merged() {
-    git -C "$ROOT" log --merges --first-parent --format=%s "$@" 2>/dev/null \
-        | sed -n 's/^Merge pull request #\([0-9][0-9]*\).*/\1/p' | head -1 || true
-}
-PR="$(merged HEAD)"
-if git -C "$ROOT" merge-base --is-ancestor "$RESTART" HEAD 2>/dev/null; then
-    SINCE="$(merged "$RESTART..HEAD")"
-    PR=$((26 + ${SINCE:-0}))
-fi
+PR="$(git -C "$ROOT" log --merges --first-parent -1 --format=%s 2>/dev/null \
+    | sed -n 's/^Merge pull request #\([0-9][0-9]*\).*/\1/p' || true)"
 if [ -n "$PR" ]; then
     VERSION="0.$PR"
 else
