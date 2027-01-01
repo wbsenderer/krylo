@@ -41,7 +41,7 @@ struct MailPane: View {
                 }
             case .idle, .loading where mail.messages.isEmpty && mail.accounts.isEmpty:
                 Text(localized("Loading mail…"))
-                    .font(.system(size: 11))
+                    .font(.system(size: 12.5))
                     .foregroundStyle(Theme.tertiary)
             default:
                 if showingAccounts {
@@ -85,7 +85,7 @@ struct MailPane: View {
                 mail.refreshNow()
             } label: {
                 Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 11))
+                    .font(.system(size: 12.5))
                     .foregroundStyle(Theme.tertiary)
                     .rotationEffect(.degrees(mail.status == .loading ? 360 : 0))
                     .animation(mail.status == .loading ? .linear(duration: 0.8).repeatForever(autoreverses: false) : .default,
@@ -99,7 +99,7 @@ struct MailPane: View {
                 showingAccounts = true
             } label: {
                 Image(systemName: "gearshape")
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(mail.hiddenAccounts.isEmpty ? Theme.tertiary : Theme.secondary)
                     .frame(width: 22, height: 22)
                     .contentShape(Rectangle())
@@ -117,14 +117,14 @@ struct MailPane: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(localized("Accounts"))
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(.white)
                 Spacer()
                 Button {
                     showingAccounts = false
                 } label: {
                     Text(localized("Done"))
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.system(size: 12.5, weight: .medium))
                         .foregroundStyle(.black)
                         .padding(.horizontal, 12)
                         .frame(height: 22)
@@ -137,18 +137,18 @@ struct MailPane: View {
                     ForEach(mail.accounts) { account in
                         HStack(spacing: 8) {
                             Image(systemName: "envelope")
-                                .font(.system(size: 11))
+                                .font(.system(size: 12.5))
                                 .foregroundStyle(Theme.tertiary)
                                 .frame(width: 16)
                             Text(verbatim: account.id)
-                                .font(.system(size: 12))
+                                .font(.system(size: 13.5))
                                 .foregroundStyle(mail.isShown(account.id) ? Color.white : Theme.tertiary)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                             Spacer(minLength: 8)
                             if account.unread > 0 {
                                 Text(localized("%d unread", account.unread))
-                                    .font(.system(size: 10, weight: .medium).monospacedDigit())
+                                    .font(.system(size: 12, weight: .medium).monospacedDigit())
                                     .foregroundStyle(Theme.tertiary)
                             }
                             Toggle("", isOn: Binding(
@@ -165,7 +165,7 @@ struct MailPane: View {
                 }
             }
             Text(localized("Switched-off accounts stay in Mail, Krylo just doesn't show them."))
-                .font(.system(size: 9.5))
+                .font(.system(size: 11.5))
                 .foregroundStyle(Theme.tertiary)
         }
     }
@@ -173,7 +173,7 @@ struct MailPane: View {
     private func chip(_ title: String, selected: Bool, help: String? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(verbatim: title)
-                .font(.system(size: 10.5, weight: .medium).monospacedDigit())
+                .font(.system(size: 12, weight: .medium).monospacedDigit())
                 .lineLimit(1)
                 .foregroundStyle(selected ? Color.white : Theme.secondary)
                 .padding(.horizontal, 9)
@@ -194,7 +194,7 @@ struct MailPane: View {
             Text(mail.visibleAccounts.isEmpty
                  ? localized("All accounts are switched off — the gear brings them back")
                  : (mail.unreadOnly ? localized("No unread mail") : localized("No mail in the last days")))
-                .font(.system(size: 11))
+                .font(.system(size: 12.5))
                 .foregroundStyle(Theme.tertiary)
                 .padding(.top, 6)
         } else {
@@ -220,7 +220,7 @@ struct MailPane: View {
                 SpoilerText(
                     text: message.sender,
                     hidden: hidden,
-                    font: .system(size: 11.5, weight: message.read ? .regular : .semibold),
+                    font: .system(size: 13, weight: message.read ? .regular : .semibold),
                     color: message.read ? Theme.secondary : Color.white,
                     height: 12,
                     seed: UInt64(bitPattern: Int64(message.id.hashValue)),
@@ -230,7 +230,7 @@ struct MailPane: View {
                 SpoilerText(
                     text: message.subject.isEmpty ? localized("No subject") : message.subject,
                     hidden: hidden,
-                    font: .system(size: 11),
+                    font: .system(size: 12.5),
                     color: message.read ? Theme.tertiary : Theme.secondary,
                     height: 11,
                     seed: UInt64(bitPattern: Int64(message.id.hashValue &+ 1)),
@@ -238,7 +238,7 @@ struct MailPane: View {
                 )
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Text(verbatim: Self.when(message.received))
-                    .font(.system(size: 10, weight: .medium).monospacedDigit())
+                    .font(.system(size: 12, weight: .medium).monospacedDigit())
                     .foregroundStyle(Theme.tertiary)
                     .fixedSize()
             }
@@ -262,12 +262,12 @@ struct MailPane: View {
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(.white)
             Text(text)
-                .font(.system(size: 11))
+                .font(.system(size: 12.5))
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Button(action: action) {
                 Text(button)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(.black)
                     .padding(.horizontal, 12)
                     .frame(height: 24)
@@ -325,7 +325,7 @@ struct MailUnreadCounter: View {
     var body: some View {
         if mail.unreadCount > 0 {
             Text(localized("%d unread", mail.unreadCount))
-                .font(.system(size: 10, weight: .medium).monospacedDigit())
+                .font(.system(size: 12, weight: .medium).monospacedDigit())
                 .foregroundStyle(Theme.tertiary)
         }
     }

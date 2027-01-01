@@ -63,6 +63,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <string>Krylo показывает ближайшие встречи и кнопку подключения к ним.</string>
     <key>NSCalendarsUsageDescription</key>
     <string>Krylo показывает ближайшие встречи и кнопку подключения к ним.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Krylo показывает вас в «Зеркале». Камера включается только по нажатию, ничего не записывается.</string>
     <key>NSHumanReadableCopyright</key><string>MIT License</string>
 </dict>
 </plist>

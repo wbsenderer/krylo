@@ -108,7 +108,7 @@ private struct Splitmix64 {
 struct SpoilerText: View {
     let text: String
     let hidden: Bool
-    var font: Font = .system(size: 11)
+    var font: Font = .system(size: 12.5)
     var color: Color = .white
     /// Height of the field that stands in for the text, so a covered row is
     /// exactly as tall as an uncovered one.
@@ -152,7 +152,7 @@ struct RevealEye: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: hidden ? "eye" : "eye.slash")
-                .font(.system(size: 9, weight: .semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Theme.secondary)
         }
         .buttonStyle(.plain)
@@ -181,7 +181,7 @@ struct PrivacySwitch: View {
             privacy.setCovering(section, !covering)
         } label: {
             Image(systemName: covering ? "eye.slash.fill" : "eye")
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(covering ? Color.white.opacity(0.8) : Theme.secondary)
         }
         .buttonStyle(.plain)

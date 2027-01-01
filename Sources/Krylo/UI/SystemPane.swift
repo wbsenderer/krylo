@@ -71,7 +71,7 @@ struct SystemPane: View {
     ) -> some View {
         HStack(spacing: 8) {
             Image(systemName: symbol)
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: 12.5, weight: .medium))
                 .foregroundStyle(Theme.secondary)
                 .frame(width: 16)
             Text(title)
@@ -79,7 +79,7 @@ struct SystemPane: View {
             Spacer(minLength: 6)
             value()
         }
-        .font(.system(size: 11, weight: .medium).monospacedDigit())
+        .font(.system(size: 12.5, weight: .medium).monospacedDigit())
         .foregroundStyle(.white)
         .padding(.horizontal, 8)
         .frame(height: 30)
@@ -104,7 +104,7 @@ struct SystemPane: View {
     private var processes: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(localized("Heaviest right now").uppercased())
-                .font(.system(size: 9, weight: .semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .tracking(0.6)
                 .foregroundStyle(Theme.tertiary)
                 .padding(.leading, 4)
@@ -119,7 +119,7 @@ struct SystemPane: View {
                     Text(verbatim: String(format: "%.0f %%", process.cpu))
                         .foregroundStyle(process.cpu >= 80 ? Color.orange : Theme.secondary)
                 }
-                .font(.system(size: 11, weight: .medium).monospacedDigit())
+                .font(.system(size: 12.5, weight: .medium).monospacedDigit())
                 .padding(.horizontal, 6)
                 .frame(height: 22)
             }

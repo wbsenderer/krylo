@@ -81,7 +81,7 @@ struct CalendarPane: View {
             withAnimation(.easeInOut(duration: 0.6)) { refreshTurns += 1 }
         } label: {
             Image(systemName: "arrow.clockwise")
-                .font(.system(size: 11.5))
+                .font(.system(size: 13))
                 .foregroundStyle(Theme.tertiary)
                 .rotationEffect(.degrees(refreshTurns * 360))
                 .frame(width: 22, height: 22)
@@ -105,14 +105,14 @@ struct CalendarPane: View {
         } label: {
             if showingCalendars {
                 Text(localized("Done"))
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .background(Capsule().fill(Theme.surfaceHover))
             } else {
                 Image(systemName: "gearshape")
-                    .font(.system(size: 12))
+                    .font(.system(size: 13.5))
                     .foregroundStyle(Theme.tertiary)
                     .frame(width: 22, height: 22)
             }
@@ -129,7 +129,7 @@ struct CalendarPane: View {
     private var calendarsList: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(localized("Calendars"))
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 13.5, weight: .semibold))
                 .foregroundStyle(Theme.secondary)
                 .padding(.trailing, 60)
             ScrollView {
@@ -143,10 +143,10 @@ struct CalendarPane: View {
                         } label: {
                             HStack(spacing: 8) {
                                 Image(systemName: option.isShown ? "checkmark.square.fill" : "square")
-                                    .font(.system(size: 13))
+                                    .font(.system(size: 14))
                                     .foregroundStyle(option.isShown ? .white : Theme.tertiary)
                                 Text(option.title)
-                                    .font(.system(size: 12))
+                                    .font(.system(size: 13.5))
                                     .foregroundStyle(Theme.secondary)
                                 Spacer(minLength: 0)
                             }
@@ -170,13 +170,13 @@ struct CalendarPane: View {
     private var accountNames: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(localized("Accounts").uppercased())
-                .font(.system(size: 9, weight: .semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .tracking(0.5)
                 .foregroundStyle(Theme.tertiary)
             ForEach(calendar.accounts) { account in
                 HStack(spacing: 8) {
                     Image(systemName: "line.3.horizontal")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(Theme.secondary)
                         .frame(width: 18, height: 24)
                     if editingAccount == account.id {
@@ -188,7 +188,7 @@ struct CalendarPane: View {
                             )
                         )
                         .textFieldStyle(.plain)
-                        .font(.system(size: 12))
+                        .font(.system(size: 13.5))
                         .foregroundStyle(.white)
                         .focused($focusedAccount, equals: account.id)
                         .onSubmit {
@@ -208,7 +208,7 @@ struct CalendarPane: View {
                         // the field as its identifier instead of moving.
                         let alias = calendar.alias(for: account.id)
                         Text(verbatim: alias.isEmpty ? account.systemTitle : alias)
-                            .font(.system(size: 12))
+                            .font(.system(size: 13.5))
                             .foregroundStyle(alias.isEmpty ? Theme.tertiary : Color.white)
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -230,7 +230,7 @@ struct CalendarPane: View {
                 .contentShape(Rectangle())
                 .draggable(account.id) {
                     Text(verbatim: account.title)
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.system(size: 13.5, weight: .medium))
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
                         .background(Capsule().fill(Color.black.opacity(0.8)))
@@ -255,7 +255,7 @@ struct CalendarPane: View {
                     hoverAccount("end", hovering)
                 }
             Text(localized("Leave empty to use the name from macOS"))
-                .font(.system(size: 9.5))
+                .font(.system(size: 11.5))
                 .foregroundStyle(Theme.tertiary)
                 .padding(.bottom, 4)
         }
@@ -326,7 +326,7 @@ struct CalendarPane: View {
             calendar.accountFilter = id
         } label: {
             Text(verbatim: title)
-                .font(.system(size: 10.5, weight: .medium))
+                .font(.system(size: 12, weight: .medium))
                 .lineLimit(1)
                 .foregroundStyle(selected ? Color.white : Theme.secondary)
                 .padding(.horizontal, 9)
@@ -374,7 +374,7 @@ struct CalendarPane: View {
                     }
                 }
                 Text(subtitle(for: next))
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(Theme.secondary)
                     .lineLimit(1)
                     .padding(.top, 4)
@@ -388,9 +388,9 @@ struct CalendarPane: View {
                     } label: {
                         HStack(spacing: 4) {
                             Image(systemName: "arrow.uturn.backward")
-                                .font(.system(size: 9, weight: .semibold))
+                                .font(.system(size: 11, weight: .semibold))
                             Text(localized("Back to Current Meeting"))
-                                .font(.system(size: 10.5, weight: .medium))
+                                .font(.system(size: 12, weight: .medium))
                                 .lineLimit(1)
                         }
                         .foregroundStyle(Theme.tertiary)
@@ -408,9 +408,9 @@ struct CalendarPane: View {
                         calendar.join(next)
                     } label: {
                         HStack(spacing: 6) {
-                            Image(systemName: "video.fill").font(.system(size: 10))
+                            Image(systemName: "video.fill").font(.system(size: 12))
                             Text(next.provider.map { localized("Join · %@", $0) } ?? localized("Join"))
-                                .font(.system(size: 11, weight: .medium))
+                                .font(.system(size: 12.5, weight: .medium))
                         }
                         .padding(.horizontal, 12)
                         .padding(.vertical, 7)
@@ -444,7 +444,7 @@ struct CalendarPane: View {
             VStack(alignment: .leading, spacing: 5) {
                 ForEach(groups) { group in
                     Text(verbatim: Self.dayTitle(group.day).uppercased())
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .tracking(0.5)
                         .foregroundStyle(Theme.tertiary)
                         .padding(.top, group.id == groups.first?.id ? 0 : 6)
@@ -454,7 +454,7 @@ struct CalendarPane: View {
                 }
                 if calendar.agenda.count <= 1 {
                     Text("No other meetings this week")
-                        .font(.system(size: 10))
+                        .font(.system(size: 12))
                         .foregroundStyle(Theme.tertiary)
                         .padding(.top, 4)
                 }
@@ -486,20 +486,20 @@ struct CalendarPane: View {
                         .fill(Color(meeting.calendarColor))
                         .frame(width: 5, height: 5)
                     Text(Self.clock.string(from: meeting.start))
-                        .font(.system(size: 10, weight: isNext ? .semibold : .medium).monospacedDigit())
+                        .font(.system(size: 12, weight: isNext ? .semibold : .medium).monospacedDigit())
                         .foregroundStyle(isNext ? Color.white : Theme.secondary)
                         .frame(width: 34, alignment: .leading)
                     SpoilerText(
                         text: meeting.title,
                         hidden: hidden,
-                        font: .system(size: 10.5, weight: isNext ? .semibold : .regular),
+                        font: .system(size: 12, weight: isNext ? .semibold : .regular),
                         color: isNext ? Color.white : Theme.tertiary,
                         height: 11,
                         seed: UInt64(bitPattern: Int64(meeting.id.hashValue))
                     )
                     if meeting.isRunning {
                         Text(localized("now"))
-                            .font(.system(size: 9, weight: .semibold))
+                            .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(Color.green.opacity(0.9))
                     }
                     Spacer(minLength: 4)
@@ -569,7 +569,7 @@ struct CalendarPane: View {
             calendar.join(meeting)
         } label: {
             Image(systemName: "video.fill")
-                .font(.system(size: 10))
+                .font(.system(size: 12))
                 .foregroundStyle(.white)
                 .frame(width: 22, height: 22)
                 .background(Circle().fill(Theme.surfaceHover))
@@ -638,10 +638,10 @@ struct CalendarPane: View {
                 .font(.system(size: 22, weight: .light))
                 .foregroundStyle(Theme.tertiary)
             Text("See your next meetings")
-                .font(.system(size: 12, weight: .medium))
+                .font(.system(size: 13.5, weight: .medium))
                 .foregroundStyle(Theme.secondary)
             Text("Cyclop needs access to Calendar. It is the only permission\nthe app asks for, and only for this tab.")
-                .font(.system(size: 10))
+                .font(.system(size: 12))
                 .foregroundStyle(Theme.tertiary)
                 .multilineTextAlignment(.center)
             // Padding and background belong inside the label: with .plain the
@@ -654,7 +654,7 @@ struct CalendarPane: View {
                 calendar.requestAccess()
             } label: {
                 Text("Continue")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 6)
@@ -673,10 +673,10 @@ struct CalendarPane: View {
                 .font(.system(size: 22, weight: .light))
                 .foregroundStyle(Theme.tertiary)
             Text("Calendar access is off")
-                .font(.system(size: 12, weight: .medium))
+                .font(.system(size: 13.5, weight: .medium))
                 .foregroundStyle(Theme.secondary)
             Text("Settings → Privacy → Calendars")
-                .font(.system(size: 10))
+                .font(.system(size: 12))
                 .foregroundStyle(Theme.tertiary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -688,10 +688,10 @@ struct CalendarPane: View {
                 .font(.system(size: 22, weight: .light))
                 .foregroundStyle(Theme.tertiary)
             Text("No more meetings")
-                .font(.system(size: 12, weight: .medium))
+                .font(.system(size: 13.5, weight: .medium))
                 .foregroundStyle(Theme.secondary)
             Text("Nothing on the calendar for the next day")
-                .font(.system(size: 10))
+                .font(.system(size: 12))
                 .foregroundStyle(Theme.tertiary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

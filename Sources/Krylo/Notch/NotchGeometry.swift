@@ -14,67 +14,18 @@ struct NotchGeometry {
     /// collapsed, the way it used to. Off by default — see `collapsedDepth`.
     let drawsFullSize: Bool
 
-    /// Metrics of the tab rail that do not depend on the notch. `railIconHeight`
-    /// is not among them — see below.
-    static let railSpacing: CGFloat = 4
-    /// Gap between the rail and the bottom edge of the body.
-    static let bodyBottomPadding: CGFloat = 14
+    /// Gap between the content and the bottom edge of the body.
+    static let bodyBottomPadding: CGFloat = 16
+    /// The dock hangs under the body, this far below it.
+    static let dockGap: CGFloat = 8
+    static let dockHeight: CGFloat = 42
+    /// Space above a floating island.
+    static let islandGap: CGFloat = 7
 
-    /// Size of the fully expanded panel body. Held constant across every Mac:
-    /// letting it follow the header made two people on the very same model
-    /// see two different heights, just from different display-scaling
-    /// settings — 38 pt against 32 for the same physical notch, an 11 pt
-    /// spread from one slider (#27). What differs between Macs lives in
-    /// `railIconHeight` instead, which is the one thing in the body actually
-    /// free to give.
-    let expandedSize = CGSize(width: 620, height: 208)
-
-    /// Body for the teleprompter, the one tab that asks for more.
-    ///
-    /// Same width, so the panel does not change shape sideways — only the
-    /// bottom edge moves, and it moves away from the notch rather than around
-    /// it. The height is the smallest that fits a paragraph at a size readable
-    /// without focusing: below this the tab shows the current line and the next
-    /// one, which is a countdown, not a script.
-    static let tallBodyHeight: CGFloat = 400
-    var tallExpandedSize: CGSize {
-        CGSize(width: expandedSize.width, height: Self.tallBodyHeight)
-    }
-    /// Tallest body any tab can ask for. The window is cut to this once and
-    /// never resized: it is transparent outside the visible panel, and what is
-    /// clickable is decided separately by the active rect.
-    var maxBodyHeight: CGFloat { max(expandedSize.height, Self.tallBodyHeight) }
-
-    /// What the body has left for content on an ordinary tab, once the header
-    /// and the padding beneath are taken out.
-    ///
-    /// The rails are held to this even on the tab that is taller, so the icons
-    /// stay at the same height on every tab. Centred in the body instead, they
-    /// slid down by half the difference — 96 pt — the moment the teleprompter
-    /// opened, which put the icon just clicked well below the pointer that had
-    /// clicked it.
-    var standardContentHeight: CGFloat {
-        expandedSize.height - notchSize.height - Self.bodyBottomPadding
-    }
-
-    /// Height each rail icon gets. A ceiling, not a constant: six icons at
-    /// the full 24 pt plus the five 4 pt gaps between them is 164 pt, and
-    /// the body only has `expandedSize.height − notchSize.height −
-    /// bodyBottomPadding` left to give the rail once the header — the notch
-    /// itself — and the padding beneath are taken out of the fixed 208.
-    /// Rounded down rather than to the nearest point: a rail that asks for
-    /// more than it is given should visibly yield, not overflow by a
-    /// fraction that clips it.
-    ///
-    /// Asked with the number of icons on the fuller rail as it stands now, not
-    /// a constant: the right rail outgrew the left one, and a tab switched off
-    /// in Settings should give its room back to the others.
-    func railIconHeight(icons count: Int) -> CGFloat {
-        let icons = CGFloat(max(count, NotchViewModel.Tab.minimumRailSlots))
-        let available = expandedSize.height - notchSize.height - Self.bodyBottomPadding
-        let ceiling = (available - (icons - 1) * Self.railSpacing) / icons
-        return min(24, ceiling).rounded(.down)
-    }
+    /// The widest and tallest any tab can ask for. The window is cut to this
+    /// once and never resized: it is transparent outside the visible panel,
+    /// and what is clickable is decided separately by the active rect.
+    static let maxBody = CGSize(width: 900, height: 470)
 
     /// Slack around the panel so the concave shoulders and shadow are not clipped.
     let windowPadding = NSEdgeInsets(top: 0, left: 40, bottom: 44, right: 40)
@@ -220,8 +171,8 @@ struct NotchGeometry {
 
     var windowSize: CGSize {
         CGSize(
-            width: expandedSize.width + windowPadding.left + windowPadding.right,
-            height: maxBodyHeight + windowPadding.bottom
+            width: Self.maxBody.width + windowPadding.left + windowPadding.right,
+            height: Self.maxBody.height + Self.dockGap + Self.dockHeight + windowPadding.bottom
         )
     }
 
@@ -320,10 +271,8 @@ struct NotchGeometry {
         ))
     }
 
-    /// Area that keeps the panel open while expanded, in global screen coordinates.
-    var expandedHoverRect: CGRect { hoverRect(for: expandedSize) }
-
-    /// Taken for the body actually on screen, not for the standard one: on the
+    /// Area that keeps the panel open while expanded, in global screen
+    /// coordinates. Taken for the body actually on screen, not for the standard one: on the
     /// teleprompter the panel reaches 400 pt down, and a rect cut for 208 would
     /// call the pointer "away" halfway through the tab it is resting on.
     func hoverRect(for body: CGSize) -> CGRect {

@@ -36,7 +36,7 @@ struct TimerPane: View {
             timers.mode = mode
         } label: {
             Label(title, systemImage: symbol)
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: 12.5, weight: .medium))
                 .foregroundStyle(selected ? Color.white : Theme.secondary)
                 .padding(.horizontal, 10)
                 .frame(height: 22)
@@ -64,7 +64,7 @@ struct TimerPane: View {
                 }
                 if timers.finishedAt != nil {
                     Text(localized("Done"))
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(Color.red.opacity(0.9))
                 }
             }
@@ -103,7 +103,7 @@ struct TimerPane: View {
                     timers.setPreset(minutes: minutes)
                 } label: {
                     Text(localized("%d min", minutes))
-                        .font(.system(size: 10.5, weight: .medium).monospacedDigit())
+                        .font(.system(size: 12, weight: .medium).monospacedDigit())
                         .foregroundStyle(selected ? Color.white : Theme.secondary)
                         .frame(width: 58, height: 22)
                         .background(
@@ -175,7 +175,7 @@ struct TimerPane: View {
                             .foregroundStyle(.white)
                             .frame(width: 64, alignment: .trailing)
                     }
-                    .font(.system(size: 11, weight: .medium).monospacedDigit())
+                    .font(.system(size: 12.5, weight: .medium).monospacedDigit())
                     .padding(.horizontal, 8)
                     .frame(height: 22)
                     .background(
@@ -205,7 +205,7 @@ struct TimerPane: View {
     private func roundButton(_ symbol: String, enabled: Bool = true, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 13.5, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 30, height: 30)
                 .background(Circle().fill(Theme.surfaceHover))

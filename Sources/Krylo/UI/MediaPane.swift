@@ -1,39 +1,57 @@
 import SwiftUI
 
+/// Cover, transport and — where there are any — the words, sung line lit and
+/// centred. A press on a line goes to it.
 struct MediaPane: View {
     @ObservedObject var media: MediaController
+    @ObservedObject var lyrics: LyricsStore
+    let openStage: () -> Void
+    @ObservedObject private var config = ConfigStore.shared
+    @Environment(\.krAccent) private var accent
 
     @State private var scrubHover = false
     /// Set while dragging, so the bar follows the finger instead of the clock.
     @State private var scrubbing: Double?
 
-    /// Artwork and the text column share this height, so their top and bottom
-    /// edges line up instead of the column floating past them.
-    private let blockHeight: CGFloat = 122
-
     var body: some View {
         if let track = media.track {
-            HStack(spacing: 18) {
-                artwork(for: track)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(track.title)
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                    Text(subtitle(for: track))
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(Theme.secondary)
-                        .lineLimit(1)
-                        .padding(.top, 3)
-
-                    Spacer(minLength: 6)
-                    controls
-                    Spacer(minLength: 6)
-                    scrubber
+            VStack(spacing: 12) {
+                HStack(spacing: 18) {
+                    artwork(for: track)
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(alignment: .top, spacing: 10) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(track.title)
+                                    .font(.system(size: 19, weight: .bold))
+                                    .foregroundStyle(.white)
+                                Text(subtitle(for: track))
+                                    .font(.system(size: 13.5))
+                                    .foregroundStyle(Look.text2)
+                            }
+                            .lineLimit(1)
+                            Spacer(minLength: 6)
+                            Button(action: openStage) {
+                                HStack(spacing: 5) {
+                                    Image(systemName: "sparkles.tv")
+                                    Text(localized("Stage"))
+                                }
+                            }
+                            .buttonStyle(PillButtonStyle(height: 28))
+                            .help(localized("Lyrics on the whole screen"))
+                        }
+                        Spacer(minLength: 6)
+                        controls
+                        Spacer(minLength: 6)
+                        scrubber
+                    }
                 }
-                .frame(height: blockHeight)
+                .frame(height: 148)
+                if config.showLyrics {
+                    LyricsStrip(media: media, lyrics: lyrics)
+                        .frame(maxHeight: .infinity)
+                }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             // Title and artist arrive together, so the whole column can cross-
             // fade as one unit when the track changes.
             .animation(Theme.artworkAnimation, value: track.key)
@@ -76,7 +94,7 @@ struct MediaPane: View {
                     .aspectRatio(contentMode: isSquare(image) ? .fill : .fit)
                     .transition(.opacity)
             } else if media.artworkIsPending {
-                SkeletonBox(cornerRadius: 14)
+                SkeletonBox(cornerRadius: 18)
             } else {
                 // Every source has been asked and none had a cover. The
                 // shimmer would go on claiming one is coming, so it steps
@@ -89,16 +107,16 @@ struct MediaPane: View {
                     .accessibilityLabel(Text(localized("No artwork")))
             }
         }
-        .frame(width: 118, height: 118)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .frame(width: 148, height: 148)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         // The same shape again, this time for the pointer. `clipShape` hides
         // overflow but does not stop it being touched, and that overhang once
         // reached the tab rail on the left, where four icons stopped answering
         // the pointer (#22). Fitting non-square covers takes the overflow away
         // at its source; this stays as the guard it always was.
-        .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .strokeBorder(Theme.hairline, lineWidth: 1)
         )
         .shadow(color: .black.opacity(0.5), radius: 12, y: 5)
@@ -117,12 +135,12 @@ struct MediaPane: View {
     private var scrubber: some View {
         HStack(spacing: 10) {
             Text(formatTime(progress * media.duration))
-                .frame(width: 32, alignment: .leading)
+                .frame(width: 38, alignment: .leading)
 
             GeometryReader { geo in
                 let width = geo.size.width
                 let filled = width * progress
-                let height: CGFloat = scrubHover ? 6 : 4
+                let height: CGFloat = scrubHover ? 7 : 5
 
                 ZStack(alignment: .leading) {
                     Capsule().fill(Theme.surface).frame(height: height)
@@ -130,7 +148,7 @@ struct MediaPane: View {
                     // cursor at once. Smoothness comes from the tick rate
                     // instead, which keeps each step well under a pixel.
                     Capsule()
-                        .fill(Color.white.opacity(0.9))
+                        .fill(accent)
                         .frame(width: filled, height: height)
                     if scrubHover {
                         Circle()
@@ -164,10 +182,10 @@ struct MediaPane: View {
             .frame(height: 14)
 
             Text(formatTime(media.duration))
-                .frame(width: 32, alignment: .trailing)
+                .frame(width: 38, alignment: .trailing)
         }
-        .font(.system(size: 10, weight: .medium).monospacedDigit())
-        .foregroundStyle(Theme.tertiary)
+        .font(.system(size: 12, weight: .medium).monospacedDigit())
+        .foregroundStyle(Look.text2)
     }
 
     // MARK: - Transport
@@ -178,19 +196,26 @@ struct MediaPane: View {
     /// looks live and does nothing says "broken". The system's own Now Playing
     /// widget dims the same two arrows on the same session.
     private var controls: some View {
-        HStack(spacing: 20) {
+        HStack(spacing: 16) {
             Button { media.previous() } label: { Image(systemName: "backward.fill") }
-                .buttonStyle(NotchButtonStyle(size: 30))
+                .buttonStyle(NotchButtonStyle(size: 36))
                 .disabled(!media.canSkip)
                 .opacity(media.canSkip ? 1 : 0.35)
             Button { media.togglePlayPause() } label: {
                 Image(systemName: media.isPlaying ? "pause.fill" : "play.fill")
             }
-            .buttonStyle(NotchButtonStyle(size: 40, prominent: true))
+            .buttonStyle(PillButtonStyle(prominent: true, height: 42, round: true))
             Button { media.next() } label: { Image(systemName: "forward.fill") }
-                .buttonStyle(NotchButtonStyle(size: 30))
+                .buttonStyle(NotchButtonStyle(size: 36))
                 .disabled(!media.canSkip)
                 .opacity(media.canSkip ? 1 : 0.35)
+            Spacer(minLength: 0)
+            Button { config.showLyrics.toggle() } label: {
+                Image(systemName: "quote.bubble\(config.showLyrics ? ".fill" : "")")
+                    .foregroundStyle(config.showLyrics ? accent : Look.text2)
+            }
+            .buttonStyle(NotchButtonStyle(size: 34))
+            .help(localized("Lyrics"))
         }
         .frame(maxWidth: .infinity)
         .animation(.easeInOut(duration: 0.15), value: media.canSkip)
@@ -199,14 +224,88 @@ struct MediaPane: View {
     private var emptyState: some View {
         VStack(spacing: 8) {
             Image(systemName: "music.note.list")
-                .font(.system(size: 22, weight: .light))
-                .foregroundStyle(Theme.tertiary)
+                .font(.system(size: 26, weight: .light))
+                .foregroundStyle(Theme.secondary)
             // Status, not instruction: an empty pane on its own would not say
             // whether nothing is playing or nothing could be read.
             Text("Nothing is playing")
-                .font(.system(size: 12, weight: .medium))
+                .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(Theme.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// Three or so lines of the song, the sung one in the middle.
+private struct LyricsStrip: View {
+    @ObservedObject var media: MediaController
+    @ObservedObject var lyrics: LyricsStore
+    @Environment(\.krAccent) private var accent
+
+    var body: some View {
+        Group {
+            switch lyrics.status {
+            case .ready:
+                lines
+            case .loading:
+                note(localized("Looking for the words"))
+            case .missing:
+                note(localized("No lyrics for this track"))
+            case .failed:
+                note(localized("Lyrics could not be loaded"))
+            case .idle:
+                note("")
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .tile(18)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(verbatim: text)
+            .font(.system(size: 13.5, weight: .medium))
+            .foregroundStyle(Look.text2)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var lines: some View {
+        // `position` ticks four times a second, which is what moves this.
+        let current = lyrics.index(at: media.position)
+        return ScrollViewReader { proxy in
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 9) {
+                    Color.clear.frame(height: 40)
+                    ForEach(lyrics.lines) { line in
+                        let isNow = line.id == current
+                        Button { media.seek(to: max(0, line.time - lyrics.offset)) } label: {
+                            Text(verbatim: line.text.isEmpty ? "♪" : line.text)
+                                .font(.system(size: isNow ? 18 : 15, weight: isNow ? .bold : .medium))
+                                .foregroundStyle(isNow ? accent : Color.white.opacity(0.5))
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .id(line.id)
+                    }
+                    Color.clear.frame(height: 40)
+                }
+                .padding(.horizontal, 18)
+            }
+            .mask(
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0), .init(color: .black, location: 0.25),
+                        .init(color: .black, location: 0.75), .init(color: .clear, location: 1),
+                    ],
+                    startPoint: .top, endPoint: .bottom
+                )
+            )
+            .onAppear { proxy.scrollTo(current ?? 0, anchor: .center) }
+            .onChange(of: current) { _, line in
+                withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo(line ?? 0, anchor: .center) }
+            }
+        }
     }
 }

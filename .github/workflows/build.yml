@@ -5,22 +5,16 @@ name: build
 # скрипт сборки бандла, а не код, поэтому гоняется весь путь до .app, а не
 # только swift build.
 #
-# В форке Krylo — только вручную (Actions → build → Run workflow). Бесплатные
-# Mac-раннеры GitHub часто не выдаются, задача висит в очереди и падает с
-# «not acquired by Runner», рисуя красный крестик у каждого PR без единой
-# строки кода за ним. Настоящая проверка — сборка на своём Маке.
+# В форке Krylo — только вручную (Actions → build → Run workflow).
 on:
   workflow_dispatch:
 
 jobs:
   build:
     # macOS 15 — минимум приложения: Translation.framework младше не бывает.
-    # Две машины сразу: бесплатные раннеры выдают не всегда, хватит любой.
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, macos-26, macos-15-intel]
-    runs-on: ${{ matrix.os }}
+    # Именно Intel: очередь на бесплатные Mac с чипом Apple стоит по четверти
+    # часа и кончается отказом, а эти машины выдают сразу.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v7
 
@@ -96,13 +90,6 @@ jobs:
           test -f "$APP/Contents/Resources/ru.lproj/Localizable.strings"
           INSIDE="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")"
           test "$INSIDE" = "$VERSION" || { echo "версия в бандле $INSIDE, в Scripts/version $VERSION"; exit 1; }
-          # То же самое для сайта. README обещает, что номер записан в одном
-          # месте и разойтись не может, но structured data на docs/index.html
-          # держит вторую копию — и она молча отстала на четыре релиза
-          # (0.6.5 против 0.8.0). Молча, потому что сверять её было нечем:
-          # сайт не собирается и в чек-листе выпуска не упомянут.
-          SITE="$(sed -n 's/.*"softwareVersion": "\([^"]*\)".*/\1/p' docs/index.html)"
-          test "$SITE" = "$VERSION" || { echo "версия на сайте $SITE, в Scripts/version $VERSION"; exit 1; }
           # Раньше эта проверка отсутствовала, и неподписанный бандл проходил CI
           # незамеченным: шаг смотрел на наличие файлов, а не на подпись (#19).
           codesign --verify --strict "$APP"

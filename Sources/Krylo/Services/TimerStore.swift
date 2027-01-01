@@ -14,6 +14,82 @@ final class TimerStore: ObservableObject {
 
     @Published var mode: Mode = .countdown
 
+    // MARK: Focus and break
+
+    /// What the home tile is set to. Focus and break are both the countdown,
+    /// each remembering its own length; the third is the stopwatch.
+    enum Phase: String, CaseIterable {
+        case focus, rest, stopwatch
+
+        var title: String {
+            switch self {
+            case .focus: localized("Focus")
+            case .rest: localized("Break")
+            case .stopwatch: localized("Stopwatch")
+            }
+        }
+    }
+
+    @Published private(set) var phase: Phase = .focus
+
+    static let phaseRange: ClosedRange<Double> = 1...90
+
+    private static func key(_ phase: Phase) -> String { "timer.minutes.\(phase.rawValue)" }
+
+    private func minutes(for phase: Phase) -> Double {
+        let saved = UserDefaults.standard.double(forKey: Self.key(phase))
+        return saved >= 1 ? saved : (phase == .rest ? 5 : 25)
+    }
+
+    init() {
+        duration = minutes(for: .focus) * 60
+    }
+
+    func choose(_ next: Phase) {
+        guard next != phase else { return }
+        phase = next
+        if next == .stopwatch {
+            mode = .stopwatch
+            pauseCountdown()
+        } else {
+            mode = .countdown
+            pauseStopwatch()
+            resetCountdown()
+            duration = minutes(for: next) * 60
+        }
+    }
+
+    var isRunning: Bool { phase == .stopwatch ? isStopwatchRunning : isCountdownRunning }
+
+    func toggle() {
+        if phase == .stopwatch {
+            if isStopwatchRunning { pauseStopwatch() } else { startStopwatch() }
+        } else if isCountdownRunning {
+            pauseCountdown()
+        } else {
+            startCountdown()
+        }
+    }
+
+    /// Set by dragging the ruler. While it is dragged the countdown waits.
+    func setMinutes(_ value: Double) {
+        guard phase != .stopwatch else { return }
+        let held = min(max(value, Self.phaseRange.lowerBound), Self.phaseRange.upperBound)
+        acknowledge()
+        if isCountdownRunning { pauseCountdown() }
+        pausedRemaining = nil
+        duration = held * 60
+        UserDefaults.standard.set(held, forKey: Self.key(phase))
+    }
+
+    /// Focus over — the tile stands ready for a break, and the other way
+    /// round. Nothing starts by itself.
+    private func turnOver() {
+        guard phase != .stopwatch, mode == .countdown else { return }
+        phase = phase == .focus ? .rest : .focus
+        duration = minutes(for: phase) * 60
+    }
+
     // MARK: Countdown
 
     /// What the countdown is set to, in seconds.
@@ -109,6 +185,7 @@ final class TimerStore: ObservableObject {
         endsAt = nil
         finishTask = nil
         finishedAt = Date()
+        turnOver()
         ring()
     }
 

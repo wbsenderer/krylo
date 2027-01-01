@@ -3,36 +3,6 @@ import SwiftUI
 /// Background, folded notch and menu bar icon rows. Split out of `SettingsPane.swift`;
 /// the state they read lives there.
 extension SettingsPane {
-    /// One swatch per style; the name of the chosen one sits on the left, so
-    /// the row reads as a setting and not as a palette.
-    var backgroundRow: some View {
-        let current = PanelBackgroundStyle(rawValue: config.panelBackground) ?? .black
-        return HStack(spacing: 8) {
-            Image(systemName: "paintpalette")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(Theme.secondary)
-                .frame(width: 16)
-            Text(current.title)
-                .font(.system(size: 11.5, weight: .medium))
-                .foregroundStyle(.white)
-                .lineLimit(1)
-            Spacer(minLength: 8)
-            HStack(spacing: 2) {
-                ForEach(PanelBackgroundStyle.allCases) { style in
-                    Button {
-                        config.panelBackground = style.rawValue
-                    } label: {
-                        PanelBackgroundSwatch(style: style, selected: style == current)
-                    }
-                    .buttonStyle(.plain)
-                    .help(style.title)
-                }
-            }
-        }
-        .padding(.horizontal, 8)
-        .frame(height: 30)
-    }
-
     /// A slider under the glow switch; dimmed while there is no glow to tune.
     func glowSlider(
         symbol: String,
@@ -43,26 +13,25 @@ extension SettingsPane {
         label: String
     ) -> some View {
         let active = config.liveActivity && config.notchGlow != NotchGlow.Style.off.rawValue
-        return HStack(spacing: 8) {
+        return HStack(spacing: 11) {
             Image(systemName: symbol)
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(Theme.secondary)
-                .frame(width: 16)
+                .frame(width: 22)
             Text(title)
-                .font(.system(size: 11.5, weight: .medium))
+                .font(.system(size: 13.5, weight: .medium))
                 .foregroundStyle(.white)
             Spacer(minLength: 8)
             Slider(value: value, in: range, step: step)
-                .controlSize(.mini)
-                .tint(.white.opacity(0.7))
-                .frame(width: 120)
+                .controlSize(.small)
+                .frame(width: 170)
             Text(verbatim: label)
-                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                .font(.system(size: 13, weight: .medium, design: .monospaced))
                 .foregroundStyle(Theme.secondary)
-                .frame(width: 70, alignment: .trailing)
+                .frame(width: 84, alignment: .trailing)
         }
-        .padding(.horizontal, 8)
-        .frame(height: 26)
+        .padding(.horizontal, 12)
+        .frame(height: 38)
         .disabled(!active)
         .opacity(active ? 1 : 0.4)
     }
@@ -70,13 +39,13 @@ extension SettingsPane {
     /// What sits left in the folded notch while music plays.
     var companionRow: some View {
         let current = NotchCompanion.current
-        return HStack(spacing: 8) {
+        return HStack(spacing: 11) {
             Image(systemName: "figure.dance")
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(Theme.secondary)
-                .frame(width: 16)
+                .frame(width: 22)
             Text(localized("Left of Notch"))
-                .font(.system(size: 11.5, weight: .medium))
+                .font(.system(size: 13.5, weight: .medium))
                 .foregroundStyle(.white)
             Spacer(minLength: 8)
             HStack(spacing: 3) {
@@ -86,11 +55,11 @@ extension SettingsPane {
                         config.notchCompanion = option.rawValue
                     } label: {
                         Text(option.title)
-                            .font(.system(size: 10.5, weight: .medium))
+                            .font(.system(size: 12.5, weight: .medium))
                             .foregroundStyle(selected ? Color.white : Theme.secondary)
                             .padding(.horizontal, 8)
-                            .frame(height: 20)
-                            .background(Capsule().fill(selected ? Theme.surfaceHover : Color.clear))
+                            .frame(height: 27)
+                            .background(Capsule().fill(selected ? Look.control : Color.clear))
                             .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
@@ -99,29 +68,19 @@ extension SettingsPane {
             .disabled(!config.liveActivity)
             .opacity(config.liveActivity ? 1 : 0.4)
         }
-        .padding(.horizontal, 8)
-        .frame(height: 28)
-    }
-
-    var clockRow: some View {
-        toggleRow(
-            symbol: "clock",
-            title: localized("Date and Time in the Notch"),
-            isOn: Binding(get: { config.showClock }, set: { config.showClock = $0 })
-        )
-        .disabled(!config.liveActivity)
-        .opacity(config.liveActivity ? 1 : 0.4)
+        .padding(.horizontal, 12)
+        .frame(height: 38)
     }
 
     var glowRow: some View {
         let current = NotchGlow.Style(rawValue: config.notchGlow) ?? .cover
-        return HStack(spacing: 8) {
+        return HStack(spacing: 11) {
             Image(systemName: "sparkles")
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(Theme.secondary)
-                .frame(width: 16)
+                .frame(width: 22)
             Text(localized("Notch Glow"))
-                .font(.system(size: 11.5, weight: .medium))
+                .font(.system(size: 13.5, weight: .medium))
                 .foregroundStyle(.white)
             Spacer(minLength: 8)
             HStack(spacing: 3) {
@@ -131,11 +90,11 @@ extension SettingsPane {
                         config.notchGlow = style.rawValue
                     } label: {
                         Text(style.title)
-                            .font(.system(size: 10.5, weight: .medium))
+                            .font(.system(size: 12.5, weight: .medium))
                             .foregroundStyle(selected ? Color.white : Theme.secondary)
                             .padding(.horizontal, 8)
-                            .frame(height: 20)
-                            .background(Capsule().fill(selected ? Theme.surfaceHover : Color.clear))
+                            .frame(height: 27)
+                            .background(Capsule().fill(selected ? Look.control : Color.clear))
                             .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
@@ -144,8 +103,8 @@ extension SettingsPane {
             .disabled(!config.liveActivity)
             .opacity(config.liveActivity ? 1 : 0.4)
         }
-        .padding(.horizontal, 8)
-        .frame(height: 28)
+        .padding(.horizontal, 12)
+        .frame(height: 38)
     }
 
     /// The symbols on offer, then the user's own picture if there is one, then
@@ -164,7 +123,7 @@ extension SettingsPane {
                             .renderingMode(.template)
                     } else {
                         Image(systemName: symbol)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.system(size: 13.5, weight: .medium))
                     }
                 }
             }
@@ -184,12 +143,12 @@ extension SettingsPane {
                 MenuBarIcon.chooseCustom()
             } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
             }
             .help(localized("Custom Image…"))
         }
         .padding(.horizontal, 6)
-        .frame(height: 32)
+        .frame(height: 42)
     }
 
     func iconChoice<Label: View>(
@@ -200,10 +159,10 @@ extension SettingsPane {
         Button(action: action) {
             label()
                 .foregroundStyle(selected ? Color.white : Theme.secondary)
-                .frame(width: 26, height: 24)
+                .frame(width: 32, height: 30)
                 .background(
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(selected ? Theme.surfaceHover : Color.clear)
+                        .fill(selected ? Look.control : Color.clear)
                 )
                 .contentShape(Rectangle())
         }

@@ -22,7 +22,7 @@ struct PowerPane: View {
                     StatusRing(power: power, time: time)
                     Spacer(minLength: 4)
                     Text(footerText)
-                        .font(.system(size: 9.5, weight: .medium))
+                        .font(.system(size: 11.5, weight: .medium))
                         .foregroundStyle(Theme.tertiary)
                         .multilineTextAlignment(.center)
                         .lineLimit(2)
@@ -56,7 +56,7 @@ struct PowerPane: View {
                     Spacer(minLength: 4)
                     if day.totalMinutes > 0 {
                         Text(localized("%@ without power", SystemPane.duration(day.totalMinutes)))
-                            .font(.system(size: 10, weight: .medium).monospacedDigit())
+                            .font(.system(size: 12, weight: .medium).monospacedDigit())
                             .foregroundStyle(Theme.secondary)
                             .lineLimit(1)
                     }
@@ -72,7 +72,7 @@ struct PowerPane: View {
                 // never activates the app was too easy never to see.
                 if let was = power.previous[day.date] {
                     Text(localized("was: %@", Self.list(was)))
-                        .font(.system(size: 10, weight: .medium).monospacedDigit())
+                        .font(.system(size: 12, weight: .medium).monospacedDigit())
                         .strikethrough(color: Theme.tertiary)
                         .foregroundStyle(Theme.tertiary)
                         .lineLimit(1)
@@ -81,7 +81,7 @@ struct PowerPane: View {
             }
         } else {
             Text(power.failed ? localized("Can't reach the schedule site") : localized("Loading schedule…"))
-                .font(.system(size: 11))
+                .font(.system(size: 12.5))
                 .foregroundStyle(Theme.tertiary)
                 .padding(.top, 4)
         }
@@ -96,7 +96,7 @@ struct PowerPane: View {
         return FlowLayout(spacing: 5, lineSpacing: 5) {
             if day.outages.isEmpty {
                 Text(localized("No outages scheduled"))
-                    .font(.system(size: 10.5, weight: .medium))
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Self.on)
             }
             ForEach(day.outages) { outage in
@@ -108,7 +108,7 @@ struct PowerPane: View {
     @ViewBuilder
     private func chip(_ outage: PowerStore.Outage, isNext: Bool, at time: Date) -> some View {
         let span = PowerStore.span(outage)
-        let font = Font.system(size: 10.5, weight: .medium).monospacedDigit()
+        let font = Font.system(size: 12, weight: .medium).monospacedDigit()
         if outage.end <= time {
             Text(verbatim: span)
                 .font(font)
@@ -159,7 +159,7 @@ struct PowerPane: View {
                     Text(day.outages.isEmpty
                          ? localized("No outages scheduled")
                          : day.outages.map { PowerStore.span($0) }.joined(separator: " · "))
-                        .font(.system(size: 10.5, weight: .medium).monospacedDigit())
+                        .font(.system(size: 12, weight: .medium).monospacedDigit())
                         .foregroundStyle(day.outages.isEmpty ? Self.on : Color.white.opacity(0.85))
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
@@ -171,9 +171,9 @@ struct PowerPane: View {
         } else {
             HStack(spacing: 6) {
                 Image(systemName: "calendar")
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 12))
                 Text(localized("No schedule for tomorrow yet"))
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 12))
             }
             .foregroundStyle(Theme.tertiary)
             .padding(.top, 8)
@@ -190,7 +190,7 @@ struct PowerPane: View {
 
     private func caption(_ title: String, date: Date) -> some View {
         Text(verbatim: "\(title) · \(Self.weekday(date))".uppercased())
-            .font(.system(size: 9, weight: .semibold))
+            .font(.system(size: 11, weight: .semibold))
             .tracking(0.5)
             .foregroundStyle(Theme.tertiary)
             .lineLimit(1)
@@ -198,7 +198,7 @@ struct PowerPane: View {
 
     private func changedBadge(was: [PowerStore.Outage]) -> some View {
         Label(localized("Schedule changed"), systemImage: "exclamationmark.arrow.circlepath")
-            .font(.system(size: 9.5, weight: .semibold))
+            .font(.system(size: 11.5, weight: .semibold))
             .foregroundStyle(Color.orange)
             .lineLimit(1)
             .help(localized("was: %@", Self.list(was)))
@@ -224,7 +224,7 @@ struct PowerPane: View {
             power.refreshNow()
         } label: {
             Image(systemName: "arrow.clockwise")
-                .font(.system(size: 11.5))
+                .font(.system(size: 13))
                 .foregroundStyle(Theme.tertiary)
                 .rotationEffect(.degrees(power.loading ? 360 : 0))
                 .animation(power.loading ? .linear(duration: 0.8).repeatForever(autoreverses: false) : .default,
@@ -340,7 +340,7 @@ private struct StatusRing: View {
                     }
                     if !current.caption.isEmpty {
                         Text(current.caption)
-                            .font(.system(size: 9.5, weight: .medium))
+                            .font(.system(size: 11.5, weight: .medium))
                             .foregroundStyle(Theme.secondary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
@@ -362,7 +362,7 @@ private struct StatusRing: View {
             }
             if !current.subtitle.isEmpty {
                 Text(current.subtitle)
-                    .font(.system(size: 10.5, weight: .medium).monospacedDigit())
+                    .font(.system(size: 12, weight: .medium).monospacedDigit())
                     .foregroundStyle(Theme.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -441,7 +441,7 @@ private struct DayTimeline: View {
                 HStack(spacing: 0) {
                     ForEach(["00", "06", "12", "18", "24"], id: \.self) { hour in
                         Text(verbatim: hour)
-                            .font(.system(size: 9, weight: .medium).monospacedDigit())
+                            .font(.system(size: 11, weight: .medium).monospacedDigit())
                             .foregroundStyle(Theme.tertiary)
                         if hour != "24" { Spacer(minLength: 0) }
                     }

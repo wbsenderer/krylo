@@ -10,9 +10,14 @@ import SwiftUI
 /// a click on a menu bar item that happens to sit next to the cutout — the
 /// click goes straight through to it.
 struct LiveActivityView: View {
+    let vm: NotchViewModel
     @ObservedObject var media: MediaController
     @ObservedObject var timers: TimerStore
     @ObservedObject var power: PowerStore
+    @ObservedObject var events: NotchEvents
+    @ObservedObject var agent: AgentBridge
+    @ObservedObject var countdowns: CountdownStore
+    @Environment(\.krAccent) private var tint
     @ObservedObject private var config = ConfigStore.shared
     let isOpen: Bool
     /// The folded notch this grows out of.
@@ -34,26 +39,34 @@ struct LiveActivityView: View {
     /// Only around music: a timer is information, the glow is mood.
     private var glows: Bool { shown && content == .music && glowStyle != .off }
 
-    /// What the wings are about, most urgent first: a countdown that has just
-    /// rung outranks one still running, which outranks the stopwatch, which
-    /// outranks the music, which outranks the companion kept on for company.
-    /// A power cut about to start sits right under the rung timer — there are
-    /// minutes left to save work or put the kettle on, and nothing else in
-    /// the notch is that pressing. A cut already under way is old news: it
-    /// shows only when asked to, and only when nothing livelier is on.
+    /// What the wings are about, most urgent first. A countdown that has just
+    /// rung, a question waiting for an answer and a power cut about to start
+    /// outrank everything: each is about the next few minutes. Then whatever
+    /// is going on, in the order arranged on the Activity tab. A cut already
+    /// under way is old news: it shows only when asked to, and only when
+    /// nothing livelier is on. Last, the standby display.
     private enum Content: Equatable {
-        case finished, powerWarning, countdown, stopwatch, music, powerOff, idle
+        case finished, agentAsks, powerWarning
+        case countdown, stopwatch, agentWorks, music, waiting
+        case powerOff, idle
     }
 
     private var content: Content? {
         if timers.finishedAt != nil { return .finished }
+        if agent.request != nil { return .agentAsks }
         if powerWarning != nil { return .powerWarning }
-        if timers.isCountdownRunning { return .countdown }
-        if timers.isStopwatchRunning { return .stopwatch }
-        if media.track != nil && media.isPlaying { return .music }
+        for activity in NotchActivity.order {
+            switch activity {
+            case .agent where agent.state == .working: return .agentWorks
+            case .timer where timers.isCountdownRunning: return .countdown
+            case .timer where timers.isStopwatchRunning: return .stopwatch
+            case .music where media.track != nil && media.isPlaying: return .music
+            case .countdown where countdowns.pinnedItem != nil: return .waiting
+            default: continue
+            }
+        }
         if powerOutage != nil { return .powerOff }
-        if config.showClock { return .idle }
-        return nil
+        return Standby.current == .off ? nil : .idle
     }
 
     /// The cut starting within the warning time. `power.now` moves at the
@@ -91,9 +104,15 @@ struct LiveActivityView: View {
             return max(square, timers.remaining() >= 3600 ? 66 : 52)
         case .stopwatch:
             return max(square, timers.elapsed() >= 3600 ? 66 : 52)
-        case .idle, .powerWarning, .powerOff:
+        case .powerWarning, .powerOff:
             // Room for a clock time on the right.
             return max(square, 50)
+        case .idle:
+            return max(square, Standby.current == .finance ? 62 : 52)
+        case .waiting:
+            return max(square, 74)
+        case .agentAsks, .agentWorks:
+            return square
         case .music, nil:
             return square
         }
@@ -102,8 +121,34 @@ struct LiveActivityView: View {
     private var radius: CGFloat { Theme.collapsedTopRadius }
 
     var body: some View {
+        ZStack(alignment: .top) {
+            // Under the wings, whose picture and time stay in sight.
+            if !isOpen, let toast {
+                NotchToast(event: toast, notchSize: notchSize)
+                    .transition(.opacity.combined(with: .scale(scale: 0.86, anchor: .top)))
+            }
+            wings
+        }
+        .allowsHitTesting(false)
+        .animation(Self.animation, value: toast?.title)
+        .animation(Self.animation, value: isOpen)
+    }
+
+    /// Hangs under the folded notch for a few seconds — or, for a question
+    /// from Claude Code, until it is answered.
+    private var toast: NotchEvent? {
+        if let request = agent.request {
+            return NotchEvent(
+                symbol: "sparkles", tint: tint, title: localized("Claude Code asks for permission"),
+                detail: request.summary.replacingOccurrences(of: "\n", with: " ")
+            )
+        }
+        return events.current
+    }
+
+    private var wings: some View {
         let width = notchSize.width + (shown ? 2 * wing : 0)
-        ZStack {
+        return ZStack {
             // Under the black plate, so only what spills past its edge shows.
             if glows {
                 NotchGlow(
@@ -170,9 +215,9 @@ struct LiveActivityView: View {
         case .finished:
             FinishedBell()
         case .countdown:
-            Image(systemName: "timer")
+            Image(systemName: timers.phase == .rest ? "cup.and.saucer.fill" : "timer")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.orange)
+                .foregroundStyle(tint)
         case .stopwatch:
             Image(systemName: "stopwatch")
                 .font(.system(size: 13, weight: .semibold))
@@ -183,38 +228,23 @@ struct LiveActivityView: View {
             Image(systemName: "bolt.slash.fill")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Color(red: 1, green: 0.36, blue: 0.34))
+        case .agentAsks, .agentWorks:
+            WingSymbol(name: "sparkles", color: tint)
+        case .waiting:
+            if let item = countdowns.pinnedItem {
+                WingSymbol(name: item.symbol, color: Color(hex: item.color) ?? .white)
+            }
         case .idle:
-            // The date beside the time — unless the penguin keeps watch there.
-            if NotchCompanion.current == .penguin {
+            // The penguin keeps watch beside the clock, for whoever chose it.
+            if NotchCompanion.current == .penguin, Standby.current == .clock {
                 companion
             } else {
-                TimelineView(.everyMinute) { context in
-                    Text(verbatim: Self.day(context.date))
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(Color.white.opacity(0.85))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                }
+                StandbyWing(kind: .current, side: .left, vm: vm)
             }
         case .music, nil:
             companion
         }
     }
-
-    /// "Чт 10", "Thu 10" — in the language the app runs in.
-    private static func day(_ date: Date) -> String {
-        dayFormatter.string(from: date)
-            .replacingOccurrences(of: ".", with: "")
-            .replacingOccurrences(of: ",", with: "")
-            .sentenceCased
-    }
-
-    private static let dayFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: appLanguage)
-        formatter.setLocalizedDateFormatFromTemplate("EEEd")
-        return formatter
-    }()
 
     /// The cover or the penguin.
     @ViewBuilder
@@ -241,7 +271,7 @@ struct LiveActivityView: View {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 Text(verbatim: TimerStore.clock(timers.remaining(at: context.date), countdown: true))
                     .font(.system(size: 12.5, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(Color.orange)
+                    .foregroundStyle(tint)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
@@ -253,16 +283,18 @@ struct LiveActivityView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
-        case .idle:
-            // A clock, so the wing on the right is not just black. Ticks once
-            // a minute, on the minute.
-            TimelineView(.everyMinute) { context in
-                Text(context.date, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
-                    .font(.system(size: 12.5, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(Color.white.opacity(0.85))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+        case .agentAsks:
+            WingSymbol(name: "questionmark.circle.fill", color: tint)
+        case .agentWorks:
+            LiveEqualizer(isPlaying: shown, color: tint)
+        case .waiting:
+            if let item = countdowns.pinnedItem {
+                TimelineView(.animation(minimumInterval: 1, paused: item.isPaused)) { context in
+                    WingText(Self.short(item.remaining(at: context.date)))
+                }
             }
+        case .idle:
+            StandbyWing(kind: .current, side: .right, vm: vm)
         case .powerWarning:
             // When it goes: the time, not a countdown — "at 18:00" is what
             // people plan around.
@@ -284,6 +316,12 @@ struct LiveActivityView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
+    }
+
+    /// "12 d", "4:59:12": days are enough while there are any.
+    private static func short(_ seconds: TimeInterval) -> String {
+        let days = Int(seconds) / 86_400
+        return days > 0 ? localized("%d d", days) : TimerStore.clock(seconds, countdown: true)
     }
 
     private func updateAccent(_ image: NSImage?) {
@@ -310,6 +348,48 @@ struct LiveActivityView: View {
         }
         .frame(width: side, height: side)
         .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+    }
+}
+
+/// The notch grown downwards around one line of news.
+private struct NotchToast: View {
+    let event: NotchEvent
+    let notchSize: CGSize
+
+    var body: some View {
+        let width = max(notchSize.width + 130, 330)
+        VStack(spacing: 0) {
+            Color.clear.frame(height: notchSize.height)
+            HStack(spacing: 10) {
+                Image(systemName: event.symbol)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(event.tint)
+                Text(verbatim: event.title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .layoutPriority(1)
+                Spacer(minLength: 6)
+                Text(verbatim: event.detail)
+                    .font(.system(size: 12.5, weight: .medium).monospacedDigit())
+                    .foregroundStyle(Look.text2)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            .padding(.horizontal, 18)
+            .frame(height: 30)
+            if let progress = event.progress {
+                Meter(value: progress, color: event.tint, height: 4).padding(.horizontal, 18)
+            }
+            Color.clear.frame(height: 10)
+        }
+        .frame(width: width)
+        .background(
+            NotchShape(topRadius: Theme.collapsedTopRadius, bottomRadius: 20)
+                .fill(Color.black)
+                .padding(.horizontal, -Theme.collapsedTopRadius)
+        )
     }
 }
 

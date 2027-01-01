@@ -5,6 +5,15 @@ struct NotchContentView: View {
     /// This screen's share of the panel. Everything the pointer decides is
     /// here; everything shown is in `vm`, the same on every display.
     @ObservedObject var panel: PanelState
+    /// Shape, accent and background are drawn straight from the settings.
+    @ObservedObject private var config = ConfigStore.shared
+    /// Bright colour of the current cover, for "accent from the cover".
+    @State private var coverAccent: Color?
+
+    private var accent: Color {
+        if config.accentFromCover, let coverAccent { return coverAccent }
+        return Color(hex: config.accent) ?? Look.defaultAccent
+    }
 
     private var isOpen: Bool { panel.isActive }
     private var size: CGSize { panel.bodySize }
@@ -40,39 +49,80 @@ struct NotchContentView: View {
     }
 
     var body: some View {
+        VStack(spacing: NotchGeometry.dockGap) {
+            plate
+            if isOpen {
+                Dock(vm: vm, panel: panel)
+                    .frame(maxWidth: panel.openFootprint.width)
+                    .transition(.opacity.combined(with: .offset(y: -18)))
+            }
+        }
+        .padding(.top, panel.topInset)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .environment(\.krAccent, accent)
+        .environment(\.tileOpacity, config.tileOpacity)
+        .tint(accent)
+        .animation(Theme.openAnimation, value: isOpen)
+        .animation(Theme.openAnimation, value: size)
+        .animation(Theme.paneAnimation, value: vm.tab)
+        .onAppear { readCover(vm.media.artwork) }
+        .onChange(of: vm.media.artwork) { _, image in readCover(image) }
+    }
+
+    private func readCover(_ image: NSImage?) {
+        guard let image, let color = ArtworkPalette.accent(from: image) else { return }
+        coverAccent = color
+    }
+
+    /// A floating island has no shoulders, and round corners all the way.
+    private var isFloating: Bool { panel.topInset > 0 }
+
+    private var outline: AnyShape {
+        if isFloating {
+            return AnyShape(RoundedRectangle(
+                cornerRadius: isOpen ? Theme.openBottomRadius + 4 : size.height / 2, style: .continuous
+            ))
+        }
+        return AnyShape(NotchShape(
+            topRadius: topRadius,
+            bottomRadius: isOpen ? Theme.openBottomRadius : Theme.collapsedBottomRadius
+        ))
+    }
+
+    private var outlineWidth: CGFloat { isFloating ? size.width : size.width + 2 * topRadius }
+
+    private var plate: some View {
         // The shape is wider than the body by `topRadius` on each side: that
         // slack is where the concave shoulders live, so it must not be clipped.
         ZStack(alignment: .top) {
-            NotchShape(
-                topRadius: topRadius,
-                bottomRadius: isOpen ? Theme.openBottomRadius : Theme.collapsedBottomRadius
-            )
-            .fill(paintsShape ? Color.black : Color.clear)
-            .overlay {
-                // Only open: folded, the panel is the notch and stays black.
-                if isOpen && paintsShape {
-                    PanelBackgroundView(
-                        media: vm.media,
-                        blackStrip: panel.geometry.collapsedSize.height
-                    )
-                    .clipShape(NotchShape(
-                        topRadius: topRadius,
-                        bottomRadius: Theme.openBottomRadius
-                    ))
-                    .transition(.opacity)
+            outline
+                .fill(paintsShape ? Color.black : Color.clear)
+                .overlay {
+                    // Only open: folded, the panel is the notch and stays black.
+                    if isOpen && paintsShape {
+                        PanelBackgroundView(
+                            media: vm.media,
+                            blackStrip: isFloating ? 0 : panel.geometry.collapsedSize.height
+                        )
+                        .clipShape(outline)
+                        .transition(.opacity)
+                    }
                 }
-            }
-            .frame(width: size.width + 2 * topRadius, height: size.height)
-            .shadow(color: .black.opacity(isOpen ? 0.5 : 0), radius: 18, y: 8)
+                .frame(width: outlineWidth, height: size.height)
+                .shadow(color: .black.opacity(isOpen ? 0.5 : 0), radius: 18, y: 8)
 
             // Over a real cutout, or over a drawn notch kept at full height
             // (Settings → Displays): the default drawn notch on another
             // display is a thin strip, with no room for a cover in it.
             if panel.geometry.isPhysical || panel.geometry.drawsFullSize {
                 LiveActivityView(
+                    vm: vm,
                     media: vm.media,
                     timers: vm.timers,
                     power: vm.power,
+                    events: vm.events,
+                    agent: vm.agent,
+                    countdowns: vm.countdowns,
                     isOpen: isOpen,
                     notchSize: panel.geometry.collapsedSize
                 )
@@ -88,10 +138,7 @@ struct NotchContentView: View {
             .frame(width: size.width, height: size.height, alignment: .top)
             .clipped()
         }
-        .frame(width: size.width + 2 * topRadius, height: size.height, alignment: .top)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .animation(Theme.openAnimation, value: isOpen)
-        .animation(Theme.paneAnimation, value: vm.tab)
+        .frame(width: outlineWidth, height: size.height, alignment: .top)
     }
 
     // MARK: - Header
@@ -129,14 +176,9 @@ struct NotchContentView: View {
     private var trailing: some View {
         switch vm.tab {
         case .media:
-            HStack(spacing: 6) {
-                if vm.media.track != nil {
-                    EqualizerBars(isAnimating: vm.media.isPlaying)
-                }
-                Text(vm.media.sourceName ?? "")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(Theme.tertiary)
-            }
+            Text(vm.media.sourceName ?? "")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Theme.tertiary)
         case .shelf:
             counter(vm.shelf.items.count)
         case .clipboard:
@@ -146,26 +188,14 @@ struct NotchContentView: View {
         case .calendar:
             if let next = vm.calendar.next {
                 Text(CalendarPane.countdown(to: next, from: vm.calendar.now))
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(next.isRunning ? Color.white.opacity(0.8) : Theme.tertiary)
             }
-        case .translate:
-            // Nothing: the columns name both languages already, and the strip
-            // is the one part of the panel worth not spending on a repeat.
-            EmptyView()
-        case .currency:
-            CurrencyRateDate(currencies: vm.currencies)
         case .notes:
             NotesCounter(notes: vm.notes)
-        case .teleprompter:
-            EmptyView()
-        case .utilities:
-            EmptyView()
-        case .settings:
-            EmptyView()
         case .mail:
             MailUnreadCounter(mail: vm.mail)
-        case .timer, .system, .power:
+        default:
             // The pane shows its own numbers big; a copy here would only
             // compete with them.
             EmptyView()
@@ -184,16 +214,13 @@ struct NotchContentView: View {
     // MARK: - Body
 
     private var content: some View {
-        HStack(spacing: 14) {
-            Rail(vm: vm, panel: panel, tabs: vm.leftRail)
-            panes
-            Rail(vm: vm, panel: panel, tabs: vm.rightRail)
-        }
-        .padding(.horizontal, 14)
-        // The body's height is measured from this same number, so the two
-        // cannot drift apart into a rail that does not fit.
-        .padding(.bottom, NotchGeometry.bodyBottomPadding)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        panes
+            .padding(.horizontal, 18)
+            .padding(.top, 2)
+            // The body's height is measured from this same number, so the two
+            // cannot drift apart into content that does not fit.
+            .padding(.bottom, NotchGeometry.bodyBottomPadding)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var panes: some View {
@@ -218,36 +245,42 @@ struct NotchContentView: View {
     @ViewBuilder
     private var pane: some View {
         switch vm.tab {
+        case .home:
+            HomePane(vm: vm, open: { panel.select($0) })
         case .media:
-            MediaPane(media: vm.media)
-        case .shelf:
-            ShelfPane(shelf: vm.shelf, isTargeted: panel.isDropTargeted)
-        case .clipboard:
-            ClipboardPane(clipboard: vm.clipboard, privacy: vm.privacy)
+            MediaPane(media: vm.media, lyrics: vm.lyrics, openStage: { vm.stage.show() })
         case .calendar:
             CalendarPane(calendar: vm.calendar, privacy: vm.privacy, wantsKeyboard: $panel.wantsKeyboard)
+        case .tasks:
+            TasksPane(tasks: vm.tasks)
+        case .countdown:
+            CountdownPane(countdowns: vm.countdowns)
+        case .currency:
+            FinancePane(finance: vm.finance, currencies: vm.currencies, wantsKeyboard: $panel.wantsKeyboard)
+        case .shelf:
+            ShelfPane(shelf: vm.shelf, tray: vm.tray, isTargeted: panel.isDropTargeted, dropZone: panel.dropZone)
+        case .clipboard:
+            ClipboardPane(clipboard: vm.clipboard, privacy: vm.privacy)
         case .snippets:
             SnippetsPane(snippets: vm.snippets, privacy: vm.privacy, wantsKeyboard: $panel.wantsKeyboard)
-        case .translate:
-            TranslatePane(translator: vm.translator, wantsKeyboard: $panel.wantsKeyboard)
-        case .currency:
-            CurrencyPane(currencies: vm.currencies, wantsKeyboard: $panel.wantsKeyboard)
         case .notes:
             NotesPane(notes: vm.notes, privacy: vm.privacy, wantsKeyboard: $panel.wantsKeyboard)
-        case .teleprompter:
-            TeleprompterPane(prompter: vm.teleprompter, wantsKeyboard: $panel.wantsKeyboard)
-        case .utilities:
-            UtilitiesPane(lock: vm.keyboardLock, tools: vm.tools)
-        case .timer:
-            TimerPane(timers: vm.timers)
-        case .system:
-            SystemPane(monitor: vm.system)
-        case .power:
-            PowerPane(power: vm.power)
         case .mail:
             MailPane(mail: vm.mail, privacy: vm.privacy)
-        case .settings:
-            SettingsPane(vm: vm, shelf: vm.shelf, screenshots: vm.screenshotFolder, wantsKeyboard: $panel.wantsKeyboard)
+        case .power:
+            PowerPane(power: vm.power)
+        case .translate:
+            TranslatePane(translator: vm.translator, wantsKeyboard: $panel.wantsKeyboard)
+        case .teleprompter:
+            TeleprompterPane(prompter: vm.teleprompter, wantsKeyboard: $panel.wantsKeyboard)
+        case .typewriter:
+            TypewriterPane(store: vm.typewriter, notes: vm.notes, openFull: { vm.showTypewriterFullScreen() })
+        case .tools:
+            ToolsPane(vm: vm)
+        case .activity:
+            ActivityPane(vm: vm)
+        case .agent:
+            AgentPane(agent: vm.agent)
         }
     }
 }
@@ -268,83 +301,51 @@ private struct NotesCounter: View {
     }
 }
 
-/// Same reason as `NotesCounter`: rate fetches must not redraw the whole panel
-/// on every keystroke in the amount fields, so the date badge observes the
-/// store on its own.
-private struct CurrencyRateDate: View {
-    @ObservedObject var currencies: CurrencyStore
-
-    var body: some View {
-        if let date = currencies.rateDate {
-            Text(date)
-                .font(.system(size: 10, weight: .medium).monospacedDigit())
-                .foregroundStyle(Theme.tertiary)
-        }
-    }
-}
-
-/// Tab switcher.
+/// Tab switcher: a strip of icons under the panel, the chosen one named.
 ///
 /// Hovering switches tabs, but only after the pointer has stopped: a pointer
-/// crossing the rail on its way somewhere else is gone in a few dozen
+/// crossing the dock on its way somewhere else is gone in a few dozen
 /// milliseconds, while one that came to choose stays put. The same dwell
 /// threshold is what separates "the mouse was flung across the top of the
 /// screen" from "the mouse came to the notch" in `PointerWatcher`.
-private struct Rail: View {
+private struct Dock: View {
     @ObservedObject var vm: NotchViewModel
     @ObservedObject var panel: PanelState
-    /// Which icons this rail carries — there are two rails now, one per side.
-    let tabs: [NotchViewModel.Tab]
+    @Environment(\.krAccent) private var accent
 
     @State private var hovered: NotchViewModel.Tab?
 
     /// Long enough to swallow a pass-through, short enough that a deliberate
     /// hover still feels like it answered instantly.
-    private let dwell = Duration.milliseconds(150)
+    private let dwell = Duration.milliseconds(220)
 
     var body: some View {
-        VStack(spacing: NotchGeometry.railSpacing) {
-            ForEach(tabs) { tab in
-                Button {
-                    panel.select(tab)
-                } label: {
-                    Image(systemName: tab.symbol)
-                        .font(.system(size: 12, weight: .medium))
-                        .frame(width: 30, height: panel.geometry.railIconHeight(
-                            icons: max(vm.leftRail.count, vm.rightRail.count)
-                        ))
-                        .background(
-                            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .fill(fill(for: tab))
-                        )
-                        .foregroundStyle(vm.tab == tab ? Color.white : Theme.tertiary)
-                        .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-                        // A render-time transform. Growing the frame instead
-                        // would re-lay out the rail on every hover, and layout
-                        // that runs on pointer movement is exactly the kind
-                        // that shows up as a stutter.
-                        .scaleEffect(hovered == tab ? 1.15 : 1)
-                }
-                .buttonStyle(.plain)
-                .onHover { inside in
-                    if inside {
-                        hovered = tab
-                    } else if hovered == tab {
-                        hovered = nil
-                    }
+        HStack(spacing: 1) {
+            ForEach(vm.dockTabs) { tab in
+                tabButton(tab)
+            }
+            Capsule()
+                .fill(Color.white.opacity(0.14))
+                .frame(width: 1, height: 18)
+                .padding(.horizontal, 4)
+            if vm.tab == .home {
+                control("square.grid.2x2.fill", on: vm.isEditingHome, help: localized("Arrange Tiles")) {
+                    withAnimation(Theme.openAnimation) { vm.isEditingHome.toggle() }
                 }
             }
+            control("pin.fill", on: panel.isKept, help: localized("Keep Open")) { panel.isKept.toggle() }
+            control("gearshape.fill", on: vm.isShowingSettings, help: localized("Settings")) {
+                SettingsWindow.shared.toggle(vm: vm)
+            }
         }
-        .frame(width: 30)
-        // Centred in the height an ordinary tab has, then that block pinned to
-        // the top of whatever height this tab actually got. On the eight normal
-        // tabs the two are the same and nothing moves; on the teleprompter the
-        // extra 192 pt goes to the script below, and the icons stay put.
-        .frame(height: panel.geometry.standardContentHeight, alignment: .center)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .animation(Theme.contentAnimation, value: hovered)
-        // Moving to another icon cancels the pending switch along with the
-        // task, so only the icon actually rested on ever wins.
+        .padding(.horizontal, 5)
+        .frame(height: NotchGeometry.dockHeight)
+        .background(Capsule().fill(Color.black))
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
+        .animation(Theme.openAnimation, value: vm.tab)
+        // Moving to another icon cancels the pending one, so sweeping across
+        // the dock settles on the last icon only.
         .task(id: hovered) {
             guard let hovered, hovered != vm.tab else { return }
             try? await Task.sleep(for: dwell)
@@ -353,8 +354,53 @@ private struct Rail: View {
         }
     }
 
-    private func fill(for tab: NotchViewModel.Tab) -> Color {
-        if vm.tab == tab { return Theme.surfaceHover }
-        return hovered == tab ? Theme.surface : .clear
+    private func tabButton(_ tab: NotchViewModel.Tab) -> some View {
+        let on = vm.tab == tab
+        return Button { panel.select(tab) } label: {
+            HStack(spacing: 6) {
+                Image(systemName: tab.symbol)
+                    .font(.system(size: 13, weight: .semibold))
+                if on {
+                    Text(tab.title)
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+            }
+            .foregroundStyle(on ? accent : (hovered == tab ? Color.white : Color.white.opacity(0.55)))
+            .padding(.horizontal, on ? 13 : 0)
+            .frame(minWidth: 34)
+            .frame(height: 32)
+            .background(Capsule().fill(on ? accent.opacity(0.2) : Color.clear))
+            .overlay(alignment: .topTrailing) {
+                if tab == .agent, vm.agent.request != nil, !on {
+                    Circle().fill(accent).frame(width: 7, height: 7).offset(x: -4, y: 4)
+                }
+            }
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(tab.title)
+        .onHover { inside in
+            if inside {
+                hovered = tab
+            } else if hovered == tab {
+                hovered = nil
+            }
+        }
+    }
+
+    private func control(
+        _ symbol: String, on: Bool, help: String, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(on ? accent : Color.white.opacity(0.55))
+                .frame(width: 32, height: 32)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
     }
 }

@@ -58,7 +58,7 @@ struct TranslatePane: View {
             if !translator.input.isEmpty {
                 Button { translator.reset() } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Theme.secondary)
                 }
                 .buttonStyle(.plain)
@@ -117,7 +117,7 @@ struct TranslatePane: View {
         if let failure = translator.failure {
             VStack(alignment: .leading, spacing: 6) {
                 Text(failure)
-                    .font(.system(size: 11))
+                    .font(.system(size: 12.5))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 10) {
@@ -128,7 +128,7 @@ struct TranslatePane: View {
                 }
                 .buttonStyle(.plain)
                 .pointerStyle(.default)
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.white)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -199,10 +199,10 @@ struct TranslatePane: View {
                     Button(action: onTitle) {
                         HStack(spacing: 3) {
                             Text(title.uppercased())
-                                .font(.system(size: 9, weight: .semibold))
+                                .font(.system(size: 11, weight: .semibold))
                                 .tracking(0.8)
                             Image(systemName: "chevron.up.chevron.down")
-                                .font(.system(size: 7.5, weight: .bold))
+                                .font(.system(size: 9, weight: .bold))
                         }
                         .foregroundStyle(Theme.secondary)
                         .contentShape(Rectangle())
@@ -211,7 +211,7 @@ struct TranslatePane: View {
                     .help(localized("Switch Translation Language"))
                 } else {
                     Text(title.uppercased())
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .tracking(0.8)
                         .foregroundStyle(Theme.tertiary)
                 }

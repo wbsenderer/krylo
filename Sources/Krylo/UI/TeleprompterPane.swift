@@ -150,7 +150,7 @@ struct TeleprompterPane: View {
 
     private var editor: some View {
         TextEditor(text: $prompter.script)
-            .font(.system(size: 13, design: .rounded))
+            .font(.system(size: 14, design: .rounded))
             .scrollContentBackground(.hidden)
             .foregroundStyle(.white)
             .focused($focused)
@@ -170,7 +170,7 @@ struct TeleprompterPane: View {
                     // Getting this wrong parks the caret above and left of the
                     // placeholder it is supposed to stand in front of.
                     Text("Paste the script here")
-                        .font(.system(size: 13, design: .rounded))
+                        .font(.system(size: 14, design: .rounded))
                         .foregroundStyle(Theme.tertiary)
                         .padding(.leading, 14 + EditorInset.horizontal + 5)
                         .padding(.top, EditorInset.vertical)
@@ -188,7 +188,7 @@ struct TeleprompterPane: View {
                     Button("Clear") { clearScript() }
                         .buttonStyle(.plain)
                         .pointerStyle(.default)
-                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .font(.system(size: 13.5, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.secondary)
                 }
                 Spacer()
@@ -198,7 +198,7 @@ struct TeleprompterPane: View {
                 }
                 .buttonStyle(.plain)
                 .pointerStyle(.default)
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .font(.system(size: 13.5, weight: .semibold, design: .rounded))
                 .foregroundStyle(prompter.script.isEmpty ? Theme.tertiary : .white)
                 .disabled(prompter.script.isEmpty)
             } else {
@@ -276,7 +276,7 @@ struct TeleprompterPane: View {
                 .tint(.white.opacity(0.7))
                 .frame(width: 96)
             Text(String(format: "%.1f×", prompter.speed))
-                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                .font(.system(size: 12.5, weight: .medium, design: .monospaced))
                 .foregroundStyle(Theme.secondary)
                 .frame(width: 30, alignment: .leading)
         }

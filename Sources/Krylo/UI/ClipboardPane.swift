@@ -41,7 +41,7 @@ struct ClipboardPane: View {
             PrivacySwitch(privacy: privacy, section: .clipboard)
             Button("Clear") { clipboard.clear() }
                 .buttonStyle(.plain)
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(Theme.secondary)
         }
         .padding(.top, 2)
@@ -60,7 +60,7 @@ private struct ClipRow: View {
     var body: some View {
         HStack(spacing: 9) {
             Image(systemName: justCopied ? "checkmark" : (item.pinned ? "pin.fill" : item.symbol))
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(justCopied ? Color.green : (item.pinned ? Color.orange : Theme.tertiary))
                 .frame(width: 14)
             SpoilerText(
@@ -75,14 +75,14 @@ private struct ClipRow: View {
                 }
                 Button { clipboard.togglePin(item) } label: {
                     Image(systemName: item.pinned ? "pin.slash" : "pin")
-                        .font(.system(size: 9.5, weight: .semibold))
+                        .font(.system(size: 11.5, weight: .semibold))
                         .foregroundStyle(Theme.secondary)
                 }
                 .buttonStyle(.plain)
                 .help(item.pinned ? localized("Unpin") : localized("Pin"))
                 Button { clipboard.remove(item) } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Theme.secondary)
                 }
                 .buttonStyle(.plain)

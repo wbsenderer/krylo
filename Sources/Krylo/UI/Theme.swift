@@ -13,11 +13,11 @@ enum Theme {
     static let collapsedTopRadius: CGFloat = 6
     static let collapsedBottomRadius: CGFloat = 9
     static let openTopRadius: CGFloat = 12
-    static let openBottomRadius: CGFloat = 22
+    static let openBottomRadius: CGFloat = 28
 
-    static let secondary = Color.white.opacity(0.55)
-    static let tertiary = Color.white.opacity(0.32)
-    static let surface = Color.white.opacity(0.08)
+    static let secondary = Color.white.opacity(0.68)
+    static let tertiary = Color.white.opacity(0.46)
+    static let surface = Color.white.opacity(0.09)
     static let surfaceHover = Color.white.opacity(0.14)
     static let hairline = Color.white.opacity(0.10)
 }
@@ -54,18 +54,20 @@ extension View {
 /// on-state in gray rather than accent blue whenever its window is not key.
 /// A plain `Color` fill has no such state to lose.
 struct NotchToggleStyle: ToggleStyle {
+    @Environment(\.krAccent) private var accent
+
     func makeBody(configuration: Configuration) -> some View {
         Button {
             configuration.isOn.toggle()
         } label: {
             Capsule()
-                .fill(configuration.isOn ? Color.accentColor : Theme.surfaceHover)
-                .frame(width: 28, height: 16)
+                .fill(configuration.isOn ? accent : Color.white.opacity(0.22))
+                .frame(width: 34, height: 20)
                 .overlay(
                     Circle()
                         .fill(.white)
-                        .frame(width: 12, height: 12)
-                        .offset(x: configuration.isOn ? 6 : -6)
+                        .frame(width: 16, height: 16)
+                        .offset(x: configuration.isOn ? 7 : -7)
                 )
         }
         .buttonStyle(.plain)

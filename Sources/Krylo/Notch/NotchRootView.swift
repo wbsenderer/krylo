@@ -16,6 +16,8 @@ final class NotchRootView: NSView {
 
     var onDragEntered: (() -> Void)?
     var onDragExited: (() -> Void)?
+    /// Where the drag is, in window coordinates.
+    var onDragMoved: ((NSPoint) -> Void)?
     var onDrop: (([URL]) -> Bool)?
 
     private(set) var isReceivingDrag = false
@@ -90,7 +92,9 @@ final class NotchRootView: NSView {
     }
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
-        urls(from: sender).isEmpty ? [] : .copy
+        guard !urls(from: sender).isEmpty else { return [] }
+        onDragMoved?(sender.draggingLocation)
+        return .copy
     }
 
     override func draggingExited(_ sender: NSDraggingInfo?) {
