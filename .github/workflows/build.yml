@@ -175,6 +175,10 @@ jobs:
           SHOTS="$RUNNER_TEMP/shots"
           mkdir -p "$SHOTS"
           defaults write com.prspkn.krylo AppleLanguages -array ru
+          # На раннере нет видеокарты, и первая же отрисовка через Metal
+          # роняет приложение проверкой внутри самой системы. Пусть пишет в
+          # лог и рисует дальше.
+          export METAL_ERROR_MODE=3 METAL_WARNING_MODE=3 MTL_DEBUG_LAYER_ERROR_MODE=nslog
           KRYLO_TOUR="$SHOTS" build/Krylo.app/Contents/MacOS/Krylo >"$SHOTS/log.txt" 2>&1 &
           PID=$!
           for _ in $(seq 1 420); do
