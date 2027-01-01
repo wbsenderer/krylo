@@ -111,9 +111,12 @@ private struct ClipCard: View {
         VStack(alignment: .leading, spacing: 6) {
             switch item.kind {
             case .color:
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(Color(hex: item.preview) ?? .clear)
-                    .frame(height: 30)
+                // Covered, the swatch would give the value away.
+                if !hidden {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(Color(hex: item.preview) ?? .clear)
+                        .frame(height: 30)
+                }
             case .picture:
                 if case .file(let url) = item.payload, !hidden { Thumbnail(url: url).frame(height: 30) }
             default:

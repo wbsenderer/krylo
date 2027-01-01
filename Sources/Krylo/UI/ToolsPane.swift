@@ -284,7 +284,7 @@ private struct TimerTiles: View {
                 .controlSize(.small)
                 HStack(spacing: 6) {
                     ForEach([5, 15, 25, 50], id: \.self) { minutes in
-                        Button(localized("%d min", minutes)) {
+                        Button("\(minutes)") {
                             countdown()
                             timers.setMinutes(Double(minutes))
                             timers.startCountdown()
@@ -292,6 +292,7 @@ private struct TimerTiles: View {
                         .buttonStyle(PillButtonStyle(
                             prominent: Int(timers.duration) == minutes * 60, height: 29
                         ))
+                        .help(localized("%d min", minutes))
                     }
                     Button {
                         countdown()
