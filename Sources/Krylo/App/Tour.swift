@@ -184,7 +184,7 @@ enum Tour {
     }
 
     @discardableResult
-    private static func ask(_ json: String, _ event: String) -> Pipe? {
+    static func ask(_ json: String, _ event: String) -> Pipe? {
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/bin/sh")
         task.arguments = [Support.folder.appendingPathComponent("agent/krylo-hook.sh").path, event]

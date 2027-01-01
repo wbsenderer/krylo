@@ -71,7 +71,7 @@ struct AgentPane: View {
             .padding(.horizontal, 13)
             .frame(height: 50)
             .tile(16)
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(accent, lineWidth: 2))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(accent, lineWidth: 2).allowsHitTesting(false))
             Button(localized("Answer in the Terminal")) { agent.handBack() }
                 .buttonStyle(.plain)
                 .font(.system(size: 12.5, weight: .medium))

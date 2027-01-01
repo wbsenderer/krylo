@@ -2,12 +2,6 @@
 import AppKit
 import SwiftUI
 
-@MainActor
-final class TourLab: ObservableObject {
-    static let shared = TourLab()
-    @Published var variant = 0
-}
-
 /// The second half of the tour: real mouse and key events, and whether the
 /// app did what was asked. Coordinates are points from the top centre of the
 /// screen, read off the screenshots.
@@ -113,28 +107,86 @@ struct TourHands {
         return CGPoint(x: x + (index == current ? wide / 2 : 17), y: y)
     }
 
-    /// What gets in the way of a press on the dock.
-    private func lab(_ variant: Int) async {
-        TourLab.shared.variant = variant
-        vm.tab = .home
-        await Tour.pause(1.6)
-        var result = ""
-        for tab in [NotchViewModel.Tab.media, .tasks, .countdown, .shelf] {
-            let point = dock(tab)
-            await click(point.x, point.y)
-            result += vm.tab == tab ? "+" : "-"
-            await Tour.pause(1.2)
+    /// One button on every tab, pressed where the screenshots show it.
+    private func buttons() async {
+        func on(_ tab: NotchViewModel.Tab, _ x: CGFloat, _ y: CGFloat, _ name: String, _ value: () -> String) async {
+            vm.tab = tab
+            await Tour.pause(1)
+            let before = value()
+            await click(x, y)
+            check("\(tab.rawValue): \(name)", value() != before, "\(before) -> \(value())")
+            await Tour.shoot("85-\(tab.rawValue)", folder)
         }
-        print("TRY lab \(variant): \(result)")
-        guard variant == 0 else { return }
-        for dy in stride(from: CGFloat(-60), through: 60, by: 12) {
-            vm.tab = .home
-            await Tour.pause(1.6)
-            let point = dock(.shelf)
-            await click(point.x, point.y + dy)
-            print("TRY lab   \(dy): \(vm.tab.rawValue)")
+        let config = ConfigStore.shared
+        await on(.media, -228, 216, "lyrics off") { "\(config.showLyrics)" }
+        await on(.media, -228, 216, "lyrics on") { "\(config.showLyrics)" }
+        await on(.tasks, -258, 94, "tick") { "\(vm.tasks.items.filter(\.isDone).count)" }
+        await on(.countdown, 180, 53, "pin") { "\(vm.countdowns.pinnedItem?.title ?? "none")" }
+        await on(.currency, 325, 53, "pin") { config.financePin }
+        await on(.clipboard, -217, 155, "pin") { "\(vm.clipboard.items.filter(\.pinned).count)" }
+        await on(.typewriter, -320, 44, "paper") { "\(config.paper)" }
+        await on(.tools, -160, 44, "timer page") { UserDefaults.standard.string(forKey: "tools.page") ?? "none" }
+        await on(.activity, 254, 99, "first line down") { NotchActivity.order.map { "\($0)" }.joined(separator: " ") }
+        await on(.home, dockEnd(66), dock(.home).y, "privacy eye") { "\(vm.privacy.coversAll)" }
+        await on(.clipboard, 0, 0, "covered, for the picture") { UUID().uuidString }
+        vm.privacy.setCoveringAll(false)
+        await on(.home, dockEnd(99), dock(.home).y, "arrange tiles") { "\(vm.isEditingHome)" }
+        vm.isEditingHome = false
+
+        vm.agent.install()
+        vm.tab = .agent
+        Tour.ask(
+            #"{"hook_event_name":"PermissionRequest","tool_name":"Bash","tool_input":{"command":"ls"},"cwd":"/x/krylo"}"#,
+            "PermissionRequest"
+        )
+        await Tour.pause(2)
+        let asked = vm.agent.request != nil
+        await click(225, 237)
+        check("agent: Allow", asked && vm.agent.request == nil, "asked \(asked)")
+        vm.agent.uninstall()
+
+        // Settings: the first card on two pages, there and back.
+        SettingsWindow.shared.show(vm: vm, page: .home)
+        await Tour.pause(1.5)
+        if let window = NSApp.windows.first(where: { $0.title == localized("Krylo Settings") && $0.isVisible }) {
+            let middle = window.frame.width / 2
+            func card(_ x: CGFloat, _ y: CGFloat) async {
+                mouse(.leftMouseDown, x - middle, y, window)
+                await Tour.pause(0.06)
+                mouse(.leftMouseUp, x - middle, y, window)
+                await Tour.pause(0.6)
+            }
+            let tiles = vm.isOnHome(.music)
+            await card(312, 99)
+            check("settings: tile off", vm.isOnHome(.music) != tiles)
+            await card(312, 99)
+            check("settings: tile on", vm.isOnHome(.music) == tiles)
+            SettingsWindow.shared.show(vm: vm, page: .tabs)
+            await Tour.pause(1)
+            let second = vm.tabOrder[1]
+            await card(500, 99)
+            check("settings: tab off", !vm.isVisible(second), second.rawValue)
+            await card(500, 99)
+            check("settings: tab on", vm.isVisible(second), second.rawValue)
+            SettingsWindow.shared.show(vm: vm, page: .notch)
+            await Tour.pause(1)
+            let standby = ConfigStore.shared.standby
+            await card(312, 99)
+            check("settings: standby card", ConfigStore.shared.standby != standby, ConfigStore.shared.standby)
+            ConfigStore.shared.standby = standby
+        } else {
+            check("settings window", false)
         }
-        fflush(stdout)
+        SettingsWindow.shared.toggle(vm: vm)
+        await Tour.pause(0.6)
+    }
+
+    /// A point this far in from the right end of the dock on the home tab.
+    private func dockEnd(_ distance: CGFloat) -> CGFloat {
+        let name = (NotchViewModel.Tab.home.title as NSString)
+            .size(withAttributes: [.font: NSFont.systemFont(ofSize: 12.5, weight: .semibold)]).width
+        let total = CGFloat(vm.dockTabs.count - 1) * 35 + name + 48 + 9 + 4 * 33 + 10
+        return total / 2 - distance - 21
     }
 
     func run() async {
@@ -153,9 +205,6 @@ struct TourHands {
         keep(true)
         await Tour.pause(0.3)
         if state()?.isOpen != true { open() }
-
-        for variant in 0...7 { await lab(variant) }
-        TourLab.shared.variant = 0
 
         // Home.
         vm.tab = .home
@@ -198,6 +247,25 @@ struct TourHands {
             vm.tab = tab
             await Tour.pause(0.9)
         }
+
+        // And with the real pointer, where hovering has its say as well.
+        vm.tab = .home
+        await Tour.pause(1)
+        var missed: [String] = []
+        for tab in [NotchViewModel.Tab.media, .tasks, .countdown, .shelf, .notes, .tools] {
+            let point = dock(tab)
+            await press(point.x, point.y)
+            await Tour.pause(1.1)
+            if vm.tab != tab { missed.append("\(tab.rawValue) got \(vm.tab.rawValue)") }
+        }
+        check("dock: with the pointer", missed.isEmpty, missed.joined(separator: ", "))
+        if let screen = NSScreen.screens.first {
+            CGEvent(mouseEventSource: nil, mouseType: .mouseMoved,
+                    mouseCursorPosition: CGPoint(x: 10, y: screen.frame.height - 10), mouseButton: .left)?
+                .post(tap: .cghidEventTap)
+        }
+        await Tour.pause(0.5)
+        await buttons()
 
         // Typing.
         var point = dock(.tasks)

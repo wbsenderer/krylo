@@ -23,6 +23,7 @@ struct TabOrderEditor: View {
                 .overlay {
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .strokeBorder(target == tab ? accent : Color.clear, lineWidth: 3)
+                        .allowsHitTesting(false)
                 }
                 .draggable(tab.rawValue) {
                     Label(tab.title, systemImage: tab.symbol)
