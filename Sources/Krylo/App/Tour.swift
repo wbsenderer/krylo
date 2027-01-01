@@ -33,6 +33,7 @@ enum Tour {
         vm: NotchViewModel, folder: String, open: () -> Void, keep: (Bool) -> Void
     ) async {
         await pause(2)
+        backdrop()
         let config = ConfigStore.shared
         seed(vm)
         await pause(6)
@@ -99,6 +100,22 @@ enum Tour {
         await pause(2)
         await shoot("70-typewriter-full", folder)
         vm.typewriter.hideFullScreen()
+    }
+
+    private static var wallpaper: NSWindow?
+
+    /// The runner's desktop is plain black, on which a black panel has no
+    /// edges to check.
+    private static func backdrop() {
+        guard let screen = NSScreen.main else { return }
+        let window = NSWindow(contentRect: screen.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)))
+        window.contentView = NSHostingView(rootView: LinearGradient(
+            colors: [Color(hex: "#2F6F73") ?? .teal, Color(hex: "#C98F5E") ?? .orange],
+            startPoint: .top, endPoint: .bottom
+        ))
+        window.orderFrontRegardless()
+        wallpaper = window
     }
 
     private static func seed(_ vm: NotchViewModel) {

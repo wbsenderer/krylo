@@ -194,7 +194,16 @@ jobs:
         # где хранилище артефактов закрыто.
         run: |
           cd "$RUNNER_TEMP/shots"
-          sips -g pixelWidth -g pixelHeight 10-home.png || true
+          tail -c 3000 log.txt
+          for f in *.ips; do [ -e "$f" ] && python3 -c "
+          import json,sys
+          t=open('$f').read().split(chr(10),1)[1]; d=json.loads(t)
+          print('CRASH',d.get('exception'),d.get('termination'),d.get('asi'))
+          im=d['usedImages']
+          for th in d['threads']:
+              if th.get('triggered'):
+                  for fr in th['frames'][:40]: print('  ',im[fr['imageIndex']].get('name'),fr.get('symbol'),fr.get('sourceFile'),fr.get('sourceLine'))
+          "; done
           for f in *.png; do
             sips -s format jpeg -s formatOptions 62 --resampleWidth 1440 "$f" --out "${f%.png}.jpg" >/dev/null 2>&1
             echo "SHOT ${f%.png} $(base64 -i "${f%.png}.jpg" | tr -d '\n')"

@@ -136,6 +136,9 @@ final class MediaController: ObservableObject {
     // MARK: - Feed
 
     private func apply(_ snapshot: NowPlayingFeed.Snapshot) {
+        #if TOUR
+        return
+        #endif
         guard !snapshot.isEmpty else { return clear() }
 
         let key = "\(snapshot.title)|\(snapshot.artist)|\(snapshot.album)"
