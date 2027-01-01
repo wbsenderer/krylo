@@ -1,8 +1,7 @@
 import Foundation
 
 /// `~/Library/Application Support/Krylo` — where everything the app keeps of
-/// its own lives. Moved there from `Cyclop` by `Migration` on the first launch
-/// under the new name.
+/// its own lives.
 ///
 /// One place for the path, because four stores were each spelling out the same
 /// three lines: find the support directory, append the app's name, make sure it

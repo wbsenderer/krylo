@@ -206,7 +206,7 @@ struct UtilitiesPane: View {
                 Int(KeyboardLock.holdToRelease)
             )
         case .noAccess:
-            return localized("Cyclop needs Accessibility to swallow keys and clicks.\nSystem Settings → Privacy & Security → Accessibility")
+            return localized("Krylo needs Accessibility to swallow keys and clicks.\nSystem Settings → Privacy & Security → Accessibility")
         case .secureInput:
             return localized("An app is holding secure keyboard entry — a password field,\na password manager, a terminal. Close it and press again")
         case .tapFailed:

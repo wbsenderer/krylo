@@ -62,7 +62,7 @@ base64 -i AuthKey_XXXXXXXXXX.p8 | gh secret set NOTARY_KEY_P8
 его в окружении:
 
 ```sh
-xcrun notarytool store-credentials cyclop \
+xcrun notarytool store-credentials krylo \
     --key AuthKey_XXXXXXXXXX.p8 --key-id XXXXXXXXXX --issuer 00000000-0000-0000-0000-000000000000
 ```
 
@@ -70,13 +70,13 @@ xcrun notarytool store-credentials cyclop \
 
 ```sh
 CODESIGN_IDENTITY="Developer ID Application: Имя (TEAMID)" \
-NOTARIZE=1 NOTARY_PROFILE=cyclop \
+NOTARIZE=1 NOTARY_PROFILE=krylo \
 ./Scripts/dmg.sh
 ```
 
 Скрипт нотаризует приложение, потом образ, скрепляет билеты к обоим и в
 конце сам спрашивает Gatekeeper. Если он дошёл до «готово», образ откроется
-на любом Mac с первого раза. Проверить всё равно стоит на машине, где Cyclop
+на любом Mac с первого раза. Проверить всё равно стоит на машине, где Krylo
 ещё не запускали: разница между «у меня работает» и «у него открылось» — и
 есть суть проверки (#20).
 

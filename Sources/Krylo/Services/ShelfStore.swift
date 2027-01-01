@@ -3,8 +3,8 @@ import QuickLookThumbnailing
 import UniformTypeIdentifiers
 
 extension NSPasteboard.PasteboardType {
-    /// Marker Cyclop puts on pasteboard writes of its own.
-    static let cyclopInternal = NSPasteboard.PasteboardType("com.cyclop.internal")
+    /// Marker Krylo puts on pasteboard writes of its own.
+    static let kryloInternal = NSPasteboard.PasteboardType("com.krylo.internal")
 }
 
 struct ShelfItem: Identifiable, Equatable {
@@ -41,7 +41,7 @@ final class ShelfStore: ObservableObject {
     /// a read — and this used to run at launch, for every card, whether or not
     /// anyone was going to open the shelf. One file dragged in from Downloads
     /// months ago meant a dialog on every cold start, arriving with no visible
-    /// cause: the panel was not even open. Cyclop promises no permissions until
+    /// cause: the panel was not even open. Krylo promises no permissions until
     /// the calendar is opened, and this quietly broke that promise.
     ///
     /// So the icon comes from the file *name* — the extension is enough to
@@ -231,7 +231,7 @@ final class ShelfStore: ObservableObject {
         pasteboard.writeObjects(urls.map { $0 as NSURL })
         // Tells ClipboardStore this change came from us, so a copied screenshot
         // is not saved to disk a second time.
-        pasteboard.setData(Data(), forType: .cyclopInternal)
+        pasteboard.setData(Data(), forType: .kryloInternal)
         pasteboard.setString(urls.map(\.path).joined(separator: "\n"), forType: .string)
         if urls.count == 1, let url = urls.first,
            let type = UTType(filenameExtension: url.pathExtension),

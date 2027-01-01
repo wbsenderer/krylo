@@ -156,7 +156,7 @@ final class NowPlayingFeed {
         do {
             try task.run()
         } catch {
-            NSLog("Cyclop: helper failed to launch: \(error.localizedDescription)")
+            NSLog("Krylo: helper failed to launch: \(error.localizedDescription)")
             failures += 1
             declareUnavailable()
             relaunch(after: Self.closedRouteRetry)
@@ -181,7 +181,7 @@ final class NowPlayingFeed {
         // players it knows meanwhile. The helper keeps being retried under
         // that: the first line it delivers again raises `onAvailable`.
         if failures >= 3 { declareUnavailable() }
-        NSLog("Cyclop: helper exited (\(failures) in a row), relaunch in \(Int(delay))s")
+        NSLog("Krylo: helper exited (\(failures) in a row), relaunch in \(Int(delay))s")
         relaunch(after: delay)
     }
 
@@ -198,7 +198,7 @@ final class NowPlayingFeed {
         do {
             try input.write(contentsOf: data)
         } catch {
-            NSLog("Cyclop: helper write failed: \(error.localizedDescription)")
+            NSLog("Krylo: helper write failed: \(error.localizedDescription)")
         }
     }
 
@@ -244,7 +244,7 @@ final class NowPlayingFeed {
             // holding memory for a route that is closed (#8) — so the process
             // goes down with the route, and comes back for one more look every
             // ten minutes.
-            NSLog("Cyclop: helper reports \(object["error"] ?? "error"), next look in \(Int(Self.closedRouteRetry))s")
+            NSLog("Krylo: helper reports \(object["error"] ?? "error"), next look in \(Int(Self.closedRouteRetry))s")
             terminateHelper()
             declareUnavailable()
             relaunch(after: Self.closedRouteRetry)

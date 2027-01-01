@@ -265,7 +265,7 @@ final class MediaController: ObservableObject {
         // drives both skip — so the arrows come back rather than staying dim
         // on a state no longer being refreshed.
         canSkip = true
-        NSLog("Cyclop: Now Playing helper unavailable, falling back to Music/Spotify scripting")
+        NSLog("Krylo: Now Playing helper unavailable, falling back to Music/Spotify scripting")
 
         let center = DistributedNotificationCenter.default()
         for app in PlayerApp.allCases {
@@ -290,7 +290,7 @@ final class MediaController: ObservableObject {
         activeApp = nil
         observers.forEach { DistributedNotificationCenter.default().removeObserver($0) }
         observers.removeAll()
-        NSLog("Cyclop: Now Playing helper is back, scripting fallback stood down")
+        NSLog("Krylo: Now Playing helper is back, scripting fallback stood down")
     }
 
     private func refreshFromPlayers() {

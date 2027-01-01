@@ -73,6 +73,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
+# The licence travels with every copy, a zip sent to a friend included.
+cp "$ROOT/LICENSE" "$APP/Contents/Resources/LICENSE.txt"
+
 if [ -f "$ROOT/Resources/AppIcon.icns" ]; then
     cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 fi

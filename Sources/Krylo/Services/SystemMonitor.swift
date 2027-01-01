@@ -6,7 +6,7 @@ import IOKit.ps
 ///
 /// Samples only while its pane is on screen — `start` and `stop` come from the
 /// pane's appearance — so a folded panel costs nothing here, as everywhere
-/// else in Cyclop.
+/// else in Krylo.
 @MainActor
 final class SystemMonitor: ObservableObject {
     struct Battery: Equatable {

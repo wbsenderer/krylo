@@ -26,7 +26,7 @@
 "Save Clipboard Screenshots" = "Зберігати скриншоти з буфера";
 "Watch Screenshots Folder" = "Стежити за текою знімків";
 "Choose Screenshots Folder" = "Вибір теки для знімків";
-"Cyclop will watch this folder for new screenshots and add them to the shelf." = "Krylo стежитиме за цією текою й кластиме нові знімки у лоток.";
+"Krylo will watch this folder for new screenshots and add them to the shelf." = "Krylo стежитиме за цією текою й кластиме нові знімки у лоток.";
 "Watch" = "Стежити";
 "Show Screenshots Folder" = "Показати теку скриншотів";
 "Clear Screenshots Folder" = "Очистити теку знімків";
@@ -120,7 +120,7 @@
 "The previous lock is still being taken down.\nPress again in a moment" = "Попереднє блокування ще знімається.\nНатисни знову за мить";
 "An app is holding secure keyboard entry — a password field,\na password manager, a terminal. Close it and press again" = "Якась програма тримає захищене введення — поле пароля,\nменеджер паролів, термінал. Закрий її й натисни знову";
 "The system refused the event tap. Re-granting Accessibility\nusually fixes it — the permission is tied to the app's signature" = "Система не дала перехопити події. Зазвичай допомагає видати\nУніверсальний доступ заново — він прив'язаний до підпису збірки";
-"Cyclop needs Accessibility to swallow keys and clicks.\nSystem Settings → Privacy & Security → Accessibility" = "Потрібен Універсальний доступ, щоб гасити натискання й кліки.\nПараметри → Конфіденційність → Універсальний доступ";
+"Krylo needs Accessibility to swallow keys and clicks.\nSystem Settings → Privacy & Security → Accessibility" = "Потрібен Універсальний доступ, щоб гасити натискання й кліки.\nПараметри → Конфіденційність → Універсальний доступ";
 "Keyboard and trackpad are locked" = "Клавіатуру й трекпад заблоковано";
 "Hold Esc or − for %d s" = "Тримай Esc або − %d с";
 "Unlocks by itself in %d s" = "Само зніметься за %d с";

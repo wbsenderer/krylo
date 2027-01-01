@@ -5,7 +5,7 @@ name: build
 # скрипт сборки бандла, а не код, поэтому гоняется весь путь до .app, а не
 # только swift build.
 #
-# В форке Krylo — только вручную (Actions → build → Run workflow).
+# Только вручную (Actions → build → Run workflow).
 on:
   workflow_dispatch:
 
@@ -71,8 +71,7 @@ jobs:
       - name: Тесты на сторы
         # Раньше сборки приложения: разбор snippets.json ломался трижды (#7,
         # #14, #64), и узнавать об этом после десятиминутной сборки бандла —
-        # ровно то, чего эти тесты и должны избавить. Панель сюда не входит,
-        # см. CONTRIBUTING.md.
+        # ровно то, чего эти тесты и должны избавить. Панель сюда не входит.
         run: ./Scripts/test.sh
 
       - name: Сборка приложения
@@ -118,7 +117,7 @@ jobs:
           defaults write com.prspkn.krylo shelf.urls -array "$SEED"
           defaults write com.prspkn.krylo hiddenTabs -array
 
-          LOG="$RUNNER_TEMP/cyclop.log"
+          LOG="$RUNNER_TEMP/krylo.log"
           build/Krylo.app/Contents/MacOS/Krylo >"$LOG" 2>&1 &
           PID=$!
           sleep 15

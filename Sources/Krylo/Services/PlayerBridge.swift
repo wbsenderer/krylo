@@ -59,7 +59,7 @@ struct PlayerState {
 /// happens on `queue` and in `URLSession`, and only the answer comes home.
 @MainActor
 enum PlayerBridge {
-    private static let queue = DispatchQueue(label: "com.cyclop.applescript", qos: .utility)
+    private static let queue = DispatchQueue(label: "com.krylo.applescript", qos: .utility)
 
     // MARK: - State
 
@@ -187,7 +187,7 @@ enum PlayerBridge {
     /// Spotify's oEmbed endpoint, which answers with a thumbnail for any
     /// track URI. Both are https and both are Spotify: nobody else learns
     /// anything either way, and both stay on the scripted fallback route —
-    /// the primary path still fetches nothing, as SECURITY.md promises. When
+    /// the primary path still fetches nothing. When
     /// neither road answers, the answer is nil, and the pane says so out loud
     /// rather than pretending something is still on its way.
     private static func spotifyArtwork(
@@ -269,7 +269,7 @@ enum PlayerBridge {
                     if unreachable, let host {
                         unreachableHosts[host] = Date()
                         let minutes = Int(unreachableTTL / 60)
-                        NSLog("Cyclop: artwork host \(host) did not answer, skipping it for \(minutes) min")
+                        NSLog("Krylo: artwork host \(host) did not answer, skipping it for \(minutes) min")
                     }
                     completion(data)
                 }
@@ -363,7 +363,7 @@ enum PlayerBridge {
             var error: NSDictionary?
             let result = NSAppleScript(source: source)?.executeAndReturnError(&error)
             if let error, let code = error[NSAppleScript.errorNumber] as? Int, code != 0 {
-                NSLog("Cyclop: AppleScript error \(code): \(error[NSAppleScript.errorMessage] ?? "")")
+                NSLog("Krylo: AppleScript error \(code): \(error[NSAppleScript.errorMessage] ?? "")")
             }
             DispatchQueue.main.async { MainActor.assumeIsolated { completion(result) } }
         }

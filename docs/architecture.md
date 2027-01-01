@@ -1,4 +1,4 @@
-# How Cyclop works
+# How Krylo works
 
 *English · [Русский](architecture.ru.md)*
 
@@ -102,7 +102,7 @@ lives in a file:
 ]
 ```
 
-`~/Library/Application Support/Cyclop/snippets.json`, where `label` may be left
+`~/Library/Application Support/Krylo/snippets.json`, where `label` may be left
 out. "Show Snippets File" in Settings opens it in Finder.
 
 Both sides can add to it: the button in the panel and your hands in the file. A
@@ -137,7 +137,7 @@ short-lived to deserve naming as a separate step. Esc hands the keyboard back
 and never clears the text — this is the one text in the panel that cannot be
 re-derived from anywhere.
 
-Everything is written to `~/Library/Application Support/Cyclop/notes.json` a
+Everything is written to `~/Library/Application Support/Krylo/notes.json` a
 moment after the typing pauses, not on every keystroke; unlike the snippets file
 it is not meant to be edited by hand, and it is plain text. The right column is
 not decoration: the six icons on the left already fill the panel's height, and a

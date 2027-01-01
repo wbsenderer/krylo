@@ -39,7 +39,7 @@ struct NotchGeometry {
     /// Posted when a switch the geometry is built from changes — every display
     /// or one, the full-height notch — so the panels are rebuilt at once
     /// rather than at the next relaunch.
-    static let settingsChanged = Notification.Name("CyclopGeometrySettingsChanged")
+    static let settingsChanged = Notification.Name("KryloGeometrySettingsChanged")
 
     /// Persisted in `config.json` (#67) — see `ConfigStore.showOnAllDisplays`
     /// for the default and the reason for it.
