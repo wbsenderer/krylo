@@ -303,8 +303,8 @@ struct TourHands {
         if state()?.isOpen != true { open() }
         vm.tab = .typewriter
         await Tour.pause(1)
-        let rest = dock(.notes)
-        await hover(rest.x, rest.y)
+        let resting = dock(.notes)
+        await hover(resting.x, resting.y)
         await Tour.pause(0.8)
         check("dock: hovering does not choose", vm.tab == .typewriter && state()?.isOpen == true, vm.tab.rawValue)
         await press(dock(.shelf).x, dock(.shelf).y)
