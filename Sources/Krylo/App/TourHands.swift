@@ -20,11 +20,14 @@ struct TourHands {
         fflush(stdout)
     }
 
+    private static var count = 1000
+    private static func number() -> Int { count += 1; return count }
+
     private func mouse(_ type: NSEvent.EventType, _ x: CGFloat, _ y: CGFloat, _ window: NSWindow) {
         let point = NSPoint(x: window.frame.width / 2 + x, y: window.frame.height - y)
         guard let event = NSEvent.mouseEvent(
             with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+            windowNumber: window.windowNumber, context: nil, eventNumber: TourHands.number(), clickCount: 1, pressure: 1
         ) else { return }
         NSApp.postEvent(event, atStart: false)
     }
@@ -35,6 +38,18 @@ struct TourHands {
         await Tour.pause(0.06)
         mouse(.leftMouseUp, x, y, panel)
         await Tour.pause(0.5)
+    }
+
+    /// Through the window server, as a hand does it: the pointer really
+    /// travels, so hovering is part of the test.
+    private func press(_ x: CGFloat, _ y: CGFloat) async {
+        guard let screen = NSScreen.screens.first else { return }
+        let at = CGPoint(x: screen.frame.width / 2 + x, y: y)
+        for kind in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+            CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: at, mouseButton: .left)?
+                .post(tap: .cghidEventTap)
+            await Tour.pause(0.04)
+        }
     }
 
     private func drag(from: CGPoint, to: CGPoint) async {
@@ -121,6 +136,22 @@ struct TourHands {
         let volume = vm.sound.volume
         await drag(from: CGPoint(x: 304, y: 130), to: CGPoint(x: 304, y: 70))
         check("volume drag", vm.sound.volume != volume, "\(volume) -> \(vm.sound.volume)")
+
+        // The dock with the real pointer. Resting on an icon picks it too, so
+        // the answer is read before that could have happened.
+        print("TRY     trusted to move the pointer: \(AXIsProcessTrusted()) \(NSEvent.mouseLocation)")
+        var missed: [String] = []
+        for tab in vm.dockTabs where tab != vm.tab {
+            let point = dock(tab)
+            await press(point.x, point.y)
+            await Tour.pause(0.06)
+            if vm.tab != tab { missed.append(tab.rawValue) }
+            await Tour.pause(1.1)
+            if vm.tab != tab { missed.append(tab.rawValue + "!") }
+        }
+        check("dock: pressed with the pointer", missed.isEmpty, missed.joined(separator: " ") + " \(NSEvent.mouseLocation)")
+        vm.tab = .home
+        await Tour.pause(1)
 
         // The dock, every icon.
         for tab in vm.dockTabs where tab != vm.tab {
