@@ -107,6 +107,25 @@ struct TourHands {
         return CGPoint(x: x + (index == current ? wide / 2 : 17), y: y)
     }
 
+    /// Whether the picture ends up agreeing with the layout after a switch.
+    private func settle() async {
+        for (name, from, to, twice) in [
+            ("once", NotchViewModel.Tab.activity, NotchViewModel.Tab.home, false),
+            ("twice", .activity, .home, true),
+            ("media", .activity, .media, false),
+            ("back", .typewriter, .countdown, false),
+        ] {
+            vm.tab = from
+            await Tour.pause(1.5)
+            vm.tab = to
+            if twice { vm.tab = to }
+            await Tour.pause(1.2)
+            await Tour.shoot("84-\(name)-1", folder)
+            await Tour.pause(2)
+            await Tour.shoot("84-\(name)-2", folder)
+        }
+    }
+
     /// One button on every tab, pressed where the screenshots show it.
     private func buttons() async {
         func on(_ tab: NotchViewModel.Tab, _ x: CGFloat, _ y: CGFloat, _ name: String, _ value: () -> String) async {
@@ -122,7 +141,7 @@ struct TourHands {
         await on(.media, -228, 216, "lyrics on") { "\(config.showLyrics)" }
         await on(.tasks, -258, 94, "tick") { "\(vm.tasks.items.filter(\.done).count)" }
         await on(.countdown, 180, 53, "pin") { "\(vm.countdowns.pinnedItem?.title ?? "none")" }
-        await on(.currency, 325, 80, "pin") { config.financePin }
+        await on(.currency, 325, 95, "pin") { config.financePin }
         await on(.clipboard, -217, 155, "pin") { "\(vm.clipboard.items.filter(\.pinned).count)" }
         await on(.typewriter, -320, 44, "paper") { "\(config.paper)" }
         await on(.tools, -160, 44, "timer page") { UserDefaults.standard.string(forKey: "tools.page") ?? "none" }
@@ -267,7 +286,13 @@ struct TourHands {
                 .post(tap: .cghidEventTap)
         }
         await Tour.pause(0.5)
+        await settle()
         await buttons()
+
+        // The settings page about the folded notch folds it.
+        keep(true)
+        if state()?.isOpen != true { open() }
+        await Tour.pause(1)
 
         // Typing.
         var point = dock(.tasks)
