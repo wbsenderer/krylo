@@ -17,7 +17,7 @@ folded notch widens to show the cover and an equalizer.
 
 | Tab | What it does |
 |---|---|
-| **Home** | A page of tiles you arrange yourself: player, focus and break timer, volume, brightness, the next meeting, weather, quick actions, apps, power cuts, load, countdown, tasks, note, a quote, a mirror. The grid button on the dock turns on rearranging: drag, resize, remove, add |
+| **Home** | A page of tiles you arrange yourself: player, focus and break timer, volume, brightness, the next meeting, weather, quick actions, apps, power cuts, load, countdown, tasks, note, a quote, a mirror. The grid button in the panel's top right corner turns on rearranging: drag, resize, remove, add |
 | **Music** | Artwork, track, a scrubber that seeks, prev / play-pause / next, and time-synced lyrics (a click on a line goes to it). **Stage** puts the lyrics on the whole screen in four styles. The source is **anything** macOS itself can see: a player, a browser tab, any app |
 | **Tray** | Drag files to the notch and let go over one of three targets: keep, AirDrop or convert (pictures, PDF, video, sound; on the Mac itself). Files kept there stay until needed; drag a card out and the file goes wherever it is dropped. A copied link can be downloaded straight onto the shelf. A screenshot taken to the clipboard lands here too |
 | **Clipboard** | The last 40 copies, in memory only; a click puts one back. Pin an entry to keep it on top and across restarts (pins alone are saved, to `clipboard-pins.json`). Password managers' entries are never kept |

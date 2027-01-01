@@ -143,14 +143,20 @@ struct NotchContentView: View {
 
     // MARK: - Header
     //
-    // This strip sits directly on top of the menu bar. Menu bar utilities such
-    // as Ice watch for clicks there with a global event monitor — a passive
-    // observer that sees the click no matter which window consumes it — so
-    // clicking here toggles them as a side effect. Nothing goes in this row;
-    // the tabs and the buttons live on the dock below.
+    // On either side of the notch nothing of the content can stand, which makes
+    // it the place for what is the same on every tab: the buttons of the panel
+    // itself, in its right corner.
 
     private var header: some View {
-        Color.clear.frame(height: panel.geometry.notchSize.height)
+        HStack {
+            Spacer(minLength: 0)
+            if isOpen {
+                PanelButtons(vm: vm, panel: panel)
+                    .transition(.opacity)
+            }
+        }
+        .padding(.trailing, 14)
+        .frame(height: isOpen ? panel.geometry.headerHeight : panel.geometry.notchSize.height)
     }
 
     // MARK: - Body
@@ -256,20 +262,6 @@ private struct Dock: View {
         HStack(spacing: Self.gap) {
             ForEach(vm.dockTabs) { tab in
                 icon(tab)
-            }
-            Capsule()
-                .fill(Color.white.opacity(0.14))
-                .frame(width: 1, height: 18)
-                .padding(.horizontal, 4)
-            if vm.tab == .home {
-                control("square.grid.2x2", on: vm.isEditingHome, help: localized("Arrange Tiles")) {
-                    withAnimation(Theme.openAnimation) { vm.isEditingHome.toggle() }
-                }
-            }
-            PrivacyEye(privacy: vm.privacy)
-            control("pin", on: panel.isKept, help: localized("Keep Open")) { panel.isKept.toggle() }
-            control("gearshape", on: vm.isShowingSettings, help: localized("Settings")) {
-                SettingsWindow.shared.toggle(vm: vm)
             }
         }
         .padding(.horizontal, 5)
@@ -396,18 +388,54 @@ private struct Dock: View {
         }
         panel.isArranging = false
     }
+}
 
-    private func control(
-        _ symbol: String, on: Bool, help: String, action: @escaping () -> Void
-    ) -> some View {
+/// The buttons of the panel itself, in its top right corner: arrange the
+/// tiles, cover the contents, settings, keep open, fold.
+private struct PanelButtons: View {
+    @ObservedObject var vm: NotchViewModel
+    @ObservedObject var panel: PanelState
+
+    var body: some View {
+        HStack(spacing: 1) {
+            if vm.tab == .home {
+                PanelButton(symbol: "square.grid.2x2", on: vm.isEditingHome, help: localized("Arrange Tiles")) {
+                    withAnimation(Theme.openAnimation) { vm.isEditingHome.toggle() }
+                }
+            }
+            PrivacyEye(privacy: vm.privacy)
+            PanelButton(symbol: "gearshape", on: vm.isShowingSettings, help: localized("Settings")) {
+                SettingsWindow.shared.toggle(vm: vm)
+            }
+            PanelButton(symbol: panel.isKept ? "pin.fill" : "pin", on: panel.isKept, help: localized("Keep Open")) {
+                panel.isKept.toggle()
+            }
+            PanelButton(symbol: "chevron.up", on: false, help: localized("Fold")) { vm.fold() }
+        }
+        .padding(2)
+        .background(Capsule().fill(Color.white.opacity(0.06)))
+    }
+}
+
+private struct PanelButton: View {
+    let symbol: String
+    let on: Bool
+    let help: String
+    let action: () -> Void
+    @State private var hovering = false
+    @Environment(\.krAccent) private var accent
+
+    var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(on ? accent : Color.white.opacity(0.55))
-                .frame(width: 32, height: 32)
-                .contentShape(Circle())
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(on ? accent : Color.white.opacity(hovering ? 1 : 0.6))
+                .frame(width: 26, height: 24)
+                .background(Capsule().fill(Color.white.opacity(hovering ? 0.14 : 0)))
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .onHover { hovering = $0 }
         .help(help)
     }
 }
@@ -416,17 +444,10 @@ private struct Dock: View {
 /// for a screen about to be shared.
 private struct PrivacyEye: View {
     @ObservedObject var privacy: PrivacyMode
-    @Environment(\.krAccent) private var accent
 
     var body: some View {
-        Button { privacy.setCoveringAll(!privacy.coversAll) } label: {
-            Image(systemName: privacy.coversAll ? "eye.slash" : "eye")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(privacy.coversAny ? accent : Color.white.opacity(0.55))
-                .frame(width: 32, height: 32)
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .help(localized("Hide Contents"))
+        PanelButton(
+            symbol: privacy.coversAll ? "eye.slash" : "eye", on: privacy.coversAny, help: localized("Hide Contents")
+        ) { privacy.setCoveringAll(!privacy.coversAll) }
     }
 }

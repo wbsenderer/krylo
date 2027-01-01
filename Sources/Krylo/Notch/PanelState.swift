@@ -30,7 +30,7 @@ final class PanelState: ObservableObject {
     /// Whether this screen is showing anything beyond the bare notch.
     var isActive: Bool { isOpen || isDropTargeted }
 
-    /// Kept open by the pin on the dock, whatever the pointer does.
+    /// Kept open by the pin, whatever the pointer does.
     @Published var isKept = false
     /// A tab is being carried along the dock; the panel waits for it to land.
     @Published var isArranging = false
@@ -48,7 +48,7 @@ final class PanelState: ObservableObject {
     ///
     /// Each tab asks for what it needs; a narrow display caps the width.
     var openBodySize: CGSize {
-        let wanted = vm.bodySize(for: vm.tab, header: geometry.notchSize.height)
+        let wanted = vm.bodySize(for: vm.tab, header: geometry.headerHeight)
         return CGSize(
             width: min(wanted.width, NotchGeometry.maxBody.width, geometry.screen.frame.width - 24),
             height: min(wanted.height, NotchGeometry.maxBody.height)
@@ -67,7 +67,7 @@ final class PanelState: ObservableObject {
 
     /// The dock's width, near enough to cut the clickable area by.
     var dockWidth: CGFloat {
-        min(CGFloat(vm.dockTabs.count + 3) * 37 + 110, NotchGeometry.maxBody.width, geometry.screen.frame.width - 24)
+        min(CGFloat(vm.dockTabs.count) * 35 + 110, NotchGeometry.maxBody.width, geometry.screen.frame.width - 24)
     }
 
     /// Everything that answers the pointer while open: the body, the dock

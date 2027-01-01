@@ -102,11 +102,10 @@ struct TourHands {
         let tabs = vm.dockTabs
         let index = tabs.firstIndex(of: tab) ?? 0, current = tabs.firstIndex(of: vm.tab) ?? 0
         let y = state.openBodySize.height + NotchGeometry.dockGap + NotchGeometry.dockHeight / 2
-        let controls: CGFloat = vm.tab == .home ? 4 : 3
         let name = (vm.tab.title as NSString)
             .size(withAttributes: [.font: NSFont.systemFont(ofSize: 12.5, weight: .semibold)]).width
         let wide = name + 6 + 16 + 26
-        let total = CGFloat(tabs.count - 1) * 35 + wide + 9 + controls * 33 + 10
+        let total = CGFloat(tabs.count - 1) * 35 + wide + 10
         var x = -total / 2 + 5
         for i in 0..<index { x += i == current ? wide + 1 : 35 }
         return CGPoint(x: x + (index == current ? wide / 2 : 17), y: y)
@@ -142,22 +141,43 @@ struct TourHands {
             await Tour.shoot("85-\(tab.rawValue)", folder)
         }
         let config = ConfigStore.shared
-        await on(.media, -173, 216, "lyrics off") { "\(config.showLyrics)" }
-        await on(.media, -173, 216, "lyrics on") { "\(config.showLyrics)" }
-        await on(.tasks, -258, 94, "tick") { "\(vm.tasks.items.filter(\.done).count)" }
-        await on(.countdown, 180, 53, "pin") { "\(vm.countdowns.pinnedItem?.title ?? "none")" }
-        await on(.currency, 325, 95, "pin") { config.financePin }
-        await on(.clipboard, -217, 155, "pin") { "\(vm.clipboard.items.filter(\.pinned).count)" }
-        await on(.typewriter, -320, 44, "paper") { "\(config.paper)" }
-        await on(.tools, -160, 44, "timer page") { UserDefaults.standard.string(forKey: "tools.page") ?? "none" }
-        await on(.activity, 254, 99, "first line down") { NotchActivity.order.map { "\($0)" }.joined(separator: " ") }
+        await on(.media, -173, 216 + drop, "lyrics off") { "\(config.showLyrics)" }
+        await on(.media, -173, 216 + drop, "lyrics on") { "\(config.showLyrics)" }
+        await on(.tasks, -258, 94 + drop, "tick") { "\(vm.tasks.items.filter(\.done).count)" }
+        await on(.countdown, 180, 53 + drop, "pin") { "\(vm.countdowns.pinnedItem?.title ?? "none")" }
+        await on(.currency, 325, 95 + drop, "pin") { config.financePin }
+        await on(.clipboard, -217, 155 + drop, "pin") { "\(vm.clipboard.items.filter(\.pinned).count)" }
+        await on(.typewriter, -320, 44 + drop, "paper") { "\(config.paper)" }
+        await on(.tools, -160, 44 + drop, "timer page") { UserDefaults.standard.string(forKey: "tools.page") ?? "none" }
+        await on(.activity, 254, 99 + drop, "first line down") { NotchActivity.order.map { "\($0)" }.joined(separator: " ") }
         vm.tab = .home
-        await on(.home, dockEnd(66), dock(.home).y, "privacy eye") { "\(vm.privacy.coversAll)" }
+        await on(.home, corner(3).x, corner(3).y, "privacy eye") { "\(vm.privacy.coversAll)" }
         await on(.clipboard, 0, 0, "covered, for the picture") { UUID().uuidString }
         vm.privacy.setCoveringAll(false)
         vm.tab = .home
-        await on(.home, dockEnd(99), dock(.home).y, "arrange tiles") { "\(vm.isEditingHome)" }
+        await on(.home, corner(4).x, corner(4).y, "arrange tiles") { "\(vm.isEditingHome)" }
         vm.isEditingHome = false
+
+        // The same corner on a narrow tab: pin, settings, fold.
+        vm.tab = .media
+        await Tour.pause(1)
+        await click(corner(1).x, corner(1).y)
+        check("corner: unpinned", state()?.isKept == false)
+        await click(corner(1).x, corner(1).y)
+        keep(true)
+        if state()?.isOpen != true { open() }
+        await Tour.pause(0.8)
+        await Tour.shoot("87-corner", folder)
+        await click(corner(2).x, corner(2).y)
+        check("corner: settings", vm.isShowingSettings)
+        SettingsWindow.shared.toggle(vm: vm)
+        await Tour.pause(0.8)
+        await click(corner(0).x, corner(0).y)
+        await Tour.pause(0.6)
+        check("corner: fold", state()?.isOpen == false)
+        keep(true)
+        if state()?.isOpen != true { open() }
+        await Tour.pause(0.8)
 
         vm.agent.install()
         vm.tab = .agent
@@ -167,7 +187,7 @@ struct TourHands {
         )
         await Tour.pause(2)
         let asked = vm.agent.request != nil
-        await click(225, 237)
+        await click(225, 237 + drop)
         check("agent: Allow", asked && vm.agent.request == nil, "asked \(asked)")
         vm.agent.uninstall()
 
@@ -220,12 +240,18 @@ struct TourHands {
         await Tour.pause(0.6)
     }
 
-    /// A point this far in from the right end of the dock on the home tab.
-    private func dockEnd(_ distance: CGFloat) -> CGFloat {
-        let name = (NotchViewModel.Tab.home.title as NSString)
-            .size(withAttributes: [.font: NSFont.systemFont(ofSize: 12.5, weight: .semibold)]).width
-        let total = CGFloat(vm.dockTabs.count - 1) * 35 + name + 48 + 9 + 4 * 33 + 10
-        return total / 2 - distance - 21
+    /// A button in the top right corner, counted from the right.
+    private func corner(_ index: Int) -> CGPoint {
+        guard let state = state() else { return .zero }
+        return CGPoint(
+            x: state.openBodySize.width / 2 - 14 - 2 - 13 - CGFloat(index) * 27, y: state.geometry.headerHeight / 2
+        )
+    }
+
+    /// The script's heights are from before the header grew to fit buttons.
+    private var drop: CGFloat {
+        guard let geometry = state()?.geometry else { return 0 }
+        return geometry.headerHeight - geometry.notchSize.height
     }
 
     func run() async {
@@ -249,21 +275,21 @@ struct TourHands {
         vm.tab = .home
         await Tour.pause(1)
         let running = vm.timers.isRunning
-        await click(-32, 112)
+        await click(-32, 112 + drop)
         check("focus: play", vm.timers.isRunning != running)
-        await click(-32, 112)
+        await click(-32, 112 + drop)
         let before = vm.timers.duration
-        await drag(from: CGPoint(x: 180, y: 104), to: CGPoint(x: 135, y: 104))
+        await drag(from: CGPoint(x: 180, y: 104 + drop), to: CGPoint(x: 135, y: 104 + drop))
         check("focus: ruler", vm.timers.duration != before, "\(before / 60) -> \(vm.timers.duration / 60)")
-        await click(101, 63)
+        await click(101, 63 + drop)
         check("focus: break", vm.timers.phase == .rest, vm.timers.phase.rawValue)
-        await click(177, 190)
+        await click(177, 190 + drop)
         check("keep awake", vm.actions.isAwake)
         await Tour.shoot("80-home-pressed", folder)
-        await click(177, 190)
+        await click(177, 190 + drop)
         check("keep awake off", !vm.actions.isAwake)
         let volume = vm.sound.volume
-        await drag(from: CGPoint(x: 304, y: 130), to: CGPoint(x: 304, y: 70))
+        await drag(from: CGPoint(x: 304, y: 130 + drop), to: CGPoint(x: 304, y: 70 + drop))
         check("volume drag", vm.sound.volume != volume, "\(volume) -> \(vm.sound.volume)")
 
         // The dock, every icon.
