@@ -1,0 +1,243 @@
+#if TOUR
+import AppKit
+import SwiftUI
+
+/// The second half of the tour: real mouse and key events, and whether the
+/// app did what was asked. Coordinates are points from the top centre of the
+/// screen, read off the screenshots.
+@MainActor
+struct TourHands {
+    let vm: NotchViewModel
+    let folder: String
+    let state: () -> PanelState?
+    let open: () -> Void
+    let keep: (Bool) -> Void
+
+    private var panel: NotchPanel? { NSApp.windows.compactMap { $0 as? NotchPanel }.first }
+
+    private func check(_ name: String, _ passed: Bool, _ detail: String = "") {
+        print("TRY \(passed ? "ok  " : "FAIL") \(name) \(detail)")
+        fflush(stdout)
+    }
+
+    private func mouse(_ type: NSEvent.EventType, _ x: CGFloat, _ y: CGFloat, _ window: NSWindow) {
+        let point = NSPoint(x: window.frame.width / 2 + x, y: window.frame.height - y)
+        guard let event = NSEvent.mouseEvent(
+            with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+        ) else { return }
+        NSApp.postEvent(event, atStart: false)
+    }
+
+    private func click(_ x: CGFloat, _ y: CGFloat) async {
+        guard let panel else { return }
+        mouse(.leftMouseDown, x, y, panel)
+        await Tour.pause(0.06)
+        mouse(.leftMouseUp, x, y, panel)
+        await Tour.pause(0.5)
+    }
+
+    private func drag(from: CGPoint, to: CGPoint) async {
+        guard let panel else { return }
+        mouse(.leftMouseDown, from.x, from.y, panel)
+        for step in 1...8 {
+            await Tour.pause(0.03)
+            let t = CGFloat(step) / 8
+            mouse(.leftMouseDragged, from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, panel)
+        }
+        mouse(.leftMouseUp, to.x, to.y, panel)
+        await Tour.pause(0.5)
+    }
+
+    private func type(_ text: String, in window: NSWindow?) async {
+        guard let window else { return }
+        for character in text {
+            for kind in [NSEvent.EventType.keyDown, .keyUp] {
+                let code: UInt16 = character == "\r" ? 36 : (character == "\u{7F}" ? 51 : 0)
+                if let event = NSEvent.keyEvent(
+                    with: kind, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber, context: nil, characters: String(character),
+                    charactersIgnoringModifiers: String(character), isARepeat: false, keyCode: code
+                ) { NSApp.postEvent(event, atStart: false) }
+            }
+            await Tour.pause(0.05)
+        }
+        await Tour.pause(0.4)
+    }
+
+    /// Where a dock icon stands: the row is centred, every icon 35 points, the
+    /// named one wider, so the count is from the side the name is not on.
+    private func dock(_ tab: NotchViewModel.Tab) -> CGPoint {
+        guard let state = state() else { return .zero }
+        let tabs = vm.dockTabs
+        let index = tabs.firstIndex(of: tab) ?? 0, current = tabs.firstIndex(of: vm.tab) ?? 0
+        let y = state.openBodySize.height + NotchGeometry.dockGap + NotchGeometry.dockHeight / 2
+        let controls: CGFloat = vm.tab == .home ? 3 : 2
+        let name = (vm.tab.title as NSString)
+            .size(withAttributes: [.font: NSFont.systemFont(ofSize: 12.5, weight: .semibold)]).width
+        let wide = name + 6 + 16 + 26
+        let total = CGFloat(tabs.count - 1) * 35 + wide + 9 + controls * 33 + 10
+        var x = -total / 2 + 5
+        for i in 0..<index { x += i == current ? wide + 1 : 35 }
+        return CGPoint(x: x + (index == current ? wide / 2 : 17), y: y)
+    }
+
+    func run() async {
+        // Folding and opening.
+        keep(false)
+        await Tour.pause(1.5)
+        if state()?.isOpen == true { open() }
+        await Tour.pause(1.2)
+        check("folds when the pointer is away", state()?.isOpen == false)
+        await click(0, 6)
+        check("a press on the folded notch opens it", state()?.isOpen == true)
+        keep(true)
+        if state()?.isOpen != true { open() }
+
+        // Home.
+        vm.tab = .home
+        await Tour.pause(1)
+        let running = vm.timers.isRunning
+        await click(-32, 112)
+        check("focus: play", vm.timers.isRunning != running)
+        await click(-32, 112)
+        let before = vm.timers.duration
+        await drag(from: CGPoint(x: 180, y: 104), to: CGPoint(x: 135, y: 104))
+        check("focus: ruler", vm.timers.duration != before, "\(before / 60) -> \(vm.timers.duration / 60)")
+        await click(101, 63)
+        check("focus: break", vm.timers.phase == .rest, vm.timers.phase.rawValue)
+        await click(177, 190)
+        check("keep awake", vm.actions.isAwake)
+        await Tour.shoot("80-home-pressed", folder)
+        await click(177, 190)
+        check("keep awake off", !vm.actions.isAwake)
+        let volume = vm.sound.volume
+        await drag(from: CGPoint(x: 281, y: 130), to: CGPoint(x: 281, y: 70))
+        check("volume drag", vm.sound.volume != volume, "\(volume) -> \(vm.sound.volume)")
+
+        // The dock, every icon.
+        for tab in vm.dockTabs where tab != vm.tab {
+            let point = dock(tab)
+            await click(point.x, point.y)
+            check("dock: \(tab.rawValue)", vm.tab == tab, "got \(vm.tab.rawValue)")
+            vm.tab = tab
+            await Tour.pause(0.25)
+        }
+
+        // Typing.
+        var point = dock(.tasks)
+        await click(point.x, point.y)
+        await Tour.pause(0.6)
+        check("tasks: panel holds the keyboard", panel?.isKeyWindow == true)
+        let count = vm.tasks.items.count
+        await type("Проверка\r", in: panel)
+        check("tasks: type and Return", vm.tasks.items.count == count + 1, vm.tasks.items.first?.title ?? "")
+        await type("Вторая\r", in: panel)
+        check("tasks: the field keeps the caret", vm.tasks.items.count == count + 2)
+        point = dock(.typewriter)
+        await click(point.x, point.y)
+        await Tour.pause(0.8)
+        vm.typewriter.newSheet()
+        await Tour.pause(0.4)
+        await type("Привет, мир\rстрока\u{7F}", in: panel)
+        check("typewriter: typing", vm.typewriter.text == "Привет, мир\nстрок", vm.typewriter.text.debugDescription)
+        await Tour.shoot("81-typed", folder)
+        vm.showTypewriterFullScreen()
+        await Tour.pause(1.2)
+        let full = NSApp.windows.first { $0 is FullScreenWindow && $0.isVisible }
+        await type("!", in: full)
+        check("typewriter full screen: typing", vm.typewriter.text.hasSuffix("!"), vm.typewriter.text.debugDescription)
+        if let full { await escape(full) }
+        check("typewriter full screen: Esc", !(full?.isVisible ?? true))
+
+        // Files over the notch.
+        await files()
+        await video()
+        await rest()
+    }
+
+    private func escape(_ window: NSWindow) async {
+        if let event = NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: window.windowNumber, context: nil, characters: "\u{1B}",
+            charactersIgnoringModifiers: "\u{1B}", isARepeat: false, keyCode: 53
+        ) { NSApp.postEvent(event, atStart: false) }
+        await Tour.pause(0.8)
+    }
+
+    private func files() async {
+        guard let root = panel?.contentView as? NotchRootView, let state = state() else { return }
+        let file = URL(fileURLWithPath: "\(folder)/10-home.png")
+        keep(false)
+        await Tour.pause(1)
+        for zone in 0...2 {
+            vm.shelf.clear()
+            root.onDragEntered?()
+            await Tour.pause(0.5)
+            let width = state.openBodySize.width
+            let x = root.bounds.width / 2 - width / 2 + width * (CGFloat(zone) + 0.5) / 3
+            root.onDragMoved?(NSPoint(x: x, y: root.bounds.height - 100))
+            await Tour.pause(0.4)
+            check("drag: target \(zone)", state.dropZone == zone, "\(String(describing: state.dropZone))")
+            await Tour.shoot("82-drop-\(zone)", folder)
+            if zone == 1 {
+                root.onDragExited?()
+                await Tour.pause(1.2)
+                check("drag away folds", !state.isActive)
+                continue
+            }
+            _ = root.onDrop?([file])
+            await Tour.pause(0.3)
+            if zone == 0 {
+                check("drop: kept", vm.shelf.items.count == 1)
+            } else {
+                check("drop: asks the format", vm.tray.step == .formats(file))
+                vm.tray.convert(file, to: .jpg)
+                await Tour.pause(2)
+                check("drop: converted onto the shelf", vm.shelf.items.contains { $0.url.pathExtension == "jpg" })
+            }
+            await Tour.pause(1.2)
+        }
+    }
+
+    private func video() async {
+        let movie = URL(fileURLWithPath: "\(folder)/movie.mov")
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        task.arguments = ["-x", "-V", "2", movie.path]
+        try? task.run()
+        while task.isRunning { await Tour.pause(0.2) }
+        guard FileManager.default.fileExists(atPath: movie.path) else {
+            check("video recorded", false)
+            return
+        }
+        for format in Converter.formats(for: movie) {
+            do {
+                let result = try await Converter.convert(movie, to: format)
+                check("video -> \(format.rawValue)", true, result.lastPathComponent)
+            } catch {
+                check("video -> \(format.rawValue)", false, "\(error)")
+            }
+        }
+        try? FileManager.default.removeItem(at: movie)
+    }
+
+    /// What it costs folded, with nothing going on.
+    private func rest() async {
+        keep(false)
+        vm.media.pretend(playing: false)
+        if state()?.isOpen == true { open() }
+        await Tour.pause(5)
+        func cpuTime() -> Double {
+            var usage = rusage()
+            getrusage(RUSAGE_SELF, &usage)
+            return Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec)
+                + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1_000_000
+        }
+        let start = cpuTime()
+        await Tour.pause(20)
+        let used = (cpuTime() - start) / 20 * 100
+        check("folded and idle", used < 3, String(format: "%.2f %% CPU", used))
+    }
+}
+#endif

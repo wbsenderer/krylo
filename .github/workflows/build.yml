@@ -177,7 +177,7 @@ jobs:
           defaults write com.prspkn.krylo AppleLanguages -array ru
           KRYLO_TOUR="$SHOTS" build/Krylo.app/Contents/MacOS/Krylo >"$SHOTS/log.txt" 2>&1 &
           PID=$!
-          for _ in $(seq 1 240); do
+          for _ in $(seq 1 420); do
             kill -0 "$PID" 2>/dev/null || break
             sleep 1
           done
@@ -194,7 +194,7 @@ jobs:
         # где хранилище артефактов закрыто.
         run: |
           cd "$RUNNER_TEMP/shots"
-          tail -c 6000 log.txt
+          tail -c 14000 log.txt
           for f in *.ips; do [ -e "$f" ] && python3 -c "
           import json,sys
           t=open('$f').read().split(chr(10),1)[1]; d=json.loads(t)

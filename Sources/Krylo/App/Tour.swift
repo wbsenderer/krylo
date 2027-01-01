@@ -9,19 +9,22 @@ import SwiftUI
 enum Tour {
     static var folder: String? { ProcessInfo.processInfo.environment["KRYLO_TOUR"] }
 
-    static func start(vm: NotchViewModel, open: @escaping () -> Void, keep: @escaping (Bool) -> Void) {
+    static func start(vm: NotchViewModel, open: @escaping () -> Void, state: @escaping () -> PanelState?, keep: @escaping (Bool) -> Void) {
         guard let folder else { return }
         Task { @MainActor in
             await run(vm: vm, folder: folder, open: open, keep: keep)
+            await TourHands(vm: vm, folder: folder, state: state, open: open, keep: keep).run()
+            print("TRY finished")
+            fflush(stdout)
             NSApp.terminate(nil)
         }
     }
 
-    private static func pause(_ seconds: Double) async {
+    static func pause(_ seconds: Double) async {
         try? await Task.sleep(for: .seconds(seconds))
     }
 
-    private static func shoot(_ name: String, _ folder: String) async {
+    static func shoot(_ name: String, _ folder: String) async {
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
         task.arguments = ["-x", "-t", "png", "\(folder)/\(name).png"]
