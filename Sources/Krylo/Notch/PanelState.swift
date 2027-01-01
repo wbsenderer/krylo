@@ -65,7 +65,7 @@ final class PanelState: ObservableObject {
 
     /// The dock's width, near enough to cut the clickable area by.
     var dockWidth: CGFloat {
-        min(CGFloat(vm.dockTabs.count + 2) * 37 + 110, NotchGeometry.maxBody.width, geometry.screen.frame.width - 24)
+        min(CGFloat(vm.dockTabs.count + 3) * 37 + 110, NotchGeometry.maxBody.width, geometry.screen.frame.width - 24)
     }
 
     /// Everything that answers the pointer while open: the body, the dock

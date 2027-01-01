@@ -39,7 +39,7 @@ struct ActivityPane: View {
 
     var body: some View {
         ActivityList(
-            media: vm.media, timers: vm.timers, countdowns: vm.countdowns, agent: vm.agent
+            media: vm.media, timers: vm.timers, countdowns: vm.countdowns, agent: vm.agent, fold: { vm.fold() }
         )
     }
 }
@@ -49,72 +49,67 @@ private struct ActivityList: View {
     @ObservedObject var timers: TimerStore
     @ObservedObject var countdowns: CountdownStore
     @ObservedObject var agent: AgentBridge
+    let fold: () -> Void
     @ObservedObject private var config = ConfigStore.shared
-    @State private var target: NotchActivity?
     @Environment(\.krAccent) private var accent
 
     var body: some View {
         let order = NotchActivity.order
-        let leader = order.first { isOn($0) }
         VStack(alignment: .leading, spacing: 8) {
-            Text(localized("The topmost one that is on shows in the folded notch. Drag to rearrange."))
-                .font(.system(size: 12.5))
-                .foregroundStyle(Look.text2)
-                .fixedSize(horizontal: false, vertical: true)
-            ForEach(order) { item in
-                row(item, leads: item == leader)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(localized("Happening Now"))
+                    .font(.system(size: 19, weight: .bold))
+                    .foregroundStyle(.white)
+                Text(localized("The first line that is on shows in the folded notch"))
+                    .font(.system(size: 13))
+                    .foregroundStyle(Look.text2)
+            }
+            ForEach(Array(order.enumerated()), id: \.element) { index, item in
+                row(item, at: index, of: order.count)
             }
             Spacer(minLength: 0)
+            Button(action: fold) { Text(localized("Fold the Notch and Look")).frame(maxWidth: .infinity) }
+                .buttonStyle(PillButtonStyle(height: 34))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .animation(Theme.openAnimation, value: order)
     }
 
-    private func row(_ item: NotchActivity, leads: Bool) -> some View {
+    private func row(_ item: NotchActivity, at index: Int, of count: Int) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: "line.3.horizontal")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Look.text2)
-            Image(systemName: item.symbol)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(isOn(item) ? accent : Look.text2)
-                .frame(width: 22)
+            Image(systemName: symbol(item))
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(accent)
+                .frame(width: 24)
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: item.title)
+                Text(verbatim: title(item))
                     .font(.system(size: 13.5, weight: .semibold))
                     .foregroundStyle(.white)
-                Text(verbatim: state(item))
-                    .font(.system(size: 12))
+                Text(verbatim: isOn(item) ? state(item) : localized("Not running"))
+                    .font(.system(size: 12.5))
                     .foregroundStyle(Look.text2)
             }
             .lineLimit(1)
             Spacer(minLength: 6)
-            if leads {
-                Text(localized("In the notch now"))
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(accent)
-            }
+            Button { move(index, by: -1) } label: { Image(systemName: "chevron.up") }
+                .buttonStyle(PillButtonStyle(height: 30, round: true))
+                .disabled(index == 0)
+                .help(localized("Higher"))
+            Button { move(index, by: 1) } label: { Image(systemName: "chevron.down") }
+                .buttonStyle(PillButtonStyle(height: 30, round: true))
+                .disabled(index == count - 1)
+                .help(localized("Lower"))
         }
+        .opacity(isOn(item) ? 1 : 0.5)
         .padding(.horizontal, 13)
-        .frame(height: 48)
-        .tile(14, selected: target == item)
-        .contentShape(Rectangle())
-        .draggable(item.rawValue)
-        .dropDestination(for: String.self) { items, _ in
-            target = nil
-            guard let raw = items.first, let moved = NotchActivity(rawValue: raw) else { return false }
-            move(moved, to: item)
-            return true
-        } isTargeted: { over in
-            if over { target = item } else if target == item { target = nil }
-        }
+        .frame(height: 46)
+        .tile(15)
     }
 
-    private func move(_ item: NotchActivity, to anchor: NotchActivity) {
+    private func move(_ index: Int, by step: Int) {
         var order = NotchActivity.order
-        guard item != anchor, let from = order.firstIndex(of: item), let to = order.firstIndex(of: anchor) else { return }
-        order.remove(at: from)
-        order.insert(item, at: min(to, order.count))
+        guard order.indices.contains(index), order.indices.contains(index + step) else { return }
+        order.swapAt(index, index + step)
         config.activities = order.map(\.rawValue)
     }
 
@@ -127,19 +122,28 @@ private struct ActivityList: View {
         }
     }
 
+    private func title(_ item: NotchActivity) -> String {
+        switch item {
+        case .timer: timers.isStopwatchRunning ? TimerStore.Phase.stopwatch.title : timers.phase.title
+        case .countdown: countdowns.pinnedItem?.title ?? item.title
+        default: item.title
+        }
+    }
+
+    private func symbol(_ item: NotchActivity) -> String {
+        item == .countdown ? countdowns.pinnedItem?.symbol ?? item.symbol : item.symbol
+    }
+
     private func state(_ item: NotchActivity) -> String {
         switch item {
-        case .agent:
-            if !agent.isInstalled { return localized("Not connected") }
-            return agent.log.last?.text ?? localized("Quiet")
+        case .agent: return agent.log.last?.text ?? localized("Working")
         case .timer:
             if timers.isStopwatchRunning { return localized("Stopwatch is running") }
-            return timers.isCountdownRunning ? timers.phase.title : localized("Not running")
+            return timers.endsAt.map { localized("Until %@", NotchDates.time.string(from: $0)) } ?? ""
         case .music:
-            guard let track = media.track else { return localized("Nothing is playing") }
-            return track.artist.isEmpty ? track.title : track.title + " · " + track.artist
-        case .countdown:
-            return countdowns.pinnedItem?.title ?? localized("Pin a countdown to see it here")
+            guard let track = media.track else { return "" }
+            return track.artist.isEmpty ? track.title : track.title + ", " + track.artist
+        case .countdown: return localized("Pinned in the notch")
         }
     }
 }

@@ -108,7 +108,11 @@ struct LiveActivityView: View {
             // Room for a clock time on the right.
             return max(square, 50)
         case .idle:
-            return max(square, Standby.current == .finance ? 62 : 52)
+            switch Standby.current {
+            case .clock, .finance: return max(square, 74)
+            case .date, .power: return max(square, 68)
+            default: return max(square, 54)
+            }
         case .waiting:
             return max(square, 74)
         case .agentAsks, .agentWorks:
@@ -122,12 +126,11 @@ struct LiveActivityView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            // Under the wings, whose picture and time stay in sight.
+            wings
             if !isOpen, let toast {
                 NotchToast(event: toast, notchSize: notchSize)
                     .transition(.opacity.combined(with: .scale(scale: 0.86, anchor: .top)))
             }
-            wings
         }
         .allowsHitTesting(false)
         .animation(Self.animation, value: toast?.title)
@@ -351,42 +354,55 @@ struct LiveActivityView: View {
     }
 }
 
-/// The notch grown downwards around one line of news.
+/// The notch grown wider and down: a mark and a number beside the cutout, the
+/// news itself under it.
 private struct NotchToast: View {
     let event: NotchEvent
     let notchSize: CGSize
 
     var body: some View {
-        let width = max(notchSize.width + 130, 330)
+        let width = max(notchSize.width + 176, 340)
+        let wing = (width - notchSize.width) / 2
         VStack(spacing: 0) {
-            Color.clear.frame(height: notchSize.height)
-            HStack(spacing: 10) {
+            HStack(spacing: 0) {
                 Image(systemName: event.symbol)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(event.tint)
-                Text(verbatim: event.title)
-                    .font(.system(size: 13, weight: .semibold))
+                    .frame(width: wing)
+                Spacer(minLength: 0)
+                Text(verbatim: event.short ? event.detail : "")
+                    .font(.system(size: 13, weight: .semibold).monospacedDigit())
                     .foregroundStyle(.white)
                     .lineLimit(1)
-                    .truncationMode(.middle)
-                    .layoutPriority(1)
-                Spacer(minLength: 6)
-                Text(verbatim: event.detail)
-                    .font(.system(size: 12.5, weight: .medium).monospacedDigit())
-                    .foregroundStyle(Look.text2)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+                    .minimumScaleFactor(0.7)
+                    .padding(.horizontal, 6)
+                    .frame(width: wing)
             }
+            .frame(height: notchSize.height)
+            VStack(spacing: 1) {
+                Text(verbatim: event.title)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white)
+                if !event.short {
+                    Text(verbatim: event.detail)
+                        .font(.system(size: 12.5, design: .monospaced))
+                        .foregroundStyle(Look.text2)
+                }
+            }
+            .lineLimit(1)
+            .truncationMode(.middle)
             .padding(.horizontal, 18)
-            .frame(height: 30)
+            .padding(.top, 2)
             if let progress = event.progress {
-                Meter(value: progress, color: event.tint, height: 4).padding(.horizontal, 18)
+                Meter(value: progress, color: event.tint, height: 4)
+                    .padding(.horizontal, 18)
+                    .padding(.top, 7)
             }
-            Color.clear.frame(height: 10)
+            Color.clear.frame(height: 11)
         }
         .frame(width: width)
         .background(
-            NotchShape(topRadius: Theme.collapsedTopRadius, bottomRadius: 20)
+            NotchShape(topRadius: Theme.collapsedTopRadius, bottomRadius: 22)
                 .fill(Color.black)
                 .padding(.horizontal, -Theme.collapsedTopRadius)
         )

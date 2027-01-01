@@ -47,86 +47,91 @@ struct AgentPane: View {
     }
 
     private func question(_ request: AgentBridge.Request) -> some View {
-        VStack(alignment: .leading, spacing: 11) {
+        VStack(alignment: .leading, spacing: 10) {
             heading(request.project, waiting: true)
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(verbatim: request.tool)
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(Look.text2)
-                    Text(verbatim: request.summary)
+            steps
+            HStack(spacing: 7) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    Text(verbatim: request.summary.replacingOccurrences(of: "\n", with: " ⏎ "))
                         .font(.system(size: 13.5, design: .monospaced))
                         .foregroundStyle(.white)
                         .textSelection(.enabled)
+                        .fixedSize()
                 }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-                .padding(13)
-            }
-            .frame(maxHeight: .infinity)
-            .tile()
-            HStack(spacing: 8) {
-                Button(localized("Allow")) { agent.allow() }
-                    .buttonStyle(PillButtonStyle(prominent: true, height: 34))
+                .help(request.summary)
+                Button(localized("No")) { agent.deny() }
+                    .buttonStyle(PillButtonStyle(height: 32))
                 if request.hasSuggestions {
-                    Button(localized("Always Allow")) { agent.allow(always: true) }
-                        .buttonStyle(PillButtonStyle(height: 34))
+                    Button(localized("Always")) { agent.allow(always: true) }
+                        .buttonStyle(PillButtonStyle(height: 32))
                 }
-                Button(localized("Decline")) { agent.deny() }
-                    .buttonStyle(PillButtonStyle(height: 34))
-                Spacer(minLength: 0)
-                Button(localized("Answer in the Terminal")) { agent.handBack() }
-                    .buttonStyle(PillButtonStyle(height: 34))
+                Button(localized("Allow")) { agent.allow() }
+                    .buttonStyle(PillButtonStyle(prominent: true, height: 32))
             }
+            .padding(.horizontal, 13)
+            .frame(height: 50)
+            .tile(16)
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(accent, lineWidth: 2))
+            Button(localized("Answer in the Terminal")) { agent.handBack() }
+                .buttonStyle(.plain)
+                .font(.system(size: 12.5, weight: .medium))
+                .foregroundStyle(Look.text2)
+                .frame(maxWidth: .infinity)
         }
     }
 
-    private var progress: some View {
-        VStack(alignment: .leading, spacing: 11) {
-            heading(agent.project, waiting: false)
-            VStack(alignment: .leading, spacing: 7) {
-                if agent.log.isEmpty {
-                    Text(localized("Connected. Give Claude Code a task and it will show up here."))
-                        .font(.system(size: 13.5))
-                        .foregroundStyle(Look.text2)
-                }
-                ForEach(agent.log) { entry in
-                    let last = entry.id == agent.log.last?.id
-                    Text(verbatim: entry.text)
-                        .font(.system(size: 13.5, weight: last ? .semibold : .regular))
-                        .foregroundStyle(last ? Color.white : Look.text2)
-                        .lineLimit(1)
-                }
+    /// The last few steps, the newest large, rising from the bottom.
+    private var steps: some View {
+        VStack(spacing: 5) {
+            Spacer(minLength: 0)
+            if agent.log.isEmpty {
+                Text(localized("The agent waits for a task"))
+                    .font(.system(size: 13.5))
+                    .foregroundStyle(Look.text2)
             }
-            .padding(13)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-            .tile()
+            ForEach(agent.log.suffix(4)) { entry in
+                let last = entry.id == agent.log.last?.id
+                Text(verbatim: entry.text)
+                    .font(.system(size: last ? 16.5 : 13.5, weight: last ? .bold : .regular))
+                    .foregroundStyle(last ? Color.white : Look.text2)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .tile(18)
+        .animation(Theme.contentAnimation, value: agent.log)
+    }
+
+    private var progress: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            heading(agent.project, waiting: false)
+            steps
             HStack {
                 problem
                 Spacer(minLength: 0)
                 Button(localized("Disconnect")) { agent.uninstall() }
-                    .buttonStyle(PillButtonStyle(height: 27))
+                    .buttonStyle(PillButtonStyle(height: 29))
             }
         }
     }
 
     private func heading(_ project: String, waiting: Bool) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(accent)
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(verbatim: "Claude Code")
-                .font(.system(size: 15, weight: .bold))
+                .font(.system(size: 18, weight: .bold))
                 .foregroundStyle(.white)
+            Text(verbatim: waiting ? localized("Waits for your answer") : stateText)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(waiting ? accent : Look.text2)
+            Spacer(minLength: 6)
             if !project.isEmpty {
-                Text(verbatim: project)
+                Text(localized("project %@", project))
                     .font(.system(size: 13))
                     .foregroundStyle(Look.text2)
                     .lineLimit(1)
             }
-            Spacer(minLength: 6)
-            Text(verbatim: waiting ? localized("Waits for your answer") : stateText)
-                .font(.system(size: 12.5, weight: .semibold))
-                .foregroundStyle(waiting ? accent : Look.text2)
         }
     }
 

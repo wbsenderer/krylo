@@ -33,7 +33,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
         window.appearance = NSAppearance(named: .darkAqua)
-        window.backgroundColor = NSColor(red: 0.055, green: 0.055, blue: 0.065, alpha: 1)
+        window.backgroundColor = NSColor(red: 0.125, green: 0.13, blue: 0.145, alpha: 1)
         window.minSize = NSSize(width: 700, height: 420)
         window.delegate = self
         window.contentView = NSHostingView(rootView: SettingsRoot(vm: vm, route: route))
@@ -97,27 +97,50 @@ private struct SettingsRoot: View {
     @ObservedObject var vm: NotchViewModel
     @ObservedObject var route: SettingsRoute
     @ObservedObject private var config = ConfigStore.shared
+    @State private var query = ""
 
     private var accent: Color { Color(hex: config.accent) ?? Look.defaultAccent }
 
+    private var found: [SettingsPane.Page] {
+        let text = query.trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty else { return SettingsPane.Page.allCases }
+        return SettingsPane.Page.allCases.filter { $0.words.localizedCaseInsensitiveContains(text) }
+    }
+
     var body: some View {
         HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 2) {
-                ForEach(SettingsPane.Page.allCases) { page in
-                    link(page)
+            VStack(alignment: .leading, spacing: 3) {
+                TextField(
+                    "", text: $query,
+                    prompt: Text(localized("Search")).foregroundStyle(Color.white.opacity(0.45))
+                )
+                .textFieldStyle(.plain)
+                .font(.system(size: 14))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 13)
+                .frame(height: 34)
+                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Look.group))
+                .padding(.bottom, 6)
+                .onSubmit { if let first = found.first { route.page = first } }
+                ForEach(found) { page in link(page) }
+                if found.isEmpty {
+                    Text(localized("Nothing found"))
+                        .font(.system(size: 13))
+                        .foregroundStyle(Look.text2)
+                        .padding(10)
                 }
                 Spacer()
             }
-            .padding(.top, 44)
+            .padding(.top, 46)
             .padding(.horizontal, 10)
-            .frame(width: 238)
-            .background(Color.white.opacity(0.035))
-            VStack(alignment: .leading, spacing: 16) {
+            .frame(width: 228)
+            .background(Color(red: 0.09, green: 0.094, blue: 0.106))
+            VStack(alignment: .leading, spacing: 14) {
                 Text(verbatim: route.page.title)
-                    .font(.system(size: 22, weight: .bold))
+                    .font(.system(size: 21, weight: .bold))
                     .foregroundStyle(.white)
-                    .padding(.top, 26)
-                    .padding(.leading, 34)
+                    .padding(.top, 20)
+                    .padding(.leading, 21)
                 SettingsPane(
                     page: route.page, vm: vm, shelf: vm.shelf, weather: vm.weather, screenshots: vm.screenshotFolder
                 )
@@ -139,17 +162,21 @@ private struct SettingsRoot: View {
         return Button { route.page = page } label: {
             HStack(spacing: 10) {
                 Image(systemName: page.symbol)
-                    .font(.system(size: 13, weight: .semibold))
-                    .frame(width: 20)
+                    .font(.system(size: 14, weight: .medium))
+                    .frame(width: 22)
                 Text(verbatim: page.title)
-                    .font(.system(size: 13.5, weight: on ? .semibold : .medium))
+                    .font(.system(size: 14, weight: on ? .semibold : .regular))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(on ? accent : Color.white.opacity(0.8))
-            .padding(.horizontal, 11)
-            .frame(height: 34)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(on ? accent.opacity(0.16) : .clear))
+            .foregroundStyle(on ? Color.white : Color(red: 0.725, green: 0.73, blue: 0.76))
+            .padding(.horizontal, 10)
+            .frame(height: 35)
+            .background(
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(on ? Color(red: 0.188, green: 0.192, blue: 0.216) : .clear)
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

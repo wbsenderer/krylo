@@ -18,10 +18,12 @@ struct TeleprompterPane: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            heading
             if editing || prompter.script.isEmpty {
                 editor
             } else {
                 reader
+                    .tile(18)
             }
             controls
         }
@@ -158,9 +160,7 @@ struct TeleprompterPane: View {
             // in from its edges.
             .padding(.horizontal, EditorInset.horizontal)
             .padding(.vertical, EditorInset.vertical)
-            .background(Theme.surface)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .padding(.horizontal, 14)
+            .tile(18)
             .overlay(alignment: .topLeading) {
                 if prompter.script.isEmpty {
                     // Offsets match where the editor actually puts its first
@@ -172,7 +172,7 @@ struct TeleprompterPane: View {
                     Text("Paste the script here")
                         .font(.system(size: 14, design: .rounded))
                         .foregroundStyle(Theme.tertiary)
-                        .padding(.leading, 14 + EditorInset.horizontal + 5)
+                        .padding(.leading, EditorInset.horizontal + 5)
                         .padding(.top, EditorInset.vertical)
                         .allowsHitTesting(false)
                 }
@@ -182,56 +182,71 @@ struct TeleprompterPane: View {
     // MARK: - Controls
 
     private var controls: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 8) {
             if editing || prompter.script.isEmpty {
                 if !prompter.script.isEmpty {
-                    Button("Clear") { clearScript() }
-                        .buttonStyle(.plain)
-                        .pointerStyle(.default)
-                        .font(.system(size: 13.5, weight: .medium, design: .rounded))
-                        .foregroundStyle(Theme.secondary)
+                    Button(localized("Clear")) { clearScript() }
+                        .buttonStyle(PillButtonStyle(height: 34))
                 }
                 Spacer()
-                Button(prompter.script.isEmpty ? "Ready" : "Done") {
+                Button(localized("Done")) {
                     editing = false
                     wantsKeyboard = false
                 }
-                .buttonStyle(.plain)
-                .pointerStyle(.default)
-                .font(.system(size: 13.5, weight: .semibold, design: .rounded))
-                .foregroundStyle(prompter.script.isEmpty ? Theme.tertiary : .white)
+                .buttonStyle(PillButtonStyle(prominent: true, height: 34))
                 .disabled(prompter.script.isEmpty)
             } else {
-                Button { prompter.rewind() } label: {
-                    Image(systemName: "arrow.counterclockwise")
-                }
-                .buttonStyle(NotchButtonStyle(size: 26))
-
+                Button { prompter.rewind() } label: { Image(systemName: "backward.end.fill") }
+                    .buttonStyle(PillButtonStyle(height: 34, round: true))
+                    .help(localized("To the Beginning"))
                 Button { prompter.toggle() } label: {
-                    Image(systemName: prompter.isRunning ? "pause.fill" : "play.fill")
-                }
-                .buttonStyle(NotchButtonStyle(size: 32, prominent: true))
-
-                speedControl
-
-                Spacer()
-
-                sizeControl
-
-                Button {
-                    if clearArmed {
-                        clearScript()
-                    } else {
-                        armClear()
+                    HStack(spacing: 6) {
+                        Image(systemName: prompter.isRunning ? "pause.fill" : "play.fill")
+                        Text(prompter.isRunning ? localized("Pause") : localized("Start"))
                     }
-                } label: {
-                    Image(systemName: clearArmed ? "trash.fill" : "trash")
-                        .foregroundStyle(clearArmed ? Color.red : .white)
                 }
-                .buttonStyle(NotchButtonStyle(size: 26))
+                .buttonStyle(PillButtonStyle(prominent: true, height: 34))
+                Spacer()
+                Button { prompter.speed = max(0.3, prompter.speed - 0.1) } label: { Image(systemName: "minus") }
+                    .buttonStyle(PillButtonStyle(height: 34, round: true))
+                    .help(localized("Slower"))
+                Text(verbatim: String(format: "%.1f×", prompter.speed))
+                    .font(.system(size: 14, weight: .bold).monospacedDigit())
+                    .foregroundStyle(.white)
+                    .frame(width: 40)
+                Button { prompter.speed = min(3, prompter.speed + 0.1) } label: { Image(systemName: "plus") }
+                    .buttonStyle(PillButtonStyle(height: 34, round: true))
+                    .help(localized("Faster"))
+                Button { prompter.fontSize = max(18, prompter.fontSize - 2) } label: {
+                    Image(systemName: "textformat.size.smaller")
+                }
+                .buttonStyle(PillButtonStyle(height: 34, round: true))
+                .help(localized("Smaller Text"))
+                Button { prompter.fontSize = min(64, prompter.fontSize + 2) } label: {
+                    Image(systemName: "textformat.size.larger")
+                }
+                .buttonStyle(PillButtonStyle(height: 34, round: true))
+                .help(localized("Larger Text"))
+            }
+        }
+        .padding(.top, 10)
+    }
+
+    private var heading: some View {
+        HStack(spacing: 8) {
+            Text(localized("My Script"))
+                .font(.system(size: 15.5, weight: .bold))
+                .foregroundStyle(.white)
+            Spacer()
+            if !editing, !prompter.script.isEmpty {
+                Button {
+                    if clearArmed { clearScript() } else { armClear() }
+                } label: {
+                    Image(systemName: "trash").foregroundStyle(clearArmed ? Color.red : .white)
+                }
+                .buttonStyle(PillButtonStyle(height: 30, round: true))
                 .help(clearArmed ? localized("Click again to clear") : localized("Clear Script"))
                 .animation(Theme.contentAnimation, value: clearArmed)
-
                 Button {
                     prompter.pause()
                     editing = true
@@ -239,12 +254,12 @@ struct TeleprompterPane: View {
                 } label: {
                     Image(systemName: "pencil")
                 }
-                .buttonStyle(NotchButtonStyle(size: 26))
+                .buttonStyle(PillButtonStyle(height: 30, round: true))
+                .help(localized("Edit"))
             }
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 8)
-        .frame(height: 44)
+        .frame(height: 32)
+        .padding(.bottom, 8)
     }
 
     private func armClear() {
@@ -264,34 +279,5 @@ struct TeleprompterPane: View {
         editing = true
         wantsKeyboard = true
         DispatchQueue.main.async { focused = true }
-    }
-
-    /// A slider rather than presets: the right pace depends on the script and
-    /// on the person, and it is found by moving it while reading, not chosen
-    /// from a list beforehand.
-    private var speedControl: some View {
-        HStack(spacing: 7) {
-            Slider(value: $prompter.speed, in: 0.3...3.0)
-                .controlSize(.mini)
-                .tint(.white.opacity(0.7))
-                .frame(width: 96)
-            Text(String(format: "%.1f×", prompter.speed))
-                .font(.system(size: 12.5, weight: .medium, design: .monospaced))
-                .foregroundStyle(Theme.secondary)
-                .frame(width: 30, alignment: .leading)
-        }
-    }
-
-    private var sizeControl: some View {
-        HStack(spacing: 4) {
-            Button { prompter.fontSize = max(18, prompter.fontSize - 2) } label: {
-                Image(systemName: "textformat.size.smaller")
-            }
-            .buttonStyle(NotchButtonStyle(size: 26))
-            Button { prompter.fontSize = min(64, prompter.fontSize + 2) } label: {
-                Image(systemName: "textformat.size.larger")
-            }
-            .buttonStyle(NotchButtonStyle(size: 26))
-        }
     }
 }

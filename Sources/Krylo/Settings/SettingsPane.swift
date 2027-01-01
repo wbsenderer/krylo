@@ -5,19 +5,20 @@ import ServiceManagement
 /// themselves live in the files beside this one.
 struct SettingsPane: View {
     enum Page: String, CaseIterable, Identifiable {
-        case general, look, behavior, tabs, home, notch, events, power, more
+        case general, look, behavior, tabs, home, notch, events, power, weather, more
         var id: String { rawValue }
 
         var title: String {
             switch self {
-            case .general: localized("General")
+            case .general: localized("Basics")
             case .look: localized("Look")
-            case .behavior: localized("Opening and Keys")
+            case .behavior: localized("Behavior")
             case .tabs: localized("Tabs")
-            case .home: localized("Home Page")
-            case .notch: localized("Folded Notch")
+            case .home: localized("Home Tiles")
+            case .notch: localized("Standby")
             case .events: localized("Events")
             case .power: localized("Power")
+            case .weather: localized("Weather")
             case .more: localized("Files and Screenshots")
             }
         }
@@ -25,15 +26,34 @@ struct SettingsPane: View {
         var symbol: String {
             switch self {
             case .general: "gearshape"
-            case .look: "paintpalette"
-            case .behavior: "cursorarrow.rays"
-            case .tabs: "rectangle.grid.1x2"
+            case .look: "paintbrush"
+            case .behavior: "eye"
+            case .tabs: "square.grid.2x2"
             case .home: "house"
-            case .notch: "rectangle.topthird.inset.filled"
+            case .notch: "capsule"
             case .events: "bell"
             case .power: "bolt"
+            case .weather: "cloud"
             case .more: "folder"
             }
+        }
+
+        /// What is on the page, for the search: the words of its rows.
+        @MainActor
+        var words: String {
+            let keys: [String] = switch self {
+            case .general: [localized("Language"), localized("Launch at Login"), localized("Menu Bar Icon"), localized("Quit Krylo")]
+            case .look: [localized("Accent"), localized("Color"), localized("Background"), localized("Island"), localized("Notch Glow"), localized("Blur"), localized("Dimming"), localized("Tile Opacity")]
+            case .behavior: [localized("Open Delay"), localized("Keyboard Shortcuts"), localized("Displays"), localized("Privacy Mode")]
+            case .tabs: NotchViewModel.Tab.allCases.map(\.title)
+            case .home: HomeTile.allCases.map(\.title)
+            case .notch: Standby.allCases.map(\.title) + [localized("Left of Notch")]
+            case .events: [localized("Headphones Connected"), localized("Charging and Low Battery"), localized("Browser Downloads")]
+            case .power: [localized("Queue"), localized("Warn Before"), localized("Notify Before a Cut")]
+            case .weather: [localized("City")]
+            case .more: [localized("Screenshots"), localized("Show Config File"), localized("Show Snippets File")]
+            }
+            return ([title] + keys).joined(separator: " ")
         }
     }
 
@@ -61,7 +81,7 @@ struct SettingsPane: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 12) {
                 switch page {
                 case .general: generalPage
                 case .look: lookPage
@@ -71,11 +91,12 @@ struct SettingsPane: View {
                 case .notch: notchPage
                 case .events: eventsPage
                 case .power: powerPage
+                case .weather: weatherPage
                 case .more: morePage
                 }
             }
-            .padding(.horizontal, 22)
-            .padding(.bottom, 24)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 22)
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
         // Live state, not a snapshot taken once at launch: System Settings can
@@ -99,154 +120,132 @@ struct SettingsPane: View {
 
     @ViewBuilder
     private var generalPage: some View {
-        section(localized("Application")) {
-            toggleRow(symbol: "arrow.forward.to.line", title: localized("Launch at Login"), isOn: launchAtLoginBinding)
+        section {
+            toggleRow(title: localized("Launch at Login"), isOn: launchAtLoginBinding)
             languageRow
             if language != InterfaceLanguage.launched { restartRow }
         }
-        section(localized("Menu Bar Icon")) {
+        section {
             // Off means the same thing a ⌘-drag off the bar does (#5).
-            toggleRow(symbol: "eye.fill", title: localized("Show Menu Bar Icon"), isOn: menuBarIconVisibleBinding)
+            toggleRow(title: localized("Show Menu Bar Icon"), isOn: menuBarIconVisibleBinding)
             menuBarIconRow
         }
-        section("Krylo") {
-            actionRow(symbol: "power", title: localized("Quit Krylo")) { NSApp.terminate(nil) }
+        section {
+            row(title: "Krylo \(Bundle.main.versionDescription)") {
+                Button(localized("Quit Krylo")) { NSApp.terminate(nil) }
+                    .buttonStyle(PillButtonStyle(height: 30))
+            }
         }
-        Text(verbatim: "Krylo \(Bundle.main.versionDescription)")
-            .font(.system(size: 12.5, weight: .medium).monospacedDigit())
-            .foregroundStyle(Look.text2)
-            .textSelection(.enabled)
-            .padding(.leading, 12)
     }
 
     @ViewBuilder
     private var behaviorPage: some View {
-        section(localized("Opening")) {
+        section {
             toggleRow(
-                symbol: "cursorarrow.motionlines",
-                title: localized("Open When the Pointer Comes Near"),
+                title: localized("Open on Hover"),
+                note: localized("When off, the notch opens only with a click or a shortcut"),
                 isOn: Binding(get: { config.openOnHover }, set: { config.openOnHover = $0 })
             )
             openDelayRow
                 .disabled(!config.openOnHover)
                 .opacity(config.openOnHover ? 1 : 0.4)
+            PrivacyRow(privacy: vm.privacy)
         }
-        if !config.openOnHover { hint(localized("The notch opens with a click or a keyboard shortcut.")) }
-        section(localized("Keyboard Shortcuts")) {
+        section {
+            displayModeRow
+            toggleRow(title: localized("Full-Height Notch Without a Cutout"), isOn: fullSizeNotchBinding)
+        }
+        section {
             shortcutRow
             tabShortcutRow
-        }
-        section(localized("Displays")) {
-            displayModeRow
-            toggleRow(
-                symbol: "rectangle.topthird.inset.filled",
-                title: localized("Full-Height Notch Without a Cutout"),
-                isOn: fullSizeNotchBinding
-            )
+            row(title: localized("Fold")) {
+                Text(verbatim: "Esc").font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+            }
         }
     }
 
     @ViewBuilder
     private var notchPage: some View {
-        section(localized("When Nothing Is Going On")) {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
-                ForEach(Standby.allCases) { kind in
-                    choice(kind.symbol, kind.title, on: config.standby == kind.rawValue) {
-                        config.standby = kind.rawValue
-                    }
-                }
-            }
-            .padding(6)
-        }
-        .disabled(!config.liveActivity)
-        .opacity(config.liveActivity ? 1 : 0.4)
-        section(localized("Music and Timers")) {
+        StandbyPicker(vm: vm)
+            .disabled(!config.liveActivity)
+            .opacity(config.liveActivity ? 1 : 0.4)
+        section {
             toggleRow(
-                symbol: "waveform",
                 title: localized("Widen the Folded Notch"),
+                note: localized("For music, timers and the display above"),
                 isOn: Binding(get: { config.liveActivity }, set: { config.liveActivity = $0 })
             )
             companionRow
-            glowRow
-            glowSlider(
-                symbol: "metronome",
-                title: localized("Glow Speed"),
-                value: Binding(get: { config.glowSpeed }, set: { config.glowSpeed = $0 }),
-                range: ConfigStore.glowSpeedRange,
-                step: 5,
-                label: localized("%d BPM", Int(config.glowSpeed.rounded()))
-            )
-            glowSlider(
-                symbol: "sun.max",
-                title: localized("Glow Strength"),
-                value: Binding(get: { config.glowIntensity }, set: { config.glowIntensity = $0 }),
-                range: ConfigStore.glowIntensityRange,
-                step: 0.1,
-                label: "\(Int((config.glowIntensity * 100).rounded())) %"
-            )
         }
-        hint(localized("What wins when several things are on at once is set on the Activity tab."))
     }
 
     @ViewBuilder
     private var eventsPage: some View {
-        section(localized("Show Under the Notch")) {
+        section {
             toggleRow(
-                symbol: "headphones", title: localized("Headphones Connected"),
+                title: localized("Headphones Connected"),
                 isOn: Binding(get: { config.eventHeadphones }, set: { config.eventHeadphones = $0 })
             )
             toggleRow(
-                symbol: "battery.100percent.bolt", title: localized("Charging and Low Battery"),
+                title: localized("Charging and Low Battery"),
                 isOn: Binding(get: { config.eventCharging }, set: { config.eventCharging = $0 })
             )
             toggleRow(
-                symbol: "arrow.down.circle", title: localized("Browser Downloads"),
+                title: localized("Browser Downloads"),
                 isOn: Binding(get: { config.eventDownloads }, set: { config.eventDownloads = $0 })
             )
+            row(title: localized("Show how it looks")) {
+                Button(localized("Try")) {
+                    vm.fold()
+                    vm.events.show(NotchEvent(
+                        symbol: "headphones", tint: Look.sky, title: "AirPods Pro", detail: localized("Connected")
+                    ))
+                }
+                .buttonStyle(PillButtonStyle(height: 30))
+            }
         }
-        Button(localized("Show an Example")) {
-            vm.fold()
-            vm.events.show(NotchEvent(
-                symbol: "headphones", tint: Look.sky, title: "AirPods Pro", detail: localized("Connected")
-            ))
-        }
-        .buttonStyle(PillButtonStyle(height: 32))
     }
 
     @ViewBuilder
     private var powerPage: some View {
-        section(localized("Power (Prykarpattyaoblenergo)")) {
+        section {
             powerQueueRow
+            powerWarnRow
+            row(title: localized("Show a warning")) {
+                Button(localized("Try")) {
+                    vm.fold()
+                    vm.events.show(NotchEvent(
+                        symbol: "bolt.fill", tint: accent, title: localized("The power goes off soon"),
+                        detail: localized("%d min", config.powerWarnMinutes), progress: 0.3
+                    ))
+                }
+                .buttonStyle(PillButtonStyle(height: 30))
+            }
+        }
+        section {
             toggleRow(
-                symbol: "bolt.badge.clock",
                 title: localized("Warn in the Notch"),
                 isOn: Binding(get: { config.powerWarnInNotch }, set: { config.powerWarnInNotch = $0 })
             )
             toggleRow(
-                symbol: "bell.badge",
                 title: localized("Notify Before a Cut"),
                 isOn: Binding(get: { config.powerNotify }, set: { config.powerNotify = $0 })
             )
-            powerWarnRow
             toggleRow(
-                symbol: "bolt.slash",
                 title: localized("Show While the Power Is Off"),
                 isOn: Binding(get: { config.powerShowWhileOff }, set: { config.powerShowWhileOff = $0 })
             )
         }
+        hint(localized("Power (Prykarpattyaoblenergo)"))
     }
 
     @ViewBuilder
     private var morePage: some View {
-        section(localized("Screenshots")) {
-            toggleRow(
-                symbol: "photo.on.rectangle",
-                title: localized("Save Clipboard Screenshots"),
-                isOn: saveClipboardImagesBinding
-            )
-            toggleRow(symbol: "eye", title: localized("Watch Screenshots Folder"), isOn: watchScreenshotFolderBinding)
-            actionRow(symbol: "folder", title: localized("Show Screenshots Folder")) { ScreenshotVault.reveal() }
-            actionRow(symbol: "trash", title: clearTitle, disabled: screenshotUsage.files == 0) {
+        section {
+            toggleRow(title: localized("Save Clipboard Screenshots"), isOn: saveClipboardImagesBinding)
+            toggleRow(title: localized("Watch Screenshots Folder"), isOn: watchScreenshotFolderBinding)
+            actionRow(title: localized("Show Screenshots Folder")) { ScreenshotVault.reveal() }
+            actionRow(title: clearTitle, disabled: screenshotUsage.files == 0) {
                 ScreenshotVault.clear()
                 shelf.load()
                 // The files were just deleted, so the cards have to go with
@@ -256,12 +255,12 @@ struct SettingsPane: View {
                 refreshUsage()
             }
         }
-        section(localized("Files")) {
-            actionRow(symbol: "doc.text", title: localized("Show Snippets File")) { vm.snippets.reveal() }
+        section {
+            actionRow(title: localized("Show Snippets File")) { vm.snippets.reveal() }
             // What lives in this file is documented in #67: everything that
             // makes sense on another Mac, in one place.
             if config.fileBroken { configBrokenNotice }
-            actionRow(symbol: "gearshape", title: localized("Show Config File")) { ConfigStore.reveal() }
+            actionRow(title: localized("Show Config File")) { ConfigStore.reveal() }
         }
     }
 
@@ -313,15 +312,11 @@ struct SettingsPane: View {
     /// the choice is its own confirmation.
     var displayModeRow: some View {
         HStack(spacing: 11) {
-            Image(systemName: "display.2")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Theme.secondary)
-                .frame(width: 22)
             Text(localized("Show On"))
-                .font(.system(size: 13.5, weight: .medium))
+                .font(.system(size: 14))
                 .foregroundStyle(.white)
             Spacer(minLength: 8)
-            HStack(spacing: 3) {
+            HStack(spacing: 6) {
                 ForEach(NotchGeometry.DisplayMode.allCases, id: \.self) { mode in
                     let selected = mode == displayMode
                     Button {
@@ -329,19 +324,18 @@ struct SettingsPane: View {
                         NotchGeometry.displayMode = mode
                     } label: {
                         Text(mode.title)
-                            .font(.system(size: 12.5, weight: .medium))
-                            .foregroundStyle(selected ? Color.white : Theme.secondary)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(selected ? Look.ink : Color.white)
                             .padding(.horizontal, 8)
-                            .frame(height: 27)
-                            .background(Capsule().fill(selected ? Look.control : Color.clear))
+                            .frame(height: 30)
+                            .background(Capsule().fill(selected ? accent : Look.chip))
                             .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
                 }
             }
         }
-        .padding(.horizontal, 12)
-        .frame(height: 38)
+        .frame(minHeight: 44)
     }
 
     /// Where a display has no cutout, the notch is drawn as a thin strip along

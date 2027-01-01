@@ -20,6 +20,20 @@ struct TasksPane: View {
                         .foregroundStyle(Look.text2)
                 }
             }
+            if tasks.visible.isEmpty {
+                Text(verbatim: emptyText)
+                    .font(.system(size: 13.5, weight: .medium))
+                    .foregroundStyle(Look.text2)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 7) {
+                        ForEach(tasks.visible) { item in
+                            TaskRow(item: item, tasks: tasks)
+                        }
+                    }
+                }
+            }
             if tasks.filter != .done {
                 HStack(spacing: 8) {
                     Button { tasks.nextColor() } label: {
@@ -32,23 +46,9 @@ struct TasksPane: View {
                     }
                     .buttonStyle(.plain)
                     .help(localized("Color"))
-                    KrField(placeholder: localized("New task"), text: $draft, autofocus: true, onSubmit: add)
-                    Button(action: add) { Image(systemName: "plus") }
-                        .buttonStyle(PillButtonStyle(prominent: true, height: 32, round: true))
-                }
-            }
-            if tasks.visible.isEmpty {
-                Text(verbatim: emptyText)
-                    .font(.system(size: 13.5, weight: .medium))
-                    .foregroundStyle(Look.text2)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 5) {
-                        ForEach(tasks.visible) { item in
-                            TaskRow(item: item, tasks: tasks)
-                        }
-                    }
+                    KrField(placeholder: localized("New task, a time if there is one: 18:00"), text: $draft, autofocus: true, onSubmit: add)
+                    Button(localized("Add"), action: add)
+                        .buttonStyle(PillButtonStyle(prominent: true, height: 34))
                 }
             }
         }
@@ -73,7 +73,6 @@ struct TasksPane: View {
 private struct TaskRow: View {
     let item: TaskItem
     let tasks: TaskStore
-    @State private var hovered = false
 
     var body: some View {
         let color = Color(hex: item.color) ?? .white
@@ -81,7 +80,7 @@ private struct TaskRow: View {
             Button { tasks.toggle(item.id) } label: {
                 HStack(spacing: 10) {
                     Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 17, weight: .medium))
+                        .font(.system(size: 20, weight: .medium))
                         .foregroundStyle(color)
                     Text(verbatim: item.title)
                         .font(.system(size: 13.5))
@@ -93,7 +92,11 @@ private struct TaskRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            if hovered {
+            if let time = item.time {
+                Text(verbatim: time)
+                    .font(.system(size: 13, weight: .medium).monospacedDigit())
+                    .foregroundStyle(Look.text2)
+            }
                 Button { tasks.remove(item.id) } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 11, weight: .semibold))
@@ -103,11 +106,9 @@ private struct TaskRow: View {
                 }
                 .buttonStyle(.plain)
                 .help(localized("Remove"))
-            }
         }
         .padding(.horizontal, 12)
-        .frame(height: 36)
-        .tile(12)
-        .onHover { hovered = $0 }
+        .frame(height: 44)
+        .tile(15)
     }
 }

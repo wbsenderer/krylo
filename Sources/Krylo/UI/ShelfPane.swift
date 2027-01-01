@@ -46,17 +46,18 @@ struct ShelfPane: View {
     /// Three halves of a panel: where the file is let go decides what happens.
     private var targets: some View {
         HStack(spacing: 10) {
-            target(0, "tray.and.arrow.down.fill", localized("Keep on the Shelf"))
-            target(1, "dot.radiowaves.left.and.right", "AirDrop")
-            target(2, "arrow.triangle.2.circlepath", localized("Convert"))
+            target(0, "tray", localized("Into the Tray"), localized("Keep at hand"))
+            target(1, "dot.radiowaves.left.and.right", "AirDrop", localized("Send to a device nearby"))
+            target(2, "arrow.triangle.2.circlepath", localized("Convert"), localized("Change the format"))
         }
     }
 
-    private func target(_ index: Int, _ symbol: String, _ title: String) -> some View {
+    private func target(_ index: Int, _ symbol: String, _ title: String, _ note: String) -> some View {
         let on = (dropZone ?? 0) == index
         return VStack(spacing: 10) {
             Image(systemName: symbol).font(.system(size: 28, weight: .medium))
-            Text(verbatim: title).font(.system(size: 14, weight: .semibold))
+            Text(verbatim: title).font(.system(size: 14.5, weight: .semibold))
+            Text(verbatim: note).font(.system(size: 12.5)).opacity(0.65)
         }
         .foregroundStyle(on ? Look.ink : Color.white)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -72,7 +73,7 @@ struct ShelfPane: View {
     private func choice(_ urls: [URL]) -> some View {
         step(title: urls.count == 1 ? urls[0].lastPathComponent : localized("Files: %d", urls.count)) {
             HStack(spacing: 10) {
-                big("tray.and.arrow.down.fill", localized("Keep on the Shelf")) { tray.keep(urls) }
+                big("tray", localized("Into the Tray")) { tray.keep(urls) }
                 big("dot.radiowaves.left.and.right", "AirDrop") { tray.airDrop(urls) }
                 if urls.count == 1 {
                     big("arrow.triangle.2.circlepath", localized("Convert")) { tray.askFormat(urls[0]) }
@@ -151,17 +152,38 @@ struct ShelfPane: View {
 
     private var cards: some View {
         VStack(spacing: 10) {
+            HStack(spacing: 7) {
+                Text(localized("Shelf"))
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(.white)
+                Spacer(minLength: 8)
+                if !shelf.selection.isEmpty {
+                    Button(localized("Selected: %d", shelf.selection.count)) { tray.choose(chosen) }
+                        .buttonStyle(PillButtonStyle(height: 34))
+                    Button { shelf.clearSelection() } label: { Image(systemName: "xmark") }
+                        .buttonStyle(PillButtonStyle(height: 34, round: true))
+                        .help(localized("Deselect"))
+                }
+                Button { tray.downloadFromClipboard() } label: { Image(systemName: "link") }
+                    .buttonStyle(PillButtonStyle(height: 34, round: true))
+                    .help(localized("Download a Copied Link"))
+                Button { shelf.clear() } label: { Image(systemName: "trash") }
+                    .buttonStyle(PillButtonStyle(height: 34, round: true))
+                    .disabled(shelf.items.isEmpty)
+                    .help(localized("Clear"))
+                Button { tray.pick() } label: { Image(systemName: "plus") }
+                    .buttonStyle(PillButtonStyle(prominent: true, height: 34, round: true))
+                    .help(localized("Add Files"))
+            }
             if shelf.items.isEmpty {
                 dropHint
-                HStack {
-                    Spacer()
-                    download
-                }
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
                         ForEach(shelf.items) { item in
-                            ShelfCard(item: item, shelf: shelf, isHovered: hoveredID == item.id)
+                            ShelfCard(item: item, shelf: shelf, isHovered: hoveredID == item.id) {
+                                tray.choose([item.url])
+                            }
                                 .background(
                                     GeometryReader { geo in
                                         Color.clear.preference(
@@ -191,7 +213,10 @@ struct ShelfPane: View {
                     rehit()
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                footer
+                Text(localized("Press a file to send it or change its format; ⌘-click picks several. Drag one out to use it."))
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(Look.text2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .padding(.top, 2)
@@ -217,38 +242,6 @@ struct ShelfPane: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var download: some View {
-        Button { tray.downloadFromClipboard() } label: {
-            HStack(spacing: 5) {
-                Image(systemName: "link")
-                Text(localized("Download a Copied Link"))
-            }
-        }
-        .buttonStyle(PillButtonStyle(height: 28))
-    }
-
-    private var footer: some View {
-        HStack(spacing: 7) {
-            if !shelf.selection.isEmpty {
-                Text(localized("Selected: %d", shelf.selection.count))
-                    .font(.system(size: 12.5, weight: .medium))
-                    .foregroundStyle(Look.text2)
-                Button(localized("Deselect")) { shelf.clearSelection() }
-                    .buttonStyle(PillButtonStyle(height: 28))
-            }
-            Spacer(minLength: 0)
-            download
-            Button { tray.airDrop(chosen) } label: { Image(systemName: "dot.radiowaves.left.and.right") }
-                .buttonStyle(PillButtonStyle(height: 28, round: true))
-                .help("AirDrop")
-            if shelf.selection.count == 1 || shelf.items.count == 1, let url = chosen.first {
-                Button(localized("Convert")) { tray.askFormat(url) }
-                    .buttonStyle(PillButtonStyle(height: 28))
-            }
-            Button(localized("Clear")) { shelf.clear() }
-                .buttonStyle(PillButtonStyle(height: 28))
-        }
-    }
 }
 
 private struct CardFramesKey: PreferenceKey {
@@ -264,6 +257,8 @@ private struct ShelfCard: View {
     /// Handed down from the pane, which is the one place that can know it
     /// correctly when cards move under a stationary pointer.
     let isHovered: Bool
+    /// A plain press: what to do with this file.
+    let press: () -> Void
 
     private var isSelected: Bool { shelf.isSelected(item) }
 
@@ -286,13 +281,13 @@ private struct ShelfCard: View {
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 8)
-        .frame(width: 108, height: 114)
+        .frame(width: 128, height: 108)
         .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(isSelected ? Color.white.opacity(0.18) : (isHovered ? Theme.surfaceHover : Theme.surface))
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(isSelected || isHovered ? Look.control : Look.tile)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(Color.white.opacity(isSelected ? 0.55 : 0), lineWidth: 1.5)
                 .allowsHitTesting(false)
         )
@@ -302,7 +297,13 @@ private struct ShelfCard: View {
         .overlay(
             ShelfDragSource(
                 urls: { shelf.dragURLs(startingAt: item) },
-                onClick: { modifiers in shelf.select(item, modifiers: modifiers) },
+                onClick: { modifiers in
+                    if modifiers.contains(.command) || modifiers.contains(.shift) {
+                        shelf.select(item, modifiers: modifiers)
+                    } else {
+                        press()
+                    }
+                },
                 onDoubleClick: { shelf.open(item) }
             )
         )
@@ -326,7 +327,7 @@ private struct ShelfCard: View {
                 .padding(4)
             }
         }
-        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .contextMenu {
             Button("Copy") { shelf.copy(item) }
             Button("Open") { shelf.open(item) }

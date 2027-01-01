@@ -5,21 +5,11 @@ struct Paper: Identifiable {
     let id: Int
     let sheet: Color
     let ink: Color
-    let rule: Color
 
     static let all = [
-        Paper(
-            id: 0, sheet: Color(red: 0.955, green: 0.915, blue: 0.825),
-            ink: Color(red: 0.15, green: 0.12, blue: 0.1), rule: Color(red: 0.72, green: 0.62, blue: 0.48)
-        ),
-        Paper(
-            id: 1, sheet: Color(red: 0.97, green: 0.97, blue: 0.96),
-            ink: Color(red: 0.09, green: 0.12, blue: 0.24), rule: Color(red: 0.6, green: 0.7, blue: 0.85)
-        ),
-        Paper(
-            id: 2, sheet: Color(red: 0.13, green: 0.15, blue: 0.18),
-            ink: Color(red: 0.93, green: 0.9, blue: 0.82), rule: Color(red: 0.3, green: 0.34, blue: 0.4)
-        ),
+        Paper(id: 0, sheet: Color(red: 0.953, green: 0.914, blue: 0.835), ink: Color(red: 0.169, green: 0.137, blue: 0.125)),
+        Paper(id: 1, sheet: Color(red: 0.788, green: 0.635, blue: 0.455), ink: Color(red: 0.169, green: 0.114, blue: 0.063)),
+        Paper(id: 2, sheet: Color(red: 0.149, green: 0.153, blue: 0.169), ink: Color(red: 0.914, green: 0.894, blue: 0.847)),
     ]
 
     static func named(_ id: Int) -> Paper { all.first { $0.id == id } ?? all[0] }
@@ -32,18 +22,18 @@ struct TypewriterPane: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            TypewriterSheet(store: store, size: 21)
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             TypewriterControls(store: store, notes: notes) {
                 Button(action: openFull) { Image(systemName: "arrow.up.left.and.arrow.down.right") }
-                    .buttonStyle(PillButtonStyle(height: 30, round: true))
+                    .buttonStyle(PillButtonStyle(height: 34, round: true))
                     .help(localized("Whole Screen"))
             }
+            TypewriterDeck(store: store, size: 17)
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
     }
 }
 
-/// The same sheet over the whole screen, larger.
+/// The same machine over the whole screen, larger.
 struct TypewriterDesk: View {
     @ObservedObject var store: TypewriterStore
     let notes: NoteStore
@@ -51,17 +41,16 @@ struct TypewriterDesk: View {
     @ObservedObject private var config = ConfigStore.shared
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            TypewriterSheet(store: store, size: 34)
+        ZStack(alignment: .top) {
+            TypewriterDeck(store: store, size: 27)
             TypewriterControls(store: store, notes: notes) {
                 Button(action: close) { Image(systemName: "xmark") }
-                    .buttonStyle(PillButtonStyle(height: 30, round: true))
+                    .buttonStyle(PillButtonStyle(height: 34, round: true))
                     .help(localized("Close"))
             }
-            .frame(width: 640)
-            .padding(12)
-            .background(Capsule().fill(Color.black.opacity(0.75)))
-            .padding(.bottom, 30)
+            .frame(maxWidth: 760)
+            .padding(.horizontal, 30)
+            .padding(.top, 52)
         }
         .ignoresSafeArea()
         .environment(\.krAccent, Color(hex: config.accent) ?? Look.defaultAccent)
@@ -76,52 +65,46 @@ private struct TypewriterControls<Last: View>: View {
     @State private var said: String?
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 7) {
             ForEach(Paper.all) { paper in
                 Button { config.paper = paper.id } label: {
                     Circle()
                         .fill(paper.sheet)
-                        .frame(width: 20, height: 20)
-                        .overlay(Circle().strokeBorder(Color.white.opacity(0.3), lineWidth: 1))
-                        .padding(3)
-                        .overlay(Circle().strokeBorder(config.paper == paper.id ? Color.white : .clear, lineWidth: 2))
+                        .overlay(Circle().strokeBorder(config.paper == paper.id ? Color.white : .clear, lineWidth: 3))
+                        .frame(width: 30, height: 30)
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .help(localized("Paper"))
             }
-            toggle(config.typeSound ? "speaker.wave.2.fill" : "speaker.slash.fill", config.typeSound, localized("Sound")) {
-                config.typeSound.toggle()
-            }
-            toggle("lamp.desk.fill", config.typeLamp, localized("Lamp")) { config.typeLamp.toggle() }
             Spacer(minLength: 6)
-            if let said {
-                Text(verbatim: said)
-                    .font(.system(size: 12.5, weight: .medium))
-                    .foregroundStyle(Look.text2)
-                    .transition(.opacity)
-            }
-            Button(localized("New Sheet")) { store.newSheet() }
-                .buttonStyle(PillButtonStyle(height: 30))
-            Button(localized("Copy")) {
+            Text(verbatim: said ?? localized("Characters: %d", store.text.count))
+                .font(.system(size: 13, weight: .medium).monospacedDigit())
+                .foregroundStyle(Look.text2)
+            Spacer(minLength: 6)
+            button("doc.on.doc", localized("Copy")) {
                 store.copy()
                 say(localized("Copied"))
             }
-            .buttonStyle(PillButtonStyle(height: 30))
-            Button(localized("To Notes")) {
+            button("note.text.badge.plus", localized("To Notes")) {
                 notes.add()
                 if let id = notes.selected { notes.update(id, text: store.text, rtf: nil) }
                 say(localized("Saved to Notes"))
             }
-            .buttonStyle(PillButtonStyle(height: 30))
+            button(config.typeSound ? "speaker.wave.2.fill" : "speaker.slash.fill", localized("Sound"), on: config.typeSound) {
+                config.typeSound.toggle()
+            }
+            button("sun.max.fill", localized("Lamp"), on: config.typeLamp) { config.typeLamp.toggle() }
+            button("trash", localized("New Sheet")) { store.newSheet() }
             last()
         }
-        .animation(Theme.contentAnimation, value: said)
     }
 
-    private func toggle(_ symbol: String, _ on: Bool, _ help: String, _ action: @escaping () -> Void) -> some View {
+    private func button(
+        _ symbol: String, _ help: String, on: Bool = false, _ action: @escaping () -> Void
+    ) -> some View {
         Button(action: action) { Image(systemName: symbol) }
-            .buttonStyle(PillButtonStyle(prominent: on, height: 30, round: true))
+            .buttonStyle(PillButtonStyle(prominent: on, height: 34, round: true))
             .help(help)
     }
 
@@ -134,19 +117,20 @@ private struct TypewriterControls<Last: View>: View {
     }
 }
 
-/// The paper itself. The strike point stays where it is and the sheet moves
+/// The machine from the typist's chair: the sheet over the roller, the type
+/// bar, a row of keys. The strike point stays where it is and the sheet moves
 /// left under it, one character at a time; Return slides it all the way back
-/// and a line up — like the real carriage.
-private struct TypewriterSheet: View {
+/// and a line up.
+private struct TypewriterDeck: View {
     @ObservedObject var store: TypewriterStore
     let size: CGFloat
     @ObservedObject private var config = ConfigStore.shared
     @State private var hit = false
 
-    /// Courier New is six tenths of its size wide, in Cyrillic too.
-    private var advance: CGFloat { size * 0.6001 }
-    private var lineHeight: CGFloat { size * 1.5 }
-    private var margin: CGFloat { size * 2.2 }
+    /// PT Mono, which comes with macOS, is six tenths of its size wide.
+    private var advance: CGFloat { size * 0.6 }
+    private var lineHeight: CGFloat { size * 1.7 }
+    private var margin: CGFloat { size * 2.4 }
 
     var body: some View {
         GeometryReader { proxy in
@@ -154,20 +138,23 @@ private struct TypewriterSheet: View {
             let lines = TypewriterStore.wrap(store.text)
             let row = lines.count - 1
             let column = lines.last?.count ?? 0
-            let strike = CGPoint(x: proxy.size.width * 0.5, y: proxy.size.height * 0.62)
+            let strike = CGPoint(x: proxy.size.width * 0.5, y: proxy.size.height * 0.64)
             let width = advance * CGFloat(TypewriterStore.columns + 1) + margin * 2
             ZStack(alignment: .topLeading) {
-                desk(lit: config.typeLamp)
+                Color(red: 0.165, green: 0.129, blue: 0.11)
                 sheet(lines, paper: paper, width: width)
                     .offset(
                         x: strike.x - margin - CGFloat(column) * advance,
-                        y: strike.y - lineHeight * CGFloat(min(row, Self.shownLines - 1)) - lineHeight - margin
+                        y: strike.y - lineHeight * CGFloat(min(row, Self.shownLines - 1) + 1) - margin * 2.4
                     )
-                    .animation(.easeOut(duration: 0.07), value: column)
-                    .animation(.easeInOut(duration: 0.3), value: row)
-                guide(paper: paper)
-                    .position(x: strike.x + advance / 2, y: strike.y - lineHeight * 0.5)
-                lamp(size: proxy.size)
+                    .animation(.linear(duration: 0.07), value: column)
+                    .animation(.easeInOut(duration: 0.32), value: row)
+                lamp(area: proxy.size, at: strike)
+                machine(below: proxy.size.height - strike.y - size * 0.2)
+                    .frame(width: proxy.size.width)
+                    .offset(y: strike.y + size * 0.2)
+                hammer
+                    .position(x: strike.x + advance / 2, y: strike.y + size * 0.12)
                 TypewriterInput(store: store)
             }
             // The sheet is larger than what shows of it, and without this it
@@ -178,20 +165,20 @@ private struct TypewriterSheet: View {
         .onChange(of: store.strikes) { _, _ in
             hit = true
             Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(60))
+                try? await Task.sleep(for: .milliseconds(70))
                 hit = false
             }
         }
     }
 
-    private static let shownLines = 14
+    private static let shownLines = 16
 
     private func sheet(_ lines: [String], paper: Paper, width: CGFloat) -> some View {
         let first = max(0, lines.count - Self.shownLines)
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(first..<lines.count, id: \.self) { index in
                 Text(Self.typed(lines[index], row: index, ink: paper.ink, size: size))
-                    .font(.custom("Courier New", size: size).weight(.bold))
+                    .font(.custom("PT Mono", size: size))
                     .lineLimit(1)
                     .fixedSize()
                     .frame(height: lineHeight, alignment: .leading)
@@ -199,15 +186,10 @@ private struct TypewriterSheet: View {
             Spacer(minLength: 0)
         }
         .padding(.leading, margin)
-        .padding(.top, margin)
-        .frame(width: width, height: lineHeight * CGFloat(Self.shownLines) + margin * 9, alignment: .topLeading)
+        .padding(.top, margin * 2.4)
+        .frame(width: width, height: lineHeight * CGFloat(Self.shownLines) + margin * 12, alignment: .topLeading)
         .background {
-            RoundedRectangle(cornerRadius: 3)
-                .fill(paper.sheet)
-                .overlay(alignment: .leading) {
-                    Rectangle().fill(paper.rule.opacity(0.5)).frame(width: 1).padding(.leading, margin * 0.7)
-                }
-                .shadow(color: .black.opacity(0.45), radius: 16, y: 8)
+            Rectangle().fill(paper.sheet).shadow(color: .black.opacity(0.6), radius: 20)
         }
     }
 
@@ -217,56 +199,85 @@ private struct TypewriterSheet: View {
         for (column, character) in line.enumerated() {
             let noise = (row * 73 + column * 151) % 17
             var piece = AttributedString(String(character))
-            piece.swiftUI.foregroundColor = ink.opacity(0.78 + Double(noise) / 17 * 0.22)
-            piece.swiftUI.baselineOffset = (CGFloat(noise % 5) - 2) * size * 0.014
+            piece.swiftUI.foregroundColor = ink.opacity(0.82 + Double(noise) / 17 * 0.18)
+            piece.swiftUI.baselineOffset = (CGFloat(noise % 5) - 2) * size * 0.012
             result.append(piece)
         }
         return result
     }
 
-    private func desk(lit: Bool) -> some View {
-        LinearGradient(
-            colors: lit
-                ? [Color(red: 0.24, green: 0.17, blue: 0.11), Color(red: 0.11, green: 0.075, blue: 0.05)]
-                : [Color(white: 0.11), Color(white: 0.06)],
-            startPoint: .top, endPoint: .bottom
-        )
-    }
-
-    /// The type guide: two metal ears around the place the next letter lands.
-    private func guide(paper: Paper) -> some View {
-        HStack(spacing: advance * 1.25) {
-            ear
-            ear
+    private func lamp(area: CGSize, at strike: CGPoint) -> some View {
+        Group {
+            if config.typeLamp {
+                RadialGradient(
+                    stops: [
+                        .init(color: Color(red: 1, green: 0.85, blue: 0.6).opacity(0.16), location: 0),
+                        .init(color: .clear, location: 0.5),
+                        .init(color: .black.opacity(0.66), location: 1),
+                    ],
+                    center: UnitPoint(x: 0.5, y: strike.y / max(area.height, 1) - 0.06),
+                    startRadius: 0, endRadius: area.width * 0.56
+                )
+            } else {
+                Color.black.opacity(0.42)
+            }
         }
-        .overlay(alignment: .bottom) {
-            Capsule()
-                .fill(paper.ink.opacity(hit ? 0.9 : 0.35))
-                .frame(width: advance, height: 2)
-                .offset(y: hit ? -2 : 3)
-        }
-        .animation(.easeOut(duration: 0.06), value: hit)
+        .allowsHitTesting(false)
     }
 
-    private var ear: some View {
-        RoundedRectangle(cornerRadius: 2)
-            .fill(LinearGradient(
-                colors: [Color(white: 0.75), Color(white: 0.4)], startPoint: .leading, endPoint: .trailing
-            ))
-            .frame(width: size * 0.09, height: lineHeight * 0.8)
-            .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
-    }
-
-    @ViewBuilder
-    private func lamp(size area: CGSize) -> some View {
-        if config.typeLamp {
-            RadialGradient(
-                colors: [Color(red: 1, green: 0.82, blue: 0.5).opacity(config.paper == 2 ? 0.2 : 0.13), .clear],
-                center: UnitPoint(x: 0.5, y: 0.1), startRadius: 0, endRadius: area.width * 0.55
+    /// The roller's edge, its shadow, and the keys under it.
+    private func machine(below height: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            Color(red: 0.545, green: 0.553, blue: 0.565).frame(height: 4)
+            LinearGradient(
+                colors: [Color(white: 0.07), Color(white: 0.23), Color(white: 0.1)],
+                startPoint: .top, endPoint: .bottom
             )
-            .blendMode(.plusLighter)
-            .allowsHitTesting(false)
+            .frame(height: size * 1.5)
+            LinearGradient(
+                colors: [
+                    Color(red: 0.18, green: 0.353, blue: 0.373), Color(red: 0.137, green: 0.282, blue: 0.302),
+                ],
+                startPoint: .top, endPoint: .bottom
+            )
+            .overlay {
+                HStack(spacing: size * 0.45) {
+                    ForEach(Array(Self.letters.enumerated()), id: \.offset) { _, letter in
+                        key(letter)
+                    }
+                }
+            }
         }
+        .frame(height: max(height, 0))
+        .allowsHitTesting(false)
+    }
+
+    /// The row in the language of the interface; the key just struck goes down.
+    private static let letters = Array(
+        appLanguage.hasPrefix("en") ? "QWERTYUIOP" : (appLanguage.hasPrefix("uk") ? "ЙЦУКЕНГШЩЗХ" : "ЙЦУКЕНГШЩЗХ")
+    )
+
+    private func key(_ letter: Character) -> some View {
+        let down = hit && store.text.last?.uppercased() == String(letter)
+        return Text(verbatim: String(letter))
+            .font(.system(size: size * 0.78, weight: .bold))
+            .foregroundStyle(Color(red: 0.137, green: 0.282, blue: 0.302))
+            .frame(width: size * 1.9, height: size * 1.9)
+            .background(
+                Circle()
+                    .fill(Color(red: 0.953, green: 0.914, blue: 0.835))
+                    .shadow(color: .black.opacity(0.4), radius: 0, y: down ? 0 : 3)
+            )
+            .offset(y: down ? 3 : 0)
+    }
+
+    private var hammer: some View {
+        UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4)
+            .fill(Color(red: 0.616, green: 0.627, blue: 0.639))
+            .frame(width: 11, height: size * 1.2)
+            .scaleEffect(y: hit ? 1 : 0.3, anchor: .bottom)
+            .animation(.easeOut(duration: 0.05), value: hit)
+            .allowsHitTesting(false)
     }
 }
 

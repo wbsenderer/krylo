@@ -31,6 +31,9 @@ enum Look {
     static let tile = Color(red: 0.094, green: 0.094, blue: 0.11)
     static let control = Color(red: 0.19, green: 0.19, blue: 0.215)
     static let text2 = Color(white: 0.7)
+    /// The settings window: groups on its background, chips on the groups.
+    static let group = Color(red: 0.165, green: 0.17, blue: 0.19)
+    static let chip = Color(red: 0.235, green: 0.24, blue: 0.265)
     static let good = Color(red: 0.4, green: 0.84, blue: 0.61)
     static let bad = Color(red: 1, green: 0.54, blue: 0.47)
     static let mint = Color(red: 0.5, green: 0.84, blue: 0.76)
@@ -120,7 +123,8 @@ struct Segments<Value: Hashable>: View {
     }
 
     let options: [Option]
-    let selection: Value
+    /// nil lights none.
+    let selection: Value?
     var fill = false
     let pick: (Value) -> Void
     @Environment(\.krAccent) private var accent
@@ -157,7 +161,7 @@ extension Segments {
         _ values: [Value],
         title: (Value) -> String,
         symbol: (Value) -> String? = { _ in nil },
-        selection: Value,
+        selection: Value?,
         fill: Bool = false,
         pick: @escaping (Value) -> Void
     ) {

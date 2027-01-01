@@ -15,13 +15,11 @@
 "Quit" = "Выйти";
 
 /* Вкладка настроек */
-"General" = "Общее";
 "Launch at Login" = "Запускать при входе";
 "Show Menu Bar Icon" = "Показывать иконку в меню-баре";
 "Open Delay" = "Задержка открытия";
 "%d ms" = "%d мс";
 "Displays" = "Дисплеи";
-"Show on All Displays" = "Показывать на всех дисплеях";
 "Full-Height Notch Without a Cutout" = "Высокая чёлка на экранах без выреза";
 
 "Screenshots" = "Скриншоты";
@@ -62,7 +60,6 @@
 
 /* Заметки */
 "Notes" = "Заметки";
-"New Note" = "Новая заметка";
 "Empty note" = "Пустая заметка";
 "Jot something down…" = "Набросай что-нибудь…";
 
@@ -79,8 +76,6 @@
 
 /* Календарь */
 "Join" = "Подключиться";
-"Join · %@" = "Подключиться · %@";
-"No other meetings this week" = "Других встреч на неделе нет";
 "See your next meetings" = "Показать ближайшие встречи";
 "Krylo needs access to Calendar to show what is next.\nIt is asked for only here." = "Нужен доступ к Календарю, чтобы показать, что дальше.\nОн спрашивается только здесь.";
 "Continue" = "Продолжить";
@@ -117,7 +112,6 @@
 
 "Teleprompter" = "Телесуфлёр";
 "Paste the script here" = "Вставьте сюда сценарий";
-"Ready" = "Готово";
 "Done" = "Готово";
 "Lock Keyboard" = "Заблокировать клавиатуру";
 "Wipe the keys and the screen. Hold Esc or − for %d s to\nunlock; it also unlocks by itself after a minute" = "Протри клавиши и экран. Чтобы разблокировать — держи Esc\nили − %d с; само снимется через минуту";
@@ -153,7 +147,6 @@
 
 /* Таймер, система, утилиты */
 "%@ left" = "ещё %@";
-"%@ of %@" = "%@ из %@";
 "%d h %d min" = "%d ч %d мин";
 "%d min" = "%d мин";
 "Battery" = "Батарея";
@@ -168,7 +161,6 @@
 "GB" = "ГБ";
 "Heaviest right now" = "Сильнее всего грузят";
 "KB/s" = "КБ/с";
-"Lap %d" = "Круг %d";
 "MB/s" = "МБ/с";
 "Memory" = "Память";
 "Network" = "Сеть";
@@ -207,18 +199,12 @@
 
 /* Power schedule */
 "Power" = "Свет";
-"Power On" = "Свет есть";
-"Power Off" = "Света нет";
-"No Schedule" = "Нет графика";
-"Loading schedule…" = "Загружаю график…";
 "Can't reach the schedule site" = "Сайт с графиком не отвечает";
-"No more outages scheduled" = "Отключений больше не запланировано";
 "No outages scheduled" = "Отключений нет";
 "No schedule for tomorrow yet" = "Графика на завтра ещё нет";
 "%@ without power" = "%@ без света";
 "Schedule changed" = "График изменился";
 "was: %@" = "было: %@";
-"Queue %@ · updated %@" = "Очередь %@ · обновлён в %@";
 "Queue %@" = "Очередь %@";
 "Refresh Schedule" = "Обновить график";
 "Power (Prykarpattyaoblenergo)" = "Свет (Прикарпаттяобленерго)";
@@ -232,16 +218,11 @@
 "Auto" = "Авто";
 "The language changes after a restart" = "Язык сменится после перезапуска";
 "Restart" = "Перезапустить";
-"until it goes" = "до отключения";
-"until it's back" = "до включения";
-"off at %@" = "отключат в %@";
-"on at %@" = "включат в %@";
 "Notify Before a Cut" = "Уведомление перед отключением";
 "Power goes off in %d min" = "Через %d мин отключат свет";
 "Queue %@ · %@" = "Очередь %@ · %@";
 
 /* Shortcuts, rails, pins */
-"Switch Translation Language" = "Сменить язык перевода";
 "Pin" = "Закрепить";
 "Unpin" = "Открепить";
 "Reset Order" = "Сбросить порядок";
@@ -252,7 +233,6 @@
 "Queue %@ · %@ · schedule changed" = "Очередь %@ · %@ · график изменили";
 "Outage extended until %@" = "Отключение продлили до %@";
 "Power is off until %@" = "Свет отключили до %@";
-"Back to Current Meeting" = "К текущей встрече";
 "Drag to reorder" = "Перетащи, чтобы поменять порядок";
 
 /* Mail */
@@ -322,10 +302,7 @@
 "Allow" = "Разрешить";
 "Allow the camera in System Settings → Privacy" = "Разреши камеру в Системных настройках → Конфиденциальность";
 "Allowed: %@" = "Разрешено: %@";
-"Always Allow" = "Разрешать всегда";
 "Answer in the Terminal" = "Отвечу в терминале";
-"Apple, Bitcoin, EUR…" = "Apple, Bitcoin, EUR…";
-"Application" = "Приложение";
 "Apps" = "Приложения";
 "Arrange in the Panel" = "Расставить в панели";
 "Back" = "Назад";
@@ -338,7 +315,6 @@
 "Change Size" = "Изменить размер";
 "Charging and Low Battery" = "Зарядка и низкий заряд";
 "Check Internet" = "Проверить интернет";
-"Choose" = "Выбор";
 "Choose Another Photo" = "Выбрать другое фото";
 "Choose a city for the weather" = "Выбери город для погоды";
 "Choose what to follow" = "Выбери, за чем следить";
@@ -350,7 +326,6 @@
 "Command, for example: ls ~/Downloads" = "Команда, например: ls ~/Downloads";
 "Connect" = "Подключить";
 "Connected" = "Подключены";
-"Connected. Give Claude Code a task and it will show up here." = "Подключено. Дай Claude Code задачу, и она появится здесь.";
 "Convert" = "Конвертировать";
 "Converter" = "Конвертер";
 "Converting to %@" = "Перевожу в %@";
@@ -362,7 +337,6 @@
 "Date" = "Дата";
 "Date and Time" = "Дата и время";
 "Days and hours until something: a trip, a deadline, a birthday" = "Дни и часы до события: поездки, дедлайна, дня рождения";
-"Decline" = "Отклонить";
 "Declined: %@" = "Отклонено: %@";
 "Depth" = "Глубина";
 "Dimming" = "Затемнение";
@@ -373,14 +347,12 @@
 "Downloaded" = "Скачано";
 "Downloading" = "Скачиваю";
 "Drag files to the notch" = "Перетащи файлы на чёлку";
-"Drag to change the order in the dock" = "Перетаскивай, чтобы поменять порядок";
 "Drag to set the minutes" = "Тяни, чтобы выставить минуты";
 "Drizzle" = "Морось";
 "Drum" = "Барабан";
 "Edits %@" = "Правит %@";
 "Ember" = "Угли";
 "Events" = "События";
-"Files" = "Файлы";
 "Files and Screenshots" = "Файлы и скриншоты";
 "Files: %d" = "Файлов: %d";
 "Finance" = "Финансы";
@@ -391,16 +363,11 @@
 "Focus" = "Фокус";
 "Focus and Break" = "Фокус и перерыв";
 "Fog" = "Туман";
-"Folded Notch" = "Закрытая чёлка";
 "Got a task" = "Получил задачу";
 "Headphones Connected" = "Подключение наушников";
 "Home" = "Главная";
-"Home Page" = "Главная страница";
-"In the notch now" = "Сейчас в чёлке";
 "Island" = "Остров";
-"It is here" = "Уже наступило";
 "Keep Open" = "Держать открытой";
-"Keep on the Shelf" = "Оставить на полке";
 "Keep the Mac Awake" = "Не давать Mac засыпать";
 "Krylo Settings" = "Настройки Krylo";
 "Lamp" = "Лампа";
@@ -413,52 +380,38 @@
 "Lock the Screen" = "Заблокировать экран";
 "Look" = "Вид";
 "Looking for the words" = "Ищу текст";
-"Lyrics" = "Текст песни";
 "Lyrics could not be loaded" = "Не получилось загрузить текст";
 "Lyrics on the whole screen" = "Текст на весь экран";
 "Meeting" = "Встреча";
 "Metals" = "Металлы";
 "Mirror" = "Зеркало";
-"Month" = "Месяц";
-"Music and Timers" = "Музыка и таймеры";
 "Mute" = "Выключить звук";
 "My IP" = "Мой IP";
 "New Sheet" = "Новый лист";
-"New task" = "Новая задача";
 "Next Meeting" = "Ближайшая встреча";
 "No cuts ahead" = "Отключений не видно";
 "No lyrics for this track" = "Для этого трека текста нет";
 "No meetings ahead" = "Встреч впереди нет";
-"No power until %@" = "Света нет до %@";
 "No schedule yet" = "Графика пока нет";
 "No such folder" = "Такой папки нет";
 "No tiles yet. Press the grid button below to add some." = "Плиток пока нет. Нажми кнопку с сеткой внизу, чтобы добавить.";
-"Not connected" = "Не подключено";
 "Not running" = "Не запущен";
 "Notch" = "Чёлка";
 "Note" = "Заметка";
 "Nothing" = "Ничего";
 "Nothing finished yet" = "Пока ничего не сделано";
-"Nothing here yet. Pick something on the Choose page." = "Здесь пока пусто. Выбери что-нибудь на странице «Выбор».";
 "Nothing left for today" = "На сегодня всё";
 "Nothing planned for the week" = "На неделю ничего нет";
 "On Battery" = "От батареи";
-"Open When the Pointer Comes Near" = "Открывать при наведении";
-"Opening" = "Открытие";
-"Opening and Keys" = "Открытие и клавиши";
-"Panel" = "Панель";
 "Paper" = "Бумага";
 "Partly Cloudy" = "Переменная облачность";
 "Pause" = "Пауза";
-"Pin a countdown to see it here" = "Закрепи отсчёт, чтобы видеть его здесь";
 "Poster" = "Плакат";
-"Power is on until %@" = "Свет есть до %@";
 "Prices are unavailable right now" = "Цены сейчас недоступны";
 "Quick Actions" = "Быстрые действия";
 "Quiet" = "Тихо";
 "Quit Krylo" = "Выйти из Krylo";
 "Quote" = "Котировка";
-"Quotes" = "Котировки";
 "Rain" = "Дождь";
 "Reads %@" = "Читает %@";
 "Remove" = "Убрать";
@@ -472,8 +425,6 @@
 "Searches the web" = "Ищет в интернете";
 "Shape" = "Форма";
 "Shares" = "Акции";
-"Show Under the Notch" = "Показывать под чёлкой";
-"Show an Example" = "Показать пример";
 "Show in the Notch" = "Показывать в чёлке";
 "Show on the home page and in the notch" = "Показывать на главной и в чёлке";
 "Shows what Claude Code is doing and lets you answer its permission questions without going to the terminal. It adds a hook to ~/.claude/settings.json; the old file is kept beside it." = "Показывает, что делает Claude Code, и даёт ответить на его запросы разрешений, не заходя в терминал. Для этого в ~/.claude/settings.json добавится хук, старый файл сохранится рядом.";
@@ -489,15 +440,11 @@
 "The Mac stays awake" = "Mac не заснёт";
 "The answer shows up here" = "Здесь появится ответ";
 "The file could not be downloaded" = "Не получилось скачать файл";
-"The notch opens with a click or a keyboard shortcut." = "Чёлка открывается кликом или сочетанием клавиш.";
-"The pinned one shows in the folded notch" = "Закреплённый виден в закрытой чёлке";
-"The topmost one that is on shows in the folded notch. Drag to rearrange." = "В закрытой чёлке видно верхнее из того, что сейчас идёт. Перетаскивай, чтобы поменять порядок.";
 "This Week" = "На неделе";
 "This file cannot be converted" = "Этот файл конвертировать нельзя";
 "This file could not be converted" = "Не получилось конвертировать файл";
 "Thunderstorm" = "Гроза";
 "Tile Opacity" = "Плотность плиток";
-"Tiles" = "Плитки";
 "Timer and Stopwatch" = "Таймер и секундомер";
 "To Notes" = "В заметки";
 "Tools" = "Инструменты";
@@ -507,10 +454,7 @@
 "Volume" = "Громкость";
 "Waits for your answer" = "Ждёт ответа";
 "Weather" = "Погода";
-"Week" = "Неделя";
 "What are we waiting for?" = "Чего ждём?";
-"What wins when several things are on at once is set on the Activity tab." = "Что показывать, когда идёт сразу несколько дел, настраивается на вкладке «Активность».";
-"When Nothing Is Going On" = "Когда ничего не происходит";
 "Whole Screen" = "На весь экран";
 "Widen the Folded Notch" = "Расширять закрытую чёлку";
 "Words later" = "Текст позже";
@@ -524,3 +468,86 @@
 "Gold" = "Золото";
 "Silver" = "Серебро";
 "Copied text and pictures show up here" = "Здесь появится всё, что ты копируешь";
+"%@ at %@ falls into an outage" = "%@ в %@ попадает на отключение";
+"2 hours" = "2 часа";
+"24 hours" = "24 часа";
+"A name or a ticker" = "Название или тикер";
+"Add Files" = "Добавить файлы";
+"Always" = "Всегда";
+"Basics" = "Основные";
+"Behavior" = "Поведение";
+"Browser" = "Браузер";
+"Change the format" = "Сменить формат";
+"Characters: %d" = "Знаков: %d";
+"Choose Currencies" = "Выбрать валюты";
+"Colors" = "Цвета";
+"Comes back at %@" = "Включат в %@";
+"Disk" = "Диск";
+"Earlier" = "Раньше";
+"Edit" = "Править";
+"Faster" = "Быстрее";
+"File" = "Файл";
+"Fold" = "Свернуть";
+"Fold the Notch and Look" = "Закрыть чёлку и посмотреть";
+"For music, timers and the display above" = "Для музыки, таймеров и показа выше";
+"From open-meteo.com, free and without an account. Your location is not asked for." = "Данные open-meteo.com, бесплатно и без аккаунта. Местоположение не запрашивается.";
+"Goes off at %@, back at %@" = "Выключат в %@, включат в %@";
+"Goes off tomorrow at %@, back at %@" = "Выключат завтра в %@, включат в %@";
+"Happening Now" = "Сейчас идёт";
+"Hides mail, clipboard, notes and meetings" = "Прячет почту, буфер, заметки и встречи";
+"Higher" = "Выше";
+"Home Tiles" = "Плитки главной";
+"How Long" = "Сколько";
+"Into the Tray" = "В лоток";
+"Keep at hand" = "Держать под рукой";
+"Lap" = "Круг";
+"Larger Text" = "Крупнее";
+"Later" = "Позже";
+"Link" = "Ссылка";
+"Links" = "Ссылки";
+"Lower" = "Ниже";
+"My Script" = "Мой текст";
+"New task, a time if there is one: 18:00" = "Новая задача, можно со временем: 18:00";
+"No" = "Нет";
+"No meetings on this day" = "В этот день встреч нет";
+"No power for another %@" = "Света не будет ещё %@";
+"Nothing found" = "Ничего не нашлось";
+"Nothing here yet. Press Add and pick what to follow." = "Пока пусто. Нажми «Добавить» и выбери, за чем следить.";
+"Now" = "Сейчас";
+"Open on Hover" = "Открывать при наведении";
+"Panel Background" = "Фон панели";
+"Picture" = "Картинка";
+"Pictures" = "Картинки";
+"Pinned" = "Закреплённые";
+"Pinned in the notch" = "Закреплено в чёлке";
+"Power for another %@" = "Свет есть ещё %@";
+"Press a file to send it or change its format; ⌘-click picks several. Drag one out to use it." = "Нажми на файл, чтобы отправить его или сменить формат; ⌘-клик выбирает несколько. Чтобы забрать файл, вытащи его.";
+"Press to hide or show, drag to rearrange" = "Нажатие прячет и возвращает, перетаскивание меняет порядок";
+"Privacy Mode" = "Режим приватности";
+"Reset" = "Сброс";
+"Search" = "Поиск";
+"Send to a device nearby" = "Отправить на устройство рядом";
+"Show a warning" = "Показать предупреждение";
+"Show how it looks" = "Показать, как это выглядит";
+"Slower" = "Медленнее";
+"Smaller Text" = "Мельче";
+"Standby" = "Ожидание";
+"Start" = "Старт";
+"Symbol and Color" = "Значок и цвет";
+"The agent waits for a task" = "Агент ждёт задачу";
+"The first line that is on shows in the folded notch" = "В закрытой чёлке видна первая включённая строка";
+"The power goes off soon" = "Скоро выключат свет";
+"The schedule has no more outages" = "В графике больше нет отключений";
+"The schedule is being loaded" = "График загружается";
+"To the Beginning" = "В начало";
+"Try" = "Проверить";
+"Until %@" = "До %@";
+"When off, the notch opens only with a click or a shortcut" = "Если выключить, чёлка открывается только кликом или клавишами";
+"Words" = "Текст";
+"Your Own Shade" = "Свой оттенок";
+"h" = "ч";
+"is" = "это";
+"min" = "мин";
+"or until" = "или до";
+"project %@" = "проект %@";
+"up to %@" = "до %@";

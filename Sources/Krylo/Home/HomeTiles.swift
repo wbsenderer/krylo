@@ -116,6 +116,9 @@ struct EmptyTile: View {
 struct FocusTile: View {
     @ObservedObject var timers: TimerStore
     let compact: Bool
+    @Environment(\.krAccent) private var accent
+
+    private var tint: Color { timers.phase.tint(accent) }
 
     var body: some View {
         if compact {
@@ -130,9 +133,25 @@ struct FocusTile: View {
             .frame(maxHeight: .infinity)
         } else {
             VStack(spacing: 10) {
-                Segments(
-                    TimerStore.Phase.allCases, title: { $0.title }, selection: timers.phase, fill: true
-                ) { timers.choose($0) }
+                HStack(spacing: 2) {
+                    ForEach(TimerStore.Phase.allCases, id: \.self) { phase in
+                        let on = phase == timers.phase
+                        Button { timers.choose(phase) } label: {
+                            Text(verbatim: phase.title)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(on ? Look.ink : Look.text2)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 30)
+                                .background(Capsule().fill(on ? tint : Color.clear))
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(3)
+                .background(Capsule().fill(Color.black.opacity(0.55)))
                 HStack(spacing: 11) {
                     playButton(38)
                     time(size: 27).frame(minWidth: 84, alignment: .leading)
@@ -161,6 +180,7 @@ struct FocusTile: View {
             Image(systemName: timers.isRunning ? "pause.fill" : "play.fill")
         }
         .buttonStyle(PillButtonStyle(prominent: true, height: side, round: true))
+        .environment(\.krAccent, tint)
     }
 
     private func time(size: CGFloat) -> some View {
@@ -184,6 +204,18 @@ struct FocusTile: View {
             MinuteRuler(minutes: timers.remaining(at: context.date) / 60) { timers.setMinutes($0) }
         }
         .frame(height: 44)
+        .environment(\.krAccent, tint)
+    }
+}
+
+extension TimerStore.Phase {
+    /// Focus wears the accent, a break mint, the stopwatch blue.
+    func tint(_ accent: Color) -> Color {
+        switch self {
+        case .focus: accent
+        case .rest: Look.mint
+        case .stopwatch: Look.sky
+        }
     }
 }
 
@@ -263,13 +295,14 @@ private struct LevelTile: View {
                     .fill(accent)
                     .frame(height: height * level)
                 VStack {
-                    Text(verbatim: available ? "\(Int((value * 100).rounded()))" : "—")
+                    Text(verbatim: available ? "\(Int((value * 100).rounded()))%" : "—")
                         .font(.system(size: 13, weight: .bold).monospacedDigit())
                         .foregroundStyle(level > 0.86 ? Look.ink : Color.white)
                     Spacer()
                     Image(systemName: symbol)
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(level > 0.2 ? Look.ink : Color.white)
+                        .foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.45), radius: 3, y: 1)
                 }
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity)
@@ -360,7 +393,7 @@ struct WeatherTile: View {
     var body: some View {
         if config.weatherCity.isEmpty {
             EmptyTile(symbol: "cloud.sun", text: localized("Choose a city for the weather")) {
-                SettingsWindow.shared.show(vm: vm, page: .home)
+                SettingsWindow.shared.show(vm: vm, page: .weather)
             }
         } else {
             VStack(spacing: 8) {
@@ -395,8 +428,7 @@ struct WeatherTile: View {
     private var detail: String {
         guard weather.temperature != nil else { return localized("Loading") }
         guard let today = weather.days.first else { return WeatherStore.title(weather.code) }
-        return WeatherStore.title(weather.code) + ", "
-            + WeatherStore.degrees(today.low) + "…" + WeatherStore.degrees(today.high)
+        return WeatherStore.title(weather.code) + ", " + localized("up to %@", WeatherStore.degrees(today.high))
     }
 
     private var days: some View {
@@ -528,85 +560,34 @@ struct PowerTile: View {
     let open: () -> Void
 
     var body: some View {
-        let now = max(Date(), power.now)
-        VStack(alignment: .leading, spacing: 9) {
-            HStack(spacing: 10) {
-                Image(systemName: symbol(at: now))
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(tint(at: now))
-                    .frame(width: 22)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: headline(at: now))
-                        .font(.system(size: 13.5, weight: .semibold))
-                        .foregroundStyle(.white)
-                    Text(verbatim: localized("Queue") + " " + ConfigStore.shared.powerQueue)
-                        .font(.system(size: 12))
+        TimelineView(.everyMinute) { context in
+            let now = max(context.date, power.now)
+            VStack(alignment: .leading, spacing: 9) {
+                HStack(alignment: .top, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: PowerWords.headline(power, at: now))
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundStyle(.white)
+                        Text(verbatim: PowerWords.detail(power, at: now))
+                            .font(.system(size: 12.5))
+                            .foregroundStyle(Look.text2)
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    Spacer(minLength: 0)
+                    Text(verbatim: ConfigStore.shared.powerQueue)
+                        .font(.system(size: 12.5, weight: .medium).monospacedDigit())
                         .foregroundStyle(Look.text2)
                 }
-                .lineLimit(1)
-            }
-            if let today = power.day(offset: 0) {
-                DayBar(outages: today.outages, date: today.date, now: now)
-                    .frame(height: 16)
+                if let today = power.day(offset: 0) {
+                    DayScale(outages: today.outages, date: today.date, now: now, height: 20)
+                }
             }
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 15)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .onTapGesture(perform: open)
-    }
-
-    private func symbol(at now: Date) -> String {
-        if case .off = power.phase(at: now) { return "bolt.slash.fill" }
-        return "bolt.fill"
-    }
-
-    private func tint(at now: Date) -> Color {
-        switch power.phase(at: now) {
-        case .off: Look.bad
-        case .on: Look.good
-        case .unknown: Look.text2
-        }
-    }
-
-    private func headline(at now: Date) -> String {
-        switch power.phase(at: now) {
-        case .off(let outage): localized("No power until %@", PowerStore.clock.string(from: outage.end))
-        case .on(let next?): localized("Power is on until %@", PowerStore.clock.string(from: next.start))
-        case .on(nil): localized("No cuts ahead")
-        case .unknown: localized("No schedule yet")
-        }
-    }
-}
-
-/// A day from midnight to midnight, the cuts marked on it.
-private struct DayBar: View {
-    let outages: [PowerStore.Outage]
-    let date: Date
-    let now: Date
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Look.good.opacity(0.3))
-                ForEach(outages) { outage in
-                    let from = fraction(outage.start), to = fraction(outage.end)
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(Look.bad)
-                        .frame(width: max(2, proxy.size.width * (to - from)))
-                        .offset(x: proxy.size.width * from)
-                }
-                Rectangle()
-                    .fill(Color.white)
-                    .frame(width: 2)
-                    .offset(x: proxy.size.width * fraction(now))
-            }
-            .clipShape(Capsule())
-        }
-    }
-
-    private func fraction(_ time: Date) -> CGFloat {
-        CGFloat(min(max(time.timeIntervalSince(date) / 86_400, 0), 1))
     }
 }
 

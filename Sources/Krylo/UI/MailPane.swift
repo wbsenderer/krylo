@@ -8,6 +8,7 @@ struct MailPane: View {
 
     private var hidden: Bool { privacy.hides(.mail, "mail") }
     @State private var showingAccounts = false
+    @Environment(\.krAccent) private var accent
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -47,6 +48,15 @@ struct MailPane: View {
                 if showingAccounts {
                     accountSettings
                 } else {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(localized("Mail"))
+                            .font(.system(size: 18, weight: .bold))
+                            .foregroundStyle(.white)
+                        Spacer()
+                        Text(localized("%d unread", mail.unreadCount))
+                            .font(.system(size: 13))
+                            .foregroundStyle(Look.text2)
+                    }
                     toolbar
                     list
                 }
@@ -175,10 +185,10 @@ struct MailPane: View {
             Text(verbatim: title)
                 .font(.system(size: 12, weight: .medium).monospacedDigit())
                 .lineLimit(1)
-                .foregroundStyle(selected ? Color.white : Theme.secondary)
-                .padding(.horizontal, 9)
-                .frame(height: 20)
-                .background(Capsule().fill(selected ? Theme.surfaceHover : Theme.surface))
+                .foregroundStyle(selected ? accent : Look.text2)
+                .padding(.horizontal, 11)
+                .frame(height: 26)
+                .background(Capsule().fill(selected ? accent.opacity(0.2) : Look.tile))
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -199,7 +209,7 @@ struct MailPane: View {
                 .padding(.top, 6)
         } else {
             ScrollView(showsIndicators: false) {
-                LazyVStack(alignment: .leading, spacing: 1) {
+                LazyVStack(alignment: .leading, spacing: 6) {
                     ForEach(messages) { message in
                         row(message)
                     }
@@ -215,13 +225,13 @@ struct MailPane: View {
         } label: {
             HStack(spacing: 8) {
                 Circle()
-                    .fill(message.read ? Color.clear : Color.accentColor)
-                    .frame(width: 6, height: 6)
+                    .fill(message.read ? Color.clear : accent)
+                    .frame(width: 8, height: 8)
                 SpoilerText(
                     text: message.sender,
                     hidden: hidden,
-                    font: .system(size: 13, weight: message.read ? .regular : .semibold),
-                    color: message.read ? Theme.secondary : Color.white,
+                    font: .system(size: 13.5, weight: .semibold),
+                    color: .white,
                     height: 12,
                     seed: UInt64(bitPattern: Int64(message.id.hashValue)),
                     truncation: .tail
@@ -230,8 +240,8 @@ struct MailPane: View {
                 SpoilerText(
                     text: message.subject.isEmpty ? localized("No subject") : message.subject,
                     hidden: hidden,
-                    font: .system(size: 12.5),
-                    color: message.read ? Theme.tertiary : Theme.secondary,
+                    font: .system(size: 13.5),
+                    color: message.read ? Look.text2 : .white,
                     height: 11,
                     seed: UInt64(bitPattern: Int64(message.id.hashValue &+ 1)),
                     truncation: .tail
@@ -242,9 +252,10 @@ struct MailPane: View {
                     .foregroundStyle(Theme.tertiary)
                     .fixedSize()
             }
-            .padding(.horizontal, 8)
-            .frame(height: 24)
+            .padding(.horizontal, 13)
+            .frame(height: 40)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .tile(14)
             .contentShape(Rectangle())
         }
         .buttonStyle(MailRowPress())
@@ -312,21 +323,8 @@ private struct MailRowPress: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(Color.white.opacity(configuration.isPressed ? 0.12 : 0))
             )
-    }
-}
-
-/// The unread count beside the tab's title.
-struct MailUnreadCounter: View {
-    @ObservedObject var mail: MailStore
-
-    var body: some View {
-        if mail.unreadCount > 0 {
-            Text(localized("%d unread", mail.unreadCount))
-                .font(.system(size: 12, weight: .medium).monospacedDigit())
-                .foregroundStyle(Theme.tertiary)
-        }
     }
 }

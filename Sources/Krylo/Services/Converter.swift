@@ -241,6 +241,15 @@ final class TrayFlow: ObservableObject {
         step = .list
     }
 
+    func pick() {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = true
+        panel.level = .modalPanel
+        NSApp.activate(ignoringOtherApps: true)
+        if panel.runModal() == .OK { keep(panel.urls) }
+    }
+
     func keep(_ urls: [URL]) {
         shelf.add(urls)
         step = .list

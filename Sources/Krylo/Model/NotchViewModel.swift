@@ -5,28 +5,28 @@ import Combine
 final class NotchViewModel: ObservableObject {
     /// Order here is the order on the dock until it is dragged in Settings.
     enum Tab: String, CaseIterable, Identifiable {
-        case home, media, calendar, tasks, countdown, currency, shelf, clipboard, snippets, notes
-        case mail, power, translate, teleprompter, typewriter, tools, activity, agent
+        case home, media, power, calendar, mail, tasks, countdown, currency, shelf, clipboard, notes, snippets
+        case translate, teleprompter, typewriter, tools, activity, agent
         var id: String { rawValue }
 
         var symbol: String {
             switch self {
-            case .home: return "house.fill"
+            case .home: return "house"
             case .media: return "music.note"
             case .calendar: return "calendar"
             case .tasks: return "checklist"
             case .countdown: return "hourglass"
             case .currency: return "chart.line.uptrend.xyaxis"
-            case .shelf: return "tray.full.fill"
-            case .clipboard: return "list.clipboard.fill"
-            case .snippets: return "pin.fill"
+            case .shelf: return "tray"
+            case .clipboard: return "list.clipboard"
+            case .snippets: return "text.badge.star"
             case .notes: return "note.text"
-            case .mail: return "envelope.fill"
-            case .power: return "bolt.fill"
+            case .mail: return "envelope"
+            case .power: return "bolt"
             case .translate: return "translate"
-            case .teleprompter: return "text.viewfinder"
-            case .typewriter: return "keyboard.fill"
-            case .tools: return "wrench.and.screwdriver.fill"
+            case .teleprompter: return "text.aligncenter"
+            case .typewriter: return "printer"
+            case .tools: return "wrench.adjustable"
             case .activity: return "waveform.path.ecg"
             case .agent: return "sparkles"
             }
@@ -73,23 +73,23 @@ final class NotchViewModel: ObservableObject {
         var contentSize: CGSize {
             switch self {
             case .home: CGSize(width: 840, height: 260)
-            case .media: CGSize(width: 600, height: 150)
-            case .calendar: CGSize(width: 680, height: 214)
-            case .tasks: CGSize(width: 580, height: 250)
-            case .countdown: CGSize(width: 620, height: 260)
-            case .currency: CGSize(width: 720, height: 286)
-            case .shelf: CGSize(width: 640, height: 184)
-            case .clipboard: CGSize(width: 720, height: 262)
-            case .snippets: CGSize(width: 640, height: 214)
-            case .notes: CGSize(width: 680, height: 244)
-            case .mail: CGSize(width: 660, height: 230)
-            case .power: CGSize(width: 680, height: 190)
-            case .translate: CGSize(width: 640, height: 196)
-            case .teleprompter: CGSize(width: 640, height: 350)
-            case .typewriter: CGSize(width: 760, height: 300)
-            case .tools: CGSize(width: 720, height: 262)
-            case .activity: CGSize(width: 580, height: 270)
-            case .agent: CGSize(width: 660, height: 220)
+            case .media: CGSize(width: 580, height: 206)
+            case .power: CGSize(width: 720, height: 316)
+            case .calendar: CGSize(width: 720, height: 286)
+            case .mail: CGSize(width: 640, height: 276)
+            case .tasks: CGSize(width: 600, height: 276)
+            case .countdown: CGSize(width: 620, height: 228)
+            case .currency: CGSize(width: 740, height: 306)
+            case .shelf: CGSize(width: 640, height: 196)
+            case .clipboard: CGSize(width: 780, height: 272)
+            case .notes: CGSize(width: 680, height: 276)
+            case .snippets: CGSize(width: 640, height: 236)
+            case .translate: CGSize(width: 680, height: 214)
+            case .teleprompter: CGSize(width: 680, height: 326)
+            case .typewriter: CGSize(width: 780, height: 344)
+            case .tools: CGSize(width: 720, height: 304)
+            case .activity: CGSize(width: 600, height: 304)
+            case .agent: CGSize(width: 600, height: 262)
             }
         }
     }
@@ -102,7 +102,7 @@ final class NotchViewModel: ObservableObject {
         case .home:
             size.height = HomeGrid.height(rows: HomeGrid.pack(homeSpans).rows) + (isEditingHome ? 42 : 0)
         case .media:
-            if ConfigStore.shared.showLyrics, media.track != nil { size.height += 172 }
+            if ConfigStore.shared.showLyrics, media.track != nil { size.height += 128 }
         default:
             break
         }
@@ -197,13 +197,14 @@ final class NotchViewModel: ObservableObject {
 
     /// The saved order, with whatever it does not mention — a tab added in a
     /// later version — put after the tab it follows by default, and anything
-    /// it mentions twice or no longer knows dropped. Before the dock there
-    /// were two rails; an order saved then reads as the left followed by the
-    /// right.
+    /// it mentions twice or no longer knows dropped.
     private static func loadTabOrder() -> [Tab] {
         let config = ConfigStore.shared
+        // Two rails are from before the dock. What sat on which side says
+        // nothing about a single row, so that arrangement is let go.
+        guard config.railRight.isEmpty else { return Tab.allCases }
         var seen = Set<Tab>()
-        var order = (config.railLeft + config.railRight)
+        var order = config.railLeft
             .compactMap(Tab.init(rawValue:))
             .filter { seen.insert($0).inserted }
         guard !order.isEmpty else { return Tab.allCases }

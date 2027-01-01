@@ -33,7 +33,7 @@ final class StageController: ObservableObject {
         vm.loadLyrics()
         window.onClose = { [weak self] in self?.hide() }
         window.present(
-            StageView(media: vm.media, lyrics: vm.lyrics, close: { [weak self] in self?.hide() })
+            StageView(media: vm.media, lyrics: vm.lyrics, sound: vm.sound, close: { [weak self] in self?.hide() })
         )
     }
 

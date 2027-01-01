@@ -3,59 +3,74 @@ import SwiftUI
 /// Building blocks every settings section is made of. Split out of `SettingsPane.swift`;
 /// the state they read lives there.
 extension SettingsPane {
-    @ViewBuilder
-    func section<Rows: View>(_ title: String, @ViewBuilder rows: () -> Rows) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Look.text2)
-                .padding(.leading, 12)
-                .padding(.bottom, 4)
+    /// Rows on one plate with hairlines between them.
+    func section<Rows: View>(@ViewBuilder _ rows: () -> Rows) -> some View {
+        Group(subviews: rows()) { subviews in
             VStack(spacing: 0) {
-                rows()
+                ForEach(Array(subviews.enumerated()), id: \.offset) { index, subview in
+                    if index > 0 { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1) }
+                    subview
+                }
             }
-            .padding(4)
-            .tile()
+        }
+        .padding(.horizontal, 15)
+        .padding(.vertical, 3)
+        .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(Look.group))
+    }
+
+    /// Words to choose from, the chosen one lit.
+    func pills<Value: Hashable>(
+        _ values: [Value], title: (Value) -> String, selection: Value, pick: @escaping (Value) -> Void
+    ) -> some View {
+        let options = values.map { (value: $0, title: title($0)) }
+        return HStack(spacing: 6) {
+            ForEach(options, id: \.value) { option in
+                let selected = option.value == selection
+                Button { pick(option.value) } label: {
+                    Text(verbatim: option.title)
+                        .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(selected ? Look.ink : Color.white)
+                        .padding(.horizontal, 12)
+                        .frame(height: 30)
+                        .background(Capsule().fill(selected ? accent : Look.chip))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 
-    func toggleRow(symbol: String, title: String, isOn: Binding<Bool>) -> some View {
+    func toggleRow(title: String, note: String? = nil, isOn: Binding<Bool>) -> some View {
         HStack(spacing: 11) {
-            Image(systemName: symbol)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Theme.secondary)
-                .frame(width: 22)
-            Text(title)
-                .font(.system(size: 13.5, weight: .medium))
-                .foregroundStyle(.white)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.system(size: 14))
+                    .foregroundStyle(.white)
+                if let note {
+                    Text(verbatim: note).font(.system(size: 12.5)).foregroundStyle(Look.text2)
+                }
+            }
             Spacer(minLength: 8)
             Toggle("", isOn: isOn)
                 .toggleStyle(NotchToggleStyle())
                 .labelsHidden()
         }
-        .padding(.horizontal, 12)
-        .frame(height: 38)
+        .frame(minHeight: 44)
     }
 
     func actionRow(
-        symbol: String,
         title: String,
         disabled: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             HStack(spacing: 11) {
-                Image(systemName: symbol)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Theme.secondary)
-                    .frame(width: 22)
                 Text(title)
-                    .font(.system(size: 13.5, weight: .medium))
+                    .font(.system(size: 14))
                     .foregroundStyle(.white)
                 Spacer(minLength: 8)
             }
-            .padding(.horizontal, 8)
-            .frame(height: 38)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -69,7 +84,7 @@ extension SettingsPane {
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(enabled ? Color.white : Theme.tertiary)
                 .frame(width: 22, height: 20)
-                .background(Capsule().fill(Look.control))
+                .background(Capsule().fill(Look.chip))
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -92,33 +107,27 @@ extension SettingsPane {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .onTapGesture { ConfigStore.reveal() }
-        .padding(.horizontal, 12)
-        .frame(height: 38)
+        .frame(minHeight: 44)
     }
 }
 
 extension SettingsPane {
     /// A name on the left, anything on the right.
-    func row<Value: View>(symbol: String, title: String, @ViewBuilder value: () -> Value) -> some View {
+    func row<Value: View>(title: String, @ViewBuilder value: () -> Value) -> some View {
         HStack(spacing: 11) {
-            Image(systemName: symbol)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Look.text2)
-                .frame(width: 22)
             Text(verbatim: title)
-                .font(.system(size: 13.5, weight: .medium))
+                .font(.system(size: 14))
                 .foregroundStyle(.white)
             Spacer(minLength: 8)
             value()
         }
-        .padding(.horizontal, 12)
-        .frame(minHeight: 40)
+        .frame(minHeight: 44)
     }
 
     func sliderRow(
-        symbol: String, title: String, value: Binding<Double>, range: ClosedRange<Double>, label: String
+        title: String, value: Binding<Double>, range: ClosedRange<Double>, label: String
     ) -> some View {
-        row(symbol: symbol, title: title) {
+        row(title: title) {
             Slider(value: value, in: range)
                 .controlSize(.small)
                 .frame(width: 200)

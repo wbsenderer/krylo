@@ -15,13 +15,11 @@
 "Quit" = "Вийти";
 
 /* Вкладка налаштувань */
-"General" = "Загальне";
 "Launch at Login" = "Запускати під час входу";
 "Show Menu Bar Icon" = "Показувати іконку в меню-барі";
 "Open Delay" = "Затримка відкриття";
 "%d ms" = "%d мс";
 "Displays" = "Дисплеї";
-"Show on All Displays" = "Показувати на всіх дисплеях";
 "Full-Height Notch Without a Cutout" = "Високий чубчик на екранах без вирізу";
 
 "Screenshots" = "Скриншоти";
@@ -62,7 +60,6 @@
 
 /* Нотатки */
 "Notes" = "Нотатки";
-"New Note" = "Нова нотатка";
 "Empty note" = "Порожня нотатка";
 "Jot something down…" = "Занотуй щось…";
 
@@ -79,8 +76,6 @@
 
 /* Календар */
 "Join" = "Під'єднатися";
-"Join · %@" = "Під'єднатися · %@";
-"No other meetings this week" = "Інших зустрічей цього тижня немає";
 "See your next meetings" = "Показати найближчі зустрічі";
 "Krylo needs access to Calendar to show what is next.\nIt is asked for only here." = "Потрібен доступ до Календаря, щоб показати, що далі.\nВін запитується лише тут.";
 "Continue" = "Продовжити";
@@ -114,7 +109,6 @@
 
 "Teleprompter" = "Телесуфлер";
 "Paste the script here" = "Вставте сюди сценарій";
-"Ready" = "Готово";
 "Lock Keyboard" = "Заблокувати клавіатуру";
 "Wipe the keys and the screen. Hold Esc or − for %d s to\nunlock; it also unlocks by itself after a minute" = "Протри клавіші та екран. Щоб розблокувати — тримай Esc\nабо − %d с; само зніметься за хвилину";
 "Allow in Settings" = "Дозволити в налаштуваннях";
@@ -149,7 +143,6 @@
 
 /* Таймер, система, утиліти */
 "%@ left" = "ще %@";
-"%@ of %@" = "%@ з %@";
 "%d h %d min" = "%d год %d хв";
 "%d min" = "%d хв";
 "Battery" = "Батарея";
@@ -164,7 +157,6 @@
 "GB" = "ГБ";
 "Heaviest right now" = "Найбільше навантажують";
 "KB/s" = "КБ/с";
-"Lap %d" = "Коло %d";
 "MB/s" = "МБ/с";
 "Memory" = "Пам'ять";
 "Network" = "Мережа";
@@ -203,18 +195,12 @@
 
 /* Графік відключень */
 "Power" = "Світло";
-"Power On" = "Світло є";
-"Power Off" = "Світла немає";
-"No Schedule" = "Немає графіка";
-"Loading schedule…" = "Завантажую графік…";
 "Can't reach the schedule site" = "Сайт із графіком не відповідає";
-"No more outages scheduled" = "Відключень більше не заплановано";
 "No outages scheduled" = "Відключень немає";
 "No schedule for tomorrow yet" = "Графіка на завтра ще немає";
 "%@ without power" = "%@ без світла";
 "Schedule changed" = "Графік змінився";
 "was: %@" = "було: %@";
-"Queue %@ · updated %@" = "Черга %@ · оновлено о %@";
 "Queue %@" = "Черга %@";
 "Refresh Schedule" = "Оновити графік";
 "Power (Prykarpattyaoblenergo)" = "Світло (Прикарпаттяобленерго)";
@@ -228,16 +214,11 @@
 "Auto" = "Авто";
 "The language changes after a restart" = "Мова зміниться після перезапуску";
 "Restart" = "Перезапустити";
-"until it goes" = "до вимкнення";
-"until it's back" = "до ввімкнення";
-"off at %@" = "вимкнуть о %@";
-"on at %@" = "увімкнуть о %@";
 "Notify Before a Cut" = "Сповіщення перед відключенням";
 "Power goes off in %d min" = "За %d хв вимкнуть світло";
 "Queue %@ · %@" = "Черга %@ · %@";
 
 /* Shortcuts, rails, pins */
-"Switch Translation Language" = "Змінити мову перекладу";
 "Pin" = "Закріпити";
 "Unpin" = "Відкріпити";
 "Reset Order" = "Скинути порядок";
@@ -248,7 +229,6 @@
 "Queue %@ · %@ · schedule changed" = "Черга %@ · %@ · графік змінили";
 "Outage extended until %@" = "Відключення подовжили до %@";
 "Power is off until %@" = "Світло вимкнули до %@";
-"Back to Current Meeting" = "До поточної зустрічі";
 "Drag to reorder" = "Перетягни, щоб змінити порядок";
 
 /* Mail */
@@ -318,10 +298,7 @@
 "Allow" = "Дозволити";
 "Allow the camera in System Settings → Privacy" = "Дозволь камеру в Системних параметрах → Приватність";
 "Allowed: %@" = "Дозволено: %@";
-"Always Allow" = "Завжди дозволяти";
 "Answer in the Terminal" = "Відповім у терміналі";
-"Apple, Bitcoin, EUR…" = "Apple, Bitcoin, EUR…";
-"Application" = "Застосунок";
 "Apps" = "Застосунки";
 "Arrange in the Panel" = "Розставити в панелі";
 "Back" = "Назад";
@@ -334,7 +311,6 @@
 "Change Size" = "Змінити розмір";
 "Charging and Low Battery" = "Заряджання й низький заряд";
 "Check Internet" = "Перевірити інтернет";
-"Choose" = "Вибір";
 "Choose Another Photo" = "Обрати інше фото";
 "Choose a city for the weather" = "Обери місто для погоди";
 "Choose what to follow" = "Обери, за чим стежити";
@@ -346,7 +322,6 @@
 "Command, for example: ls ~/Downloads" = "Команда, наприклад: ls ~/Downloads";
 "Connect" = "Підключити";
 "Connected" = "Підключено";
-"Connected. Give Claude Code a task and it will show up here." = "Підключено. Дай Claude Code задачу, і вона зʼявиться тут.";
 "Convert" = "Конвертувати";
 "Converter" = "Конвертер";
 "Converting to %@" = "Перетворюю на %@";
@@ -358,7 +333,6 @@
 "Date" = "Дата";
 "Date and Time" = "Дата й час";
 "Days and hours until something: a trip, a deadline, a birthday" = "Дні й години до події: подорожі, дедлайну, дня народження";
-"Decline" = "Відхилити";
 "Declined: %@" = "Відхилено: %@";
 "Depth" = "Глибина";
 "Dimming" = "Затемнення";
@@ -369,14 +343,12 @@
 "Downloaded" = "Завантажено";
 "Downloading" = "Завантажую";
 "Drag files to the notch" = "Перетягни файли на чубчик";
-"Drag to change the order in the dock" = "Перетягуй, щоб змінити порядок";
 "Drag to set the minutes" = "Тягни, щоб виставити хвилини";
 "Drizzle" = "Мряка";
 "Drum" = "Барабан";
 "Edits %@" = "Редагує %@";
 "Ember" = "Жар";
 "Events" = "Події";
-"Files" = "Файли";
 "Files and Screenshots" = "Файли й скриншоти";
 "Files: %d" = "Файлів: %d";
 "Finance" = "Фінанси";
@@ -387,16 +359,11 @@
 "Focus" = "Фокус";
 "Focus and Break" = "Фокус і перерва";
 "Fog" = "Туман";
-"Folded Notch" = "Закритий чубчик";
 "Got a task" = "Отримав задачу";
 "Headphones Connected" = "Підключення навушників";
 "Home" = "Головна";
-"Home Page" = "Головна сторінка";
-"In the notch now" = "Зараз у чубчику";
 "Island" = "Острів";
-"It is here" = "Уже настало";
 "Keep Open" = "Тримати відкритою";
-"Keep on the Shelf" = "Залишити на полиці";
 "Keep the Mac Awake" = "Не давати Mac засинати";
 "Krylo Settings" = "Налаштування Krylo";
 "Lamp" = "Лампа";
@@ -409,52 +376,38 @@
 "Lock the Screen" = "Заблокувати екран";
 "Look" = "Вигляд";
 "Looking for the words" = "Шукаю текст";
-"Lyrics" = "Текст пісні";
 "Lyrics could not be loaded" = "Не вдалося завантажити текст";
 "Lyrics on the whole screen" = "Текст на весь екран";
 "Meeting" = "Зустріч";
 "Metals" = "Метали";
 "Mirror" = "Дзеркало";
-"Month" = "Місяць";
-"Music and Timers" = "Музика й таймери";
 "Mute" = "Вимкнути звук";
 "My IP" = "Мій IP";
 "New Sheet" = "Новий аркуш";
-"New task" = "Нова задача";
 "Next Meeting" = "Найближча зустріч";
 "No cuts ahead" = "Відключень не видно";
 "No lyrics for this track" = "Для цього треку тексту немає";
 "No meetings ahead" = "Зустрічей попереду немає";
-"No power until %@" = "Світла немає до %@";
 "No schedule yet" = "Графіка поки немає";
 "No such folder" = "Такої теки немає";
 "No tiles yet. Press the grid button below to add some." = "Плиток поки немає. Натисни кнопку з сіткою внизу, щоб додати.";
-"Not connected" = "Не підключено";
 "Not running" = "Не запущено";
 "Notch" = "Чубчик";
 "Note" = "Нотатка";
 "Nothing" = "Нічого";
 "Nothing finished yet" = "Поки нічого не зроблено";
-"Nothing here yet. Pick something on the Choose page." = "Тут поки порожньо. Обери щось на сторінці «Вибір».";
 "Nothing left for today" = "На сьогодні все";
 "Nothing planned for the week" = "На тиждень нічого немає";
 "On Battery" = "Від батареї";
-"Open When the Pointer Comes Near" = "Відкривати при наведенні";
-"Opening" = "Відкриття";
-"Opening and Keys" = "Відкриття й клавіші";
-"Panel" = "Панель";
 "Paper" = "Папір";
 "Partly Cloudy" = "Мінлива хмарність";
 "Pause" = "Пауза";
-"Pin a countdown to see it here" = "Закріпи відлік, щоб бачити його тут";
 "Poster" = "Плакат";
-"Power is on until %@" = "Світло є до %@";
 "Prices are unavailable right now" = "Ціни зараз недоступні";
 "Quick Actions" = "Швидкі дії";
 "Quiet" = "Тихо";
 "Quit Krylo" = "Вийти з Krylo";
 "Quote" = "Котирування";
-"Quotes" = "Котирування";
 "Rain" = "Дощ";
 "Reads %@" = "Читає %@";
 "Remove" = "Прибрати";
@@ -468,8 +421,6 @@
 "Searches the web" = "Шукає в інтернеті";
 "Shape" = "Форма";
 "Shares" = "Акції";
-"Show Under the Notch" = "Показувати під чубчиком";
-"Show an Example" = "Показати приклад";
 "Show in the Notch" = "Показувати в чубчику";
 "Show on the home page and in the notch" = "Показувати на головній і в чубчику";
 "Shows what Claude Code is doing and lets you answer its permission questions without going to the terminal. It adds a hook to ~/.claude/settings.json; the old file is kept beside it." = "Показує, що робить Claude Code, і дає відповісти на його запити дозволів, не заходячи в термінал. Для цього в ~/.claude/settings.json додасться хук, старий файл збережеться поруч.";
@@ -485,15 +436,11 @@
 "The Mac stays awake" = "Mac не засне";
 "The answer shows up here" = "Тут зʼявиться відповідь";
 "The file could not be downloaded" = "Не вдалося завантажити файл";
-"The notch opens with a click or a keyboard shortcut." = "Чубчик відкривається кліком або сполученням клавіш.";
-"The pinned one shows in the folded notch" = "Закріплений видно в закритому чубчику";
-"The topmost one that is on shows in the folded notch. Drag to rearrange." = "У закритому чубчику видно верхнє з того, що зараз триває. Перетягуй, щоб змінити порядок.";
 "This Week" = "На тижні";
 "This file cannot be converted" = "Цей файл конвертувати не можна";
 "This file could not be converted" = "Не вдалося конвертувати файл";
 "Thunderstorm" = "Гроза";
 "Tile Opacity" = "Щільність плиток";
-"Tiles" = "Плитки";
 "Timer and Stopwatch" = "Таймер і секундомір";
 "To Notes" = "У нотатки";
 "Tools" = "Інструменти";
@@ -503,10 +450,7 @@
 "Volume" = "Гучність";
 "Waits for your answer" = "Чекає на відповідь";
 "Weather" = "Погода";
-"Week" = "Тиждень";
 "What are we waiting for?" = "На що чекаємо?";
-"What wins when several things are on at once is set on the Activity tab." = "Що показувати, коли триває одразу кілька справ, налаштовується на вкладці «Активність».";
-"When Nothing Is Going On" = "Коли нічого не відбувається";
 "Whole Screen" = "На весь екран";
 "Widen the Folded Notch" = "Розширювати закритий чубчик";
 "Words later" = "Текст пізніше";
@@ -520,3 +464,86 @@
 "Gold" = "Золото";
 "Silver" = "Срібло";
 "Copied text and pictures show up here" = "Тут зʼявиться все, що ти копіюєш";
+"%@ at %@ falls into an outage" = "%@ о %@ припадає на відключення";
+"2 hours" = "2 години";
+"24 hours" = "24 години";
+"A name or a ticker" = "Назва або тикер";
+"Add Files" = "Додати файли";
+"Always" = "Завжди";
+"Basics" = "Основні";
+"Behavior" = "Поведінка";
+"Browser" = "Браузер";
+"Change the format" = "Змінити формат";
+"Characters: %d" = "Знаків: %d";
+"Choose Currencies" = "Вибрати валюти";
+"Colors" = "Кольори";
+"Comes back at %@" = "Увімкнуть о %@";
+"Disk" = "Диск";
+"Earlier" = "Раніше";
+"Edit" = "Редагувати";
+"Faster" = "Швидше";
+"File" = "Файл";
+"Fold" = "Згорнути";
+"Fold the Notch and Look" = "Закрити чубчик і подивитися";
+"For music, timers and the display above" = "Для музики, таймерів і показу вище";
+"From open-meteo.com, free and without an account. Your location is not asked for." = "Дані open-meteo.com, безкоштовно й без акаунта. Місцезнаходження не запитується.";
+"Goes off at %@, back at %@" = "Вимкнуть о %@, увімкнуть о %@";
+"Goes off tomorrow at %@, back at %@" = "Вимкнуть завтра о %@, увімкнуть о %@";
+"Happening Now" = "Зараз триває";
+"Hides mail, clipboard, notes and meetings" = "Ховає пошту, буфер, нотатки й зустрічі";
+"Higher" = "Вище";
+"Home Tiles" = "Плитки головної";
+"How Long" = "Скільки";
+"Into the Tray" = "У лоток";
+"Keep at hand" = "Тримати під рукою";
+"Lap" = "Коло";
+"Larger Text" = "Більший текст";
+"Later" = "Пізніше";
+"Link" = "Посилання";
+"Links" = "Посилання";
+"Lower" = "Нижче";
+"My Script" = "Мій текст";
+"New task, a time if there is one: 18:00" = "Нове завдання, можна з часом: 18:00";
+"No" = "Ні";
+"No meetings on this day" = "Цього дня зустрічей немає";
+"No power for another %@" = "Світла не буде ще %@";
+"Nothing found" = "Нічого не знайдено";
+"Nothing here yet. Press Add and pick what to follow." = "Поки порожньо. Натисни «Додати» й вибери, за чим стежити.";
+"Now" = "Зараз";
+"Open on Hover" = "Відкривати при наведенні";
+"Panel Background" = "Тло панелі";
+"Picture" = "Картинка";
+"Pictures" = "Картинки";
+"Pinned" = "Закріплені";
+"Pinned in the notch" = "Закріплено в чубчику";
+"Power for another %@" = "Світло є ще %@";
+"Press a file to send it or change its format; ⌘-click picks several. Drag one out to use it." = "Натисни на файл, щоб надіслати його або змінити формат; ⌘-клік вибирає кілька. Щоб забрати файл, витягни його.";
+"Press to hide or show, drag to rearrange" = "Натискання ховає й повертає, перетягування змінює порядок";
+"Privacy Mode" = "Режим приватності";
+"Reset" = "Скинути";
+"Search" = "Пошук";
+"Send to a device nearby" = "Надіслати на пристрій поруч";
+"Show a warning" = "Показати попередження";
+"Show how it looks" = "Показати, як це виглядає";
+"Slower" = "Повільніше";
+"Smaller Text" = "Менший текст";
+"Standby" = "Очікування";
+"Start" = "Старт";
+"Symbol and Color" = "Значок і колір";
+"The agent waits for a task" = "Агент чекає на завдання";
+"The first line that is on shows in the folded notch" = "У закритому чубчику видно перший увімкнений рядок";
+"The power goes off soon" = "Скоро вимкнуть світло";
+"The schedule has no more outages" = "У графіку більше немає відключень";
+"The schedule is being loaded" = "Графік завантажується";
+"To the Beginning" = "На початок";
+"Try" = "Перевірити";
+"Until %@" = "До %@";
+"When off, the notch opens only with a click or a shortcut" = "Якщо вимкнути, чубчик відкривається лише кліком або клавішами";
+"Words" = "Текст";
+"Your Own Shade" = "Свій відтінок";
+"h" = "год";
+"is" = "це";
+"min" = "хв";
+"or until" = "або до";
+"project %@" = "проєкт %@";
+"up to %@" = "до %@";

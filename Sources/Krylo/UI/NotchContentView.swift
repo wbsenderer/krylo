@@ -146,69 +146,11 @@ struct NotchContentView: View {
     // This strip sits directly on top of the menu bar. Menu bar utilities such
     // as Ice watch for clicks there with a global event monitor — a passive
     // observer that sees the click no matter which window consumes it — so
-    // clicking here toggles them as a side effect. Nothing interactive goes in
-    // this row; the tab switcher lives in the rail below.
+    // clicking here toggles them as a side effect. Nothing goes in this row;
+    // the tabs and the buttons live on the dock below.
 
     private var header: some View {
-        HStack(spacing: 0) {
-            if isOpen {
-                Text(vm.tab.title.uppercased())
-                    .font(.system(size: 9, weight: .semibold))
-                    .tracking(0.8)
-                    .foregroundStyle(Theme.tertiary)
-                    .padding(.leading, 16)
-                    .id(vm.tab)
-                    .transition(.opacity)
-            }
-            Spacer(minLength: 0)
-            Color.clear.frame(width: panel.geometry.notchSize.width, height: 1)
-            Spacer(minLength: 0)
-            if isOpen {
-                trailing
-                    .padding(.trailing, 16)
-                    .transition(.opacity)
-            }
-        }
-        .frame(height: panel.geometry.notchSize.height)
-    }
-
-    @ViewBuilder
-    private var trailing: some View {
-        switch vm.tab {
-        case .media:
-            Text(vm.media.sourceName ?? "")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(Theme.tertiary)
-        case .shelf:
-            counter(vm.shelf.items.count)
-        case .clipboard:
-            counter(vm.clipboard.items.count)
-        case .snippets:
-            counter(vm.snippets.items.count)
-        case .calendar:
-            if let next = vm.calendar.next {
-                Text(CalendarPane.countdown(to: next, from: vm.calendar.now))
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(next.isRunning ? Color.white.opacity(0.8) : Theme.tertiary)
-            }
-        case .notes:
-            NotesCounter(notes: vm.notes)
-        case .mail:
-            MailUnreadCounter(mail: vm.mail)
-        default:
-            // The pane shows its own numbers big; a copy here would only
-            // compete with them.
-            EmptyView()
-        }
-    }
-
-    @ViewBuilder
-    private func counter(_ value: Int) -> some View {
-        if value > 0 {
-            Text("\(value)")
-                .font(.system(size: 10, weight: .medium).monospacedDigit())
-                .foregroundStyle(Theme.tertiary)
-        }
+        Color.clear.frame(height: panel.geometry.notchSize.height)
     }
 
     // MARK: - Body
@@ -248,7 +190,7 @@ struct NotchContentView: View {
         case .home:
             HomePane(vm: vm, open: { panel.select($0) })
         case .media:
-            MediaPane(media: vm.media, lyrics: vm.lyrics, openStage: { vm.stage.show() })
+            MediaPane(media: vm.media, lyrics: vm.lyrics, sound: vm.sound, openStage: { vm.stage.show() })
         case .calendar:
             CalendarPane(calendar: vm.calendar, privacy: vm.privacy, wantsKeyboard: $panel.wantsKeyboard)
         case .tasks:
@@ -268,7 +210,7 @@ struct NotchContentView: View {
         case .mail:
             MailPane(mail: vm.mail, privacy: vm.privacy)
         case .power:
-            PowerPane(power: vm.power)
+            PowerPane(power: vm.power, calendar: vm.calendar)
         case .translate:
             TranslatePane(translator: vm.translator, wantsKeyboard: $panel.wantsKeyboard)
         case .teleprompter:
@@ -281,22 +223,6 @@ struct NotchContentView: View {
             ActivityPane(vm: vm)
         case .agent:
             AgentPane(agent: vm.agent)
-        }
-    }
-}
-
-/// Watches the note store itself rather than reading through the view model:
-/// notes are born and deleted inside the pane while this counter is on
-/// screen, and the view model deliberately does not forward keystroke-driven
-/// stores.
-private struct NotesCounter: View {
-    @ObservedObject var notes: NoteStore
-
-    var body: some View {
-        if !notes.notes.isEmpty {
-            Text("\(notes.notes.count)")
-                .font(.system(size: 10, weight: .medium).monospacedDigit())
-                .foregroundStyle(Theme.tertiary)
         }
     }
 }
@@ -329,12 +255,13 @@ private struct Dock: View {
                 .frame(width: 1, height: 18)
                 .padding(.horizontal, 4)
             if vm.tab == .home {
-                control("square.grid.2x2.fill", on: vm.isEditingHome, help: localized("Arrange Tiles")) {
+                control("square.grid.2x2", on: vm.isEditingHome, help: localized("Arrange Tiles")) {
                     withAnimation(Theme.openAnimation) { vm.isEditingHome.toggle() }
                 }
             }
-            control("pin.fill", on: panel.isKept, help: localized("Keep Open")) { panel.isKept.toggle() }
-            control("gearshape.fill", on: vm.isShowingSettings, help: localized("Settings")) {
+            PrivacyEye(privacy: vm.privacy)
+            control("pin", on: panel.isKept, help: localized("Keep Open")) { panel.isKept.toggle() }
+            control("gearshape", on: vm.isShowingSettings, help: localized("Settings")) {
                 SettingsWindow.shared.toggle(vm: vm)
             }
         }
@@ -359,7 +286,7 @@ private struct Dock: View {
         return Button { panel.select(tab) } label: {
             HStack(spacing: 6) {
                 Image(systemName: tab.symbol)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 13.5, weight: .medium))
                 if on {
                     Text(tab.title)
                         .font(.system(size: 12.5, weight: .semibold))
@@ -402,5 +329,24 @@ private struct Dock: View {
         }
         .buttonStyle(.plain)
         .help(help)
+    }
+}
+
+/// Covers every section that can be covered, or uncovers them — the switch
+/// for a screen about to be shared.
+private struct PrivacyEye: View {
+    @ObservedObject var privacy: PrivacyMode
+    @Environment(\.krAccent) private var accent
+
+    var body: some View {
+        Button { privacy.setCoveringAll(!privacy.coversAll) } label: {
+            Image(systemName: privacy.coversAll ? "eye.slash" : "eye")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(privacy.coversAny ? accent : Color.white.opacity(0.55))
+                .frame(width: 32, height: 32)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help(localized("Hide Contents"))
     }
 }

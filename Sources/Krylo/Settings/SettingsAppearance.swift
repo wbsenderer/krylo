@@ -5,7 +5,6 @@ import SwiftUI
 extension SettingsPane {
     /// A slider under the glow switch; dimmed while there is no glow to tune.
     func glowSlider(
-        symbol: String,
         title: String,
         value: Binding<Double>,
         range: ClosedRange<Double>,
@@ -14,24 +13,23 @@ extension SettingsPane {
     ) -> some View {
         let active = config.liveActivity && config.notchGlow != NotchGlow.Style.off.rawValue
         return HStack(spacing: 11) {
-            Image(systemName: symbol)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Theme.secondary)
-                .frame(width: 22)
             Text(title)
-                .font(.system(size: 13.5, weight: .medium))
+                .font(.system(size: 14))
                 .foregroundStyle(.white)
             Spacer(minLength: 8)
-            Slider(value: value, in: range, step: step)
+            // Rounded by hand: given a step, the slider draws a tick for each.
+            Slider(value: Binding(
+                get: { value.wrappedValue },
+                set: { value.wrappedValue = ($0 / step).rounded() * step }
+            ), in: range)
                 .controlSize(.small)
                 .frame(width: 170)
             Text(verbatim: label)
-                .font(.system(size: 13, weight: .medium, design: .monospaced))
+                .font(.system(size: 13, weight: .medium).monospacedDigit())
                 .foregroundStyle(Theme.secondary)
                 .frame(width: 84, alignment: .trailing)
         }
-        .padding(.horizontal, 12)
-        .frame(height: 38)
+        .frame(minHeight: 44)
         .disabled(!active)
         .opacity(active ? 1 : 0.4)
     }
@@ -40,26 +38,22 @@ extension SettingsPane {
     var companionRow: some View {
         let current = NotchCompanion.current
         return HStack(spacing: 11) {
-            Image(systemName: "figure.dance")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Theme.secondary)
-                .frame(width: 22)
             Text(localized("Left of Notch"))
-                .font(.system(size: 13.5, weight: .medium))
+                .font(.system(size: 14))
                 .foregroundStyle(.white)
             Spacer(minLength: 8)
-            HStack(spacing: 3) {
+            HStack(spacing: 6) {
                 ForEach(NotchCompanion.allCases) { option in
                     let selected = option == current
                     Button {
                         config.notchCompanion = option.rawValue
                     } label: {
                         Text(option.title)
-                            .font(.system(size: 12.5, weight: .medium))
-                            .foregroundStyle(selected ? Color.white : Theme.secondary)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(selected ? Look.ink : Color.white)
                             .padding(.horizontal, 8)
-                            .frame(height: 27)
-                            .background(Capsule().fill(selected ? Look.control : Color.clear))
+                            .frame(height: 30)
+                            .background(Capsule().fill(selected ? accent : Look.chip))
                             .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
@@ -68,33 +62,28 @@ extension SettingsPane {
             .disabled(!config.liveActivity)
             .opacity(config.liveActivity ? 1 : 0.4)
         }
-        .padding(.horizontal, 12)
-        .frame(height: 38)
+        .frame(minHeight: 44)
     }
 
     var glowRow: some View {
         let current = NotchGlow.Style(rawValue: config.notchGlow) ?? .cover
         return HStack(spacing: 11) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Theme.secondary)
-                .frame(width: 22)
             Text(localized("Notch Glow"))
-                .font(.system(size: 13.5, weight: .medium))
+                .font(.system(size: 14))
                 .foregroundStyle(.white)
             Spacer(minLength: 8)
-            HStack(spacing: 3) {
+            HStack(spacing: 6) {
                 ForEach(NotchGlow.Style.allCases) { style in
                     let selected = style == current
                     Button {
                         config.notchGlow = style.rawValue
                     } label: {
                         Text(style.title)
-                            .font(.system(size: 12.5, weight: .medium))
-                            .foregroundStyle(selected ? Color.white : Theme.secondary)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(selected ? Look.ink : Color.white)
                             .padding(.horizontal, 8)
-                            .frame(height: 27)
-                            .background(Capsule().fill(selected ? Look.control : Color.clear))
+                            .frame(height: 30)
+                            .background(Capsule().fill(selected ? accent : Look.chip))
                             .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
@@ -103,8 +92,7 @@ extension SettingsPane {
             .disabled(!config.liveActivity)
             .opacity(config.liveActivity ? 1 : 0.4)
         }
-        .padding(.horizontal, 12)
-        .frame(height: 38)
+        .frame(minHeight: 44)
     }
 
     /// The symbols on offer, then the user's own picture if there is one, then
@@ -123,7 +111,7 @@ extension SettingsPane {
                             .renderingMode(.template)
                     } else {
                         Image(systemName: symbol)
-                            .font(.system(size: 13.5, weight: .medium))
+                            .font(.system(size: 14))
                     }
                 }
             }
@@ -158,7 +146,7 @@ extension SettingsPane {
     ) -> some View {
         Button(action: action) {
             label()
-                .foregroundStyle(selected ? Color.white : Theme.secondary)
+                .foregroundStyle(selected ? Look.ink : Color.white)
                 .frame(width: 32, height: 30)
                 .background(
                     RoundedRectangle(cornerRadius: 6, style: .continuous)

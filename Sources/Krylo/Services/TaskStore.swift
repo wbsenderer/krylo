@@ -8,6 +8,8 @@ struct TaskItem: Identifiable, Codable, Equatable {
     var later = false
     var done = false
     var created = Date()
+    /// "18:00", taken out of what was typed.
+    var time: String?
 }
 
 /// A short list of things to do, kept in `tasks.json`.
@@ -52,9 +54,23 @@ final class TaskStore: ObservableObject {
     func add(_ title: String) {
         let text = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
-        items.insert(TaskItem(title: text, color: color, later: filter == .week), at: 0)
+        let (title, time) = Self.split(text)
+        items.append(TaskItem(title: title, color: color, later: filter == .week, time: time))
         if filter == .done { filter = .today }
         save()
+    }
+
+    /// "Call John 18:30" → the task and its hour. Left alone when the hour is
+    /// all there is.
+    nonisolated static func split(_ text: String) -> (title: String, time: String?) {
+        guard let range = text.range(of: #"(?<!\d)([01]?\d|2[0-3]):[0-5]\d(?!\d)"#, options: .regularExpression) else {
+            return (text, nil)
+        }
+        let time = String(text[range])
+        var rest = text
+        rest.removeSubrange(range)
+        let title = rest.split(separator: " ").joined(separator: " ")
+        return title.isEmpty ? (text, nil) : (title, time)
     }
 
     func toggle(_ id: TaskItem.ID) {

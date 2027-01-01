@@ -1,124 +1,70 @@
 import Carbon.HIToolbox
 import SwiftUI
 
-/// Settings → Tabs: the dock as a list. Drag a row to move it; the switch
-/// hides a tab without losing its place, and stops what it does in the
-/// background. The number is the ⌥-key that opens it.
+/// Settings → Tabs: the dock as cards. Press one to switch the tab off and on —
+/// off also stops what it does in the background. Drag one onto another to
+/// take its place. The mark is the key that opens it.
 struct TabOrderEditor: View {
     @ObservedObject var vm: NotchViewModel
     @ObservedObject private var config = ConfigStore.shared
-    /// The row (or the end) a drag is hovering over, to draw the gap.
-    @State private var target: String?
+    /// The card a drag is hovering over.
+    @State private var target: NotchViewModel.Tab?
     @Environment(\.krAccent) private var accent
 
-    private typealias Tab = NotchViewModel.Tab
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Text(localized("Drag to change the order in the dock"))
-                    .font(.system(size: 13))
-                    .foregroundStyle(Look.text2)
-                Spacer(minLength: 8)
-                if vm.tabOrder != Tab.allCases {
-                    Button(localized("Reset Order")) { vm.resetTabOrder() }
-                        .buttonStyle(PillButtonStyle(height: 28))
+        LazyVGrid(columns: SwitchCard.columns, spacing: 9) {
+            ForEach(vm.tabOrder) { tab in
+                SwitchCard(
+                    symbol: tab.symbol, title: tab.title, on: vm.isVisible(tab), badge: key(of: tab),
+                    fixed: !tab.canHide
+                ) {
+                    if tab.canHide { vm.setVisible(tab, !vm.isVisible(tab)) }
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(target == tab ? accent : Color.clear, lineWidth: 3)
+                }
+                .draggable(tab.rawValue) {
+                    Label(tab.title, systemImage: tab.symbol)
+                        .font(.system(size: 13, weight: .semibold))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(Capsule().fill(Look.control))
+                        .foregroundStyle(.white)
+                }
+                .dropDestination(for: String.self) { items, _ in
+                    target = nil
+                    guard let raw = items.first, let moved = NotchViewModel.Tab(rawValue: raw) else { return false }
+                    withAnimation(Theme.openAnimation) { place(moved, at: tab) }
+                    return true
+                } isTargeted: { over in
+                    if over { target = tab } else if target == tab { target = nil }
                 }
             }
-            VStack(spacing: 0) {
-                ForEach(vm.tabOrder) { tab in
-                    row(tab)
-                }
-                // The end, so a tab can be dropped last.
-                Color.clear
-                    .frame(height: 18)
-                    .contentShape(Rectangle())
-                    .overlay(alignment: .top) { if target == "end" { gap } }
-                    .dropDestination(for: String.self) { items, _ in
-                        drop(items, before: nil)
-                    } isTargeted: { hovering in
-                        hover("end", hovering)
-                    }
-            }
-            .padding(6)
-            .tile()
         }
-    }
-
-    private func row(_ tab: Tab) -> some View {
-        HStack(spacing: 11) {
-            Image(systemName: "line.3.horizontal")
-                .font(.system(size: 12, weight: .semibold))
+        HStack {
+            Text(localized("Press to hide or show, drag to rearrange"))
+                .font(.system(size: 13))
                 .foregroundStyle(Look.text2)
-            Image(systemName: tab.symbol)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Look.text2)
-                .frame(width: 22)
-            Text(verbatim: tab.title)
-                .font(.system(size: 13.5, weight: .medium))
-                .foregroundStyle(.white)
-                .lineLimit(1)
-            Spacer(minLength: 4)
-            if config.hotkeyTabModifiers != 0, let number = vm.hotkeyNumber(of: tab) {
-                Text(verbatim: Shortcut.symbols(config.hotkeyTabModifiers) + number)
-                    .font(.system(size: 12, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(Look.text2)
-                    .padding(.horizontal, 7)
-                    .frame(height: 21)
-                    .background(RoundedRectangle(cornerRadius: 6).fill(Look.control))
-            }
-            if tab.canHide {
-                Toggle("", isOn: Binding(
-                    get: { vm.isVisible(tab) },
-                    set: { vm.setVisible(tab, $0) }
-                ))
-                .toggleStyle(NotchToggleStyle())
-                .labelsHidden()
+            Spacer(minLength: 8)
+            if vm.tabOrder != NotchViewModel.Tab.allCases {
+                Button(localized("Reset Order")) { vm.resetTabOrder() }
+                    .buttonStyle(PillButtonStyle(height: 30))
             }
         }
-        .padding(.horizontal, 10)
-        .frame(height: 38)
-        .contentShape(Rectangle())
-        .opacity(vm.isVisible(tab) ? 1 : 0.5)
-        .overlay(alignment: .top) { if target == tab.rawValue { gap } }
-        .draggable(tab.rawValue) {
-            Label(tab.title, systemImage: tab.symbol)
-                .font(.system(size: 13, weight: .medium))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(Capsule().fill(Look.control))
-                .foregroundStyle(.white)
-        }
-        .dropDestination(for: String.self) { items, _ in
-            drop(items, before: tab)
-        } isTargeted: { hovering in
-            hover(tab.rawValue, hovering)
-        }
     }
 
-    /// Where the dragged tab will land: a line above the row it goes before.
-    private var gap: some View {
-        Capsule()
-            .fill(accent)
-            .frame(height: 2)
-            .padding(.horizontal, 6)
-            .offset(y: -1)
-            .allowsHitTesting(false)
+    private func key(of tab: NotchViewModel.Tab) -> String? {
+        guard config.hotkeyTabModifiers != 0, let number = vm.hotkeyNumber(of: tab) else { return nil }
+        return Shortcut.symbols(config.hotkeyTabModifiers) + number
     }
 
-    private func hover(_ id: String, _ hovering: Bool) {
-        if hovering {
-            target = id
-        } else if target == id {
-            target = nil
-        }
-    }
-
-    private func drop(_ items: [String], before anchor: Tab?) -> Bool {
-        target = nil
-        guard let raw = items.first, let tab = Tab(rawValue: raw) else { return false }
-        withAnimation(Theme.contentAnimation) { vm.moveTab(tab, before: anchor) }
-        return true
+    /// Where the other card stands, whichever way it came from.
+    private func place(_ tab: NotchViewModel.Tab, at anchor: NotchViewModel.Tab) {
+        let order = vm.tabOrder
+        guard let from = order.firstIndex(of: tab), let to = order.firstIndex(of: anchor), from != to else { return }
+        let next = from < to ? order.index(after: to) : to
+        vm.moveTab(tab, before: next < order.count ? order[next] : nil)
     }
 }
 
@@ -145,7 +91,7 @@ struct ShortcutRecorder: View {
                 .padding(.horizontal, 12)
                 .frame(minWidth: 84)
                 .frame(height: 27)
-                .background(Capsule().fill(recording ? accent : Look.control))
+                .background(Capsule().fill(recording ? accent : Look.chip))
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)

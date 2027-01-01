@@ -11,6 +11,9 @@ struct NotchEvent: Equatable {
     let title: String
     var detail = ""
     var progress: Double?
+
+    /// Whether the detail is a word or a number that fits beside the cutout.
+    var short: Bool { detail.count <= 11 }
 }
 
 /// Watches for such moments. Nothing here polls: the system calls back.

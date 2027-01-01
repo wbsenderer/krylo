@@ -82,7 +82,7 @@ struct NotesPane: View {
     // MARK: - List
 
     private var list: some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 6) {
             Button {
                 notes.add()
                 // A note created by hand is uncovered from the start: it is
@@ -94,24 +94,15 @@ struct NotesPane: View {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "plus")
-                        .font(.system(size: 12, weight: .semibold))
-                    Text("New Note")
-                        .font(.system(size: 12.5, weight: .medium))
+                    Text(localized("Note"))
                 }
-                .foregroundStyle(Theme.secondary)
                 .frame(maxWidth: .infinity)
-                .frame(height: 24)
-                .background(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(Theme.surface)
-                )
-                .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PillButtonStyle(prominent: true, height: 34))
             .pointerStyle(.default)
 
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 3) {
+                VStack(spacing: 6) {
                     ForEach(notes.ordered) { note in
                         NoteRow(
                             note: note,
@@ -194,11 +185,8 @@ struct NotesPane: View {
                 if selectedHidden { editorCover }
             }
         }
-        .padding(10)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Theme.surface)
-        )
+        .padding(13)
+        .tile(18)
     }
 
     // MARK: - Toolbar
@@ -409,9 +397,9 @@ private struct NoteRow: View {
                 )
             } else {
                 Text(preview)
-                    .font(.system(size: 12.5, weight: isSelected ? .medium : .regular))
+                    .font(.system(size: 13, weight: .semibold))
                     .strikethrough(note.isDone, color: Theme.tertiary)
-                    .foregroundStyle(note.isDone ? Theme.tertiary : (isSelected ? .white : Theme.secondary))
+                    .foregroundStyle(note.isDone ? Theme.tertiary : Color.white)
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
@@ -451,12 +439,9 @@ private struct NoteRow: View {
                 .help(localized("Delete"))
             }
         }
-        .padding(.horizontal, 8)
-        .frame(height: 26)
-        .background(
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .fill(isSelected ? Theme.surfaceHover : hovering ? Theme.surface : .clear)
-        )
+        .padding(.horizontal, 11)
+        .frame(height: 38)
+        .tile(13, selected: isSelected || hovering)
         .contentShape(Rectangle())
         .onTapGesture(perform: select)
         .onHover { hovering = $0 }

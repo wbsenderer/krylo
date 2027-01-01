@@ -72,7 +72,7 @@ struct TourHands {
         let tabs = vm.dockTabs
         let index = tabs.firstIndex(of: tab) ?? 0, current = tabs.firstIndex(of: vm.tab) ?? 0
         let y = state.openBodySize.height + NotchGeometry.dockGap + NotchGeometry.dockHeight / 2
-        let controls: CGFloat = vm.tab == .home ? 3 : 2
+        let controls: CGFloat = vm.tab == .home ? 4 : 3
         let name = (vm.tab.title as NSString)
             .size(withAttributes: [.font: NSFont.systemFont(ofSize: 12.5, weight: .semibold)]).width
         let wide = name + 6 + 16 + 26

@@ -57,14 +57,18 @@ struct StandbyWing: View {
         case .clock:
             TimelineView(.everyMinute) { context in
                 if side == .left {
-                    WingText(NotchDates.short.string(from: context.date).tidyDate)
+                    WingText(NotchDates.short.string(from: context.date).replacingOccurrences(of: ".", with: ""))
                 } else {
                     WingText(NotchDates.time.string(from: context.date))
                 }
             }
         case .date:
-            TimelineView(.everyMinute) { context in
-                WingText((side == .left ? NotchDates.weekday : NotchDates.day).string(from: context.date).tidyDate)
+            if side == .left {
+                WingSymbol(name: "calendar")
+            } else {
+                TimelineView(.everyMinute) { context in
+                    WingText(NotchDates.day.string(from: context.date))
+                }
             }
         case .weather: WeatherWing(weather: vm.weather, side: side)
         case .events: MeetingWing(calendar: vm.calendar, side: side)
@@ -85,22 +89,14 @@ enum NotchDates {
         formatter.dateFormat = "HH:mm"
         return formatter
     }()
-    static let short = make("EEEd")
-    static let weekday = make("EEE")
-    static let day = make("dMMM")
+    static let short = make("EEEdMMM")
+    static let day = make("dMMMM")
 
     private static func make(_ template: String) -> DateFormatter {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: appLanguage)
         formatter.setLocalizedDateFormatFromTemplate(template)
         return formatter
-    }
-}
-
-extension String {
-    /// "чт, 10" → "Чт 10".
-    var tidyDate: String {
-        replacingOccurrences(of: ".", with: "").replacingOccurrences(of: ",", with: "").sentenceCased
     }
 }
 
@@ -154,7 +150,7 @@ private struct MeetingWing: View {
 
     var body: some View {
         if side == .left {
-            WingSymbol(name: "calendar", color: Look.sky)
+            WingSymbol(name: "calendar")
         } else {
             WingText(calendar.next.map { NotchDates.time.string(from: $0.start) } ?? "—")
         }
@@ -167,7 +163,7 @@ private struct TasksWing: View {
 
     var body: some View {
         if side == .left {
-            WingSymbol(name: "checklist", color: Look.mint)
+            WingSymbol(name: "checkmark", color: Look.mint)
         } else {
             WingText("\(tasks.left)")
         }
@@ -181,9 +177,17 @@ private struct LoadWing: View {
 
     var body: some View {
         if side == .left {
-            WingSymbol(name: kind.symbol)
+            WingSymbol(name: kind.symbol, color: tint)
         } else {
             WingText(value.map { "\(Int(($0 * 100).rounded()))%" } ?? "—")
+        }
+    }
+
+    private var tint: Color {
+        switch kind {
+        case .cpu: Color(red: 1, green: 0.54, blue: 0.45)
+        case .memory: Color(red: 0.79, green: 0.65, blue: 1)
+        default: Color(red: 0.65, green: 0.86, blue: 0.42)
         }
     }
 
@@ -199,23 +203,28 @@ private struct LoadWing: View {
 private struct PowerWing: View {
     @ObservedObject var power: PowerStore
     let side: StandbyWing.Side
+    @Environment(\.krAccent) private var accent
 
     var body: some View {
-        switch power.phase(at: max(Date(), power.now)) {
-        case .off(let outage):
-            if side == .left {
-                WingSymbol(name: "bolt.slash.fill", color: Look.bad)
-            } else {
-                WingText(PowerStore.clock.string(from: outage.end), color: Look.good)
+        // How long until it flips, by the minute.
+        TimelineView(.everyMinute) { context in
+            let now = max(context.date, power.now)
+            switch power.phase(at: now) {
+            case .off(let outage):
+                if side == .left {
+                    WingSymbol(name: "bolt.slash.fill", color: Look.bad)
+                } else {
+                    WingText(PowerWords.left(until: outage.end, from: now))
+                }
+            case .on(let next):
+                if side == .left {
+                    WingSymbol(name: "bolt.fill", color: accent)
+                } else {
+                    WingText(next.map { PowerWords.left(until: $0.start, from: now) } ?? "—")
+                }
+            case .unknown:
+                if side == .left { WingSymbol(name: "bolt.fill", color: Look.text2) } else { WingText("—") }
             }
-        case .on(let next):
-            if side == .left {
-                WingSymbol(name: "bolt.fill", color: Look.good)
-            } else {
-                WingText(next.map { PowerStore.clock.string(from: $0.start) } ?? "—")
-            }
-        case .unknown:
-            if side == .left { WingSymbol(name: "bolt.fill", color: Look.text2) } else { WingText("—") }
         }
     }
 }
@@ -229,12 +238,9 @@ private struct FinanceWing: View {
         let asset = finance.assets.first { $0.symbol == config.financePin } ?? finance.assets.first
         let quote = asset.flatMap { finance.quotes[$0.symbol] }
         if side == .left {
-            WingText(asset?.short ?? "—")
+            WingText(asset?.title ?? "—")
         } else {
-            WingText(
-                quote.map(FinanceStore.change)?.replacingOccurrences(of: " %", with: "%") ?? "—",
-                color: (quote?.change ?? 0) >= 0 ? Look.good : Look.bad
-            )
+            WingText(quote.map(FinanceStore.price) ?? "—")
         }
     }
 }
