@@ -9,6 +9,12 @@ struct NotchContentView: View {
     @ObservedObject private var config = ConfigStore.shared
     /// Bright colour of the current cover, for "accent from the cover".
     @State private var coverAccent: Color?
+    #if TOUR
+    @ObservedObject private var lab = TourLab.shared
+    private var v: Int { lab.variant }
+    #else
+    private let v = 0
+    #endif
 
     private var accent: Color {
         if config.accentFromCover, let coverAccent { return coverAccent }
@@ -50,11 +56,12 @@ struct NotchContentView: View {
 
     var body: some View {
         VStack(spacing: NotchGeometry.dockGap) {
-            plate
+            plate.allowsHitTesting(v != 1)
             if isOpen {
-                Dock(vm: vm, panel: panel)
-                    .frame(maxWidth: panel.openFootprint.width)
-                    .transition(.opacity.combined(with: .offset(y: -18)))
+                Dock(vm: vm, panel: panel, v: v)
+                    .frame(maxWidth: v == 2 ? nil : panel.openFootprint.width)
+                    .zIndex(v == 3 ? 1 : 0)
+                    .transition(v == 4 ? .identity : .opacity.combined(with: .offset(y: -18)))
             }
         }
         .padding(.top, panel.topInset)
@@ -63,8 +70,8 @@ struct NotchContentView: View {
         .environment(\.tileOpacity, config.tileOpacity)
         .tint(accent)
         .animation(Theme.openAnimation, value: isOpen)
-        .animation(Theme.openAnimation, value: size)
-        .animation(Theme.paneAnimation, value: vm.tab)
+        .animation(v == 5 ? nil : Theme.openAnimation, value: size)
+        .animation(v == 5 ? nil : Theme.paneAnimation, value: vm.tab)
         .onAppear { readCover(vm.media.artwork) }
         .onChange(of: vm.media.artwork) { _, image in readCover(image) }
     }
@@ -237,6 +244,7 @@ struct NotchContentView: View {
 private struct Dock: View {
     @ObservedObject var vm: NotchViewModel
     @ObservedObject var panel: PanelState
+    var v = 0
     @Environment(\.krAccent) private var accent
 
     @State private var hovered: NotchViewModel.Tab?
@@ -268,9 +276,9 @@ private struct Dock: View {
         .padding(.horizontal, 5)
         .frame(height: NotchGeometry.dockHeight)
         .background(Capsule().fill(Color.black))
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
-        .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
-        .animation(Theme.openAnimation, value: vm.tab)
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.07), lineWidth: 1).allowsHitTesting(v != 6))
+        .shadow(color: .black.opacity(v == 7 ? 0 : 0.35), radius: 10, y: 4)
+        .animation(v == 7 ? nil : Theme.openAnimation, value: vm.tab)
         // Moving to another icon cancels the pending one, so sweeping across
         // the dock settles on the last icon only.
         .task(id: hovered) {

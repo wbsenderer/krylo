@@ -181,7 +181,7 @@ jobs:
           export METAL_ERROR_MODE=3 METAL_WARNING_MODE=3 MTL_DEBUG_LAYER_ERROR_MODE=nslog
           KRYLO_TOUR="$SHOTS" build/Krylo.app/Contents/MacOS/Krylo >"$SHOTS/log.txt" 2>&1 &
           PID=$!
-          for _ in $(seq 1 420); do
+          for _ in $(seq 1 600); do
             kill -0 "$PID" 2>/dev/null || break
             sleep 1
           done

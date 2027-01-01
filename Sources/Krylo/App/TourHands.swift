@@ -2,6 +2,12 @@
 import AppKit
 import SwiftUI
 
+@MainActor
+final class TourLab: ObservableObject {
+    static let shared = TourLab()
+    @Published var variant = 0
+}
+
 /// The second half of the tour: real mouse and key events, and whether the
 /// app did what was asked. Coordinates are points from the top centre of the
 /// screen, read off the screenshots.
@@ -108,33 +114,27 @@ struct TourHands {
     }
 
     /// What gets in the way of a press on the dock.
-    private func lab(_ name: String) async {
-        guard let panel, let screen = NSScreen.screens.first else { return }
+    private func lab(_ variant: Int) async {
+        TourLab.shared.variant = variant
         vm.tab = .home
-        await Tour.pause(1.2)
-        var synthetic = "", real = ""
-        for tab in [NotchViewModel.Tab.media, .tasks, .countdown, .shelf, .notes, .tools] {
+        await Tour.pause(1.6)
+        var result = ""
+        for tab in [NotchViewModel.Tab.media, .tasks, .countdown, .shelf] {
             let point = dock(tab)
             await click(point.x, point.y)
-            synthetic += vm.tab == tab ? "+" : "-"
-            await Tour.pause(0.9)
+            result += vm.tab == tab ? "+" : "-"
+            await Tour.pause(1.2)
         }
-        vm.tab = .home
-        await Tour.pause(1.2)
-        for tab in [NotchViewModel.Tab.media, .tasks, .countdown, .shelf, .notes, .tools] {
-            let point = dock(tab)
-            await press(point.x, point.y)
-            await Tour.pause(0.06)
-            real += vm.tab == tab ? "+" : "-"
-            await Tour.pause(0.9)
-            real += vm.tab == tab ? "h" : "."
+        print("TRY lab \(variant): \(result)")
+        guard variant == 0 else { return }
+        for dy in stride(from: CGFloat(-60), through: 60, by: 12) {
+            vm.tab = .home
+            await Tour.pause(1.6)
+            let point = dock(.shelf)
+            await click(point.x, point.y + dy)
+            print("TRY lab   \(dy): \(vm.tab.rawValue)")
         }
-        let at = NSEvent.mouseLocation
-        let top = NSWindow.windowNumber(at: at, belowWindowWithWindowNumber: 0)
-        let owner = NSApp.windows.first { $0.windowNumber == top }.map { String(describing: Swift.type(of: $0)) } ?? "another app"
-        print("TRY lab \(name): synthetic \(synthetic) real \(real) pointer \(Int(at.x)),\(Int(screen.frame.height - at.y)) top window \(owner) ignores \(panel.ignoresMouseEvents) open \(state()?.isOpen ?? false) body \(state()?.openBodySize ?? .zero)")
-        print("TRY     windows", NSApp.windows.filter(\.isVisible).map { "\(Swift.type(of: $0)) \($0.level.rawValue)" })
-        await Tour.shoot("91-lab-\(name)", folder)
+        fflush(stdout)
     }
 
     func run() async {
@@ -154,10 +154,8 @@ struct TourHands {
         await Tour.pause(0.3)
         if state()?.isOpen != true { open() }
 
-        await lab("playing")
-        vm.media.pretend(playing: false)
-        await lab("paused")
-        vm.media.pretend(playing: true)
+        for variant in 0...7 { await lab(variant) }
+        TourLab.shared.variant = 0
 
         // Home.
         vm.tab = .home
