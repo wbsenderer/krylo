@@ -154,3 +154,38 @@ jobs:
         # пройдя все шаги выше зелёными. На раннере ничего не играет, поэтому
         # проверяется только то, что на "get" приходит валидный JSON.
         run: ./Scripts/test-helper.sh
+
+  screens:
+    # Собирает Krylo с «экскурсией» (-D TOUR, см. App/Tour.swift), открывает
+    # каждую вкладку и снимает экран. Снимки — в артефактах прогона: вид
+    # панели тестом не проверишь, а посмотреть на него без Мака можно.
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: .build
+          key: screens-${{ runner.os }}-${{ github.sha }}
+          restore-keys: screens-${{ runner.os }}-
+      - name: Сборка с экскурсией
+        run: SWIFT_FLAGS="-Xswiftc -DTOUR" ./Scripts/bundle.sh release
+      - name: Экскурсия
+        run: |
+          SHOTS="$RUNNER_TEMP/shots"
+          mkdir -p "$SHOTS"
+          defaults write com.prspkn.krylo AppleLanguages -array ru
+          KRYLO_TOUR="$SHOTS" build/Krylo.app/Contents/MacOS/Krylo >"$SHOTS/log.txt" 2>&1 &
+          PID=$!
+          for _ in $(seq 1 240); do
+            kill -0 "$PID" 2>/dev/null || break
+            sleep 1
+          done
+          kill "$PID" 2>/dev/null || true
+          cp "$HOME/Library/Logs/DiagnosticReports"/Krylo*.ips "$SHOTS/" 2>/dev/null || true
+          ls "$SHOTS"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: shots
+          path: ${{ runner.temp }}/shots
