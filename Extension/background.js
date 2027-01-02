@@ -17,6 +17,7 @@ async function connect() {
   // start one after another.
   if (port || Date.now() - tried < 1500) return;
   tried = Date.now();
+  if (await isOff()) return;
   let opened;
   try {
     opened = chrome.runtime.connectNative(HOST);
@@ -51,6 +52,90 @@ async function heard(message) {
     }
   } else if (message.type === 'open') {
     openChat(message.id, message.path);
+  } else if (message.type === 'limits') {
+    wanted = Boolean(message.on);
+    if (!wanted) limits = null;
+    soon();
+    look();
+  }
+}
+
+// MARK: The switch
+
+async function isOff() {
+  return Boolean((await chrome.storage.local.get('off')).off);
+}
+
+/** Off means off: nothing is read on any page and nobody is connected. */
+async function switched() {
+  const off = await isOff();
+  chrome.action.setBadgeBackgroundColor({ color: '#55555e' });
+  chrome.action.setBadgeText({ text: off ? 'off' : '' });
+  if (!off) {
+    tried = 0;
+    await connect();
+    return;
+  }
+  const open = await chrome.tabs.query({ url: 'https://claude.ai/*' });
+  for (const tab of open) chrome.tabs.sendMessage(tab.id, { type: 'off' }).catch(() => {});
+  tabs.clear();
+  limits = null;
+  if (port) {
+    const last = { type: 'state', version: chrome.runtime.getManifest().version, profile: await profile() };
+    try {
+      port.postMessage({ ...last, tabs: 0, watched: null, chats: [], quiet: [], off: true });
+    } catch { /* gone already */ }
+    const leaving = port;
+    port = null;
+    // Chrome drops what is still on its way when the port closes.
+    setTimeout(() => leaving.disconnect(), 300);
+  }
+  chrome.storage.session.set({ connected: false });
+}
+
+// MARK: Limits
+
+const EVERY = 10 * 60_000;
+const QUIET = 20_000;
+/** Krylo watches the limits of this very profile. */
+let wanted = false;
+let limits = null;
+let looked = 0;
+let looking = false;
+
+/** Opens Usage for a moment in a Claude tab nobody is looking at, and closes
+ *  it again. No tab of its own: a whole Claude page would cost far more. */
+async function look() {
+  if (!wanted || !port || looking) return;
+  const now = Date.now();
+  if (limits && now - limits.at < EVERY) return;
+  if (now - looked < 2 * 60_000) return;
+  // Just left is not left: people flick between tabs.
+  const [id] = [...tabs].find(([, tab]) => !tab.visible && now - tab.hidden > QUIET) || [];
+  if (!id) return;
+  looking = true;
+  looked = now;
+  const ask = (type) => chrome.tabs.sendMessage(id, { type }).catch(() => null);
+  try {
+    if (!(await ask('look'))) return;
+    // Counted here and not on the page, whose timers run once a minute while
+    // it is in the background. Two equal answers, or the meters may still be
+    // filling.
+    let before = '';
+    for (let step = 0; step < 20; step += 1) {
+      await new Promise((done) => setTimeout(done, 1000));
+      const found = await ask('limits');
+      const text = JSON.stringify(found);
+      if (found && text === before) {
+        limits = { ...found, at: Date.now() };
+        soon();
+        break;
+      }
+      before = text;
+    }
+  } finally {
+    await ask('unlook');
+    looking = false;
   }
 }
 
@@ -123,6 +208,7 @@ async function send() {
     watched: await watched(),
     ...gather(),
   };
+  if (wanted && limits) state.limits = { ...limits, at: Math.round(limits.at / 1000) };
   const text = JSON.stringify(state);
   if (text === sent || !port) return;
   sent = text;
@@ -138,6 +224,7 @@ function soon() {
 }
 
 async function readAll() {
+  if (await isOff()) return;
   const open = await chrome.tabs.query({ url: 'https://claude.ai/*' });
   const ids = new Set(open.map((tab) => tab.id));
   for (const id of tabs.keys()) if (!ids.has(id)) tabs.delete(id);
@@ -156,10 +243,15 @@ async function readAll() {
 chrome.runtime.onMessage.addListener((message, sender) => {
   if (message.type === 'renamed') {
     soon();
+  } else if (message.type === 'switched') {
+    switched();
   } else if (message.type === 'chats' && sender.tab) {
     // Chrome puts tabs nobody looks at to sleep, and this one is listened to.
     if (!tabs.has(sender.tab.id)) chrome.tabs.update(sender.tab.id, { autoDiscardable: false }).catch(() => {});
-    tabs.set(sender.tab.id, { ...message, at: Date.now() });
+    const known = tabs.get(sender.tab.id);
+    const hidden = message.visible ? 0 : known && !known.visible ? known.hidden : Date.now();
+    if (message.limits && wanted) limits = { ...message.limits, at: Date.now() };
+    tabs.set(sender.tab.id, { ...message, at: Date.now(), hidden });
     if (message.account) {
       chrome.storage.local.get('account').then(({ account }) => {
         if (account !== message.account) chrome.storage.local.set({ account: message.account }).then(soon);
@@ -185,11 +277,15 @@ chrome.windows.onFocusChanged.addListener(soon);
 
 chrome.alarms.create('pulse', { periodInMinutes: 0.5 });
 chrome.alarms.onAlarm.addListener(() => {
-  if (port) readAll();
-  else connect();
+  if (port) {
+    readAll();
+    look();
+  } else {
+    connect();
+  }
 });
 chrome.runtime.onStartup.addListener(connect);
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   if (reason === 'install') chrome.tabs.create({ url: 'popup.html?first' });
 });
-connect();
+switched();
