@@ -210,7 +210,7 @@ struct TourHands {
         await on(.clipboard, -212, 89 + drop, "pin") { "\(vm.clipboard.items.filter(\.pinned).count)" }
         await on(.typewriter, -320, 44 + drop, "paper") { "\(config.paper)" }
         await on(.tools, -160, 44 + drop, "timer page") { UserDefaults.standard.string(forKey: "tools.page") ?? "none" }
-        await on(.activity, 254, 99 + drop, "first line down") { NotchActivity.order.map { "\($0)" }.joined(separator: " ") }
+        await on(.activity, 208, 99 + drop, "first line down") { NotchActivity.order.map { "\($0)" }.joined(separator: " ") }
         vm.tab = .home
         await on(.home, corner(3).x, corner(3).y, "privacy eye") { "\(vm.privacy.coversAll)" }
         await on(.clipboard, 0, 0, "covered, for the picture") { UUID().uuidString }
