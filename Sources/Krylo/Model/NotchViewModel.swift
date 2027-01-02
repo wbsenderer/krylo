@@ -549,6 +549,10 @@ final class NotchViewModel: ObservableObject {
             guard let self, ConfigStore.shared.eventChats else { return }
             events.show(chats.event(for: news), for: 6)
         }
+        chats.onLow = { [weak self] limits, kind in
+            guard let self, ConfigStore.shared.eventLimits else { return }
+            events.show(ClaudeChats.event(for: limits, kind), for: 6)
+        }
         media.$track
             .map { $0?.key }
             .removeDuplicates()

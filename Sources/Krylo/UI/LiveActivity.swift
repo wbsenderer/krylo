@@ -131,7 +131,9 @@ struct LiveActivityView: View {
             plate
             if !isOpen, let toast {
                 Group {
-                    if toast.planets.isEmpty {
+                    if let left = toast.left {
+                        LimitToast(event: toast, left: left, notchSize: notchSize)
+                    } else if toast.planets.isEmpty {
                         NotchToast(event: toast, notchSize: notchSize)
                     } else {
                         ChatToast(event: toast, notchSize: notchSize).id(toast.title)
@@ -434,6 +436,41 @@ private struct NotchToast: View {
             Color.clear.frame(height: 11)
         }
         .frame(width: width)
+        .background(
+            NotchShape(topRadius: Theme.collapsedTopRadius, bottomRadius: 22)
+                .fill(Color.black)
+                .padding(.horizontal, -Theme.collapsedTopRadius)
+        )
+    }
+}
+
+/// A limit is nearly used up.
+private struct LimitToast: View {
+    let event: NotchEvent
+    let left: Int
+    let notchSize: CGSize
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Color.clear.frame(height: notchSize.height)
+            HStack(spacing: 13) {
+                LimitOrbit(left: left, color: event.tint)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: event.title)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(.white)
+                    Text(verbatim: event.detail)
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(Look.text2)
+                }
+                .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 22)
+            .frame(height: 50)
+            Color.clear.frame(height: 9)
+        }
+        .frame(width: max(notchSize.width + 176, 340))
         .background(
             NotchShape(topRadius: Theme.collapsedTopRadius, bottomRadius: 22)
                 .fill(Color.black)

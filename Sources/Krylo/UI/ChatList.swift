@@ -5,13 +5,22 @@ struct ChatList: View {
     @ObservedObject var agent: AgentBridge
     @ObservedObject var chats: ClaudeChats
     let setUp: () -> Void
+    @ObservedObject private var config = ConfigStore.shared
     @Environment(\.krAccent) private var accent
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             heading
             HStack(spacing: 16) {
-                orbits
+                if config.claudeLimits.isEmpty {
+                    orbits(core: 50).frame(width: 172)
+                } else {
+                    VStack(spacing: 7) {
+                        orbits(core: 38)
+                        LimitField(chats: chats)
+                    }
+                    .frame(width: 236)
+                }
                 if chats.list.isEmpty && !codeIsBusy { empty } else { rows }
             }
         }
@@ -20,23 +29,22 @@ struct ChatList: View {
     }
 
     /// A ring per profile; those at work go round, the number is how many.
-    private var orbits: some View {
+    private func orbits(core: CGFloat) -> some View {
         ZStack {
             LayerOrbits(rings: chats.rings.isEmpty ? [OrbitRing(color: .white, planets: 0)] : chats.rings)
-            Circle().fill(Look.tile).frame(width: 50, height: 50)
+            Circle().fill(Look.tile).frame(width: core, height: core)
             if chats.working > 0 {
                 Text(verbatim: "\(chats.working)")
-                    .font(.system(size: 20, weight: .bold).monospacedDigit())
+                    .font(.system(size: core * 0.4, weight: .bold).monospacedDigit())
                     .foregroundStyle(.white)
                     .contentTransition(.numericText())
             } else {
                 Image(systemName: chats.waiting > 0 ? "checkmark" : "moon.zzz.fill")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: core * 0.32, weight: .semibold))
                     .foregroundStyle(Look.text2)
             }
         }
-        .frame(width: 172)
-        .frame(maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .help(localized("Chats at work: %d", chats.working))
     }
 

@@ -48,7 +48,7 @@ struct SettingsPane: View {
             case .tabs: NotchViewModel.Tab.allCases.map(\.title)
             case .home: HomeTile.allCases.map(\.title)
             case .notch: Standby.allCases.map(\.title) + [localized("Left of Notch")]
-            case .events: [localized("Headphones Connected"), localized("Charging and Low Battery"), localized("Browser Downloads"), localized("Claude Chats")]
+            case .events: [localized("Headphones Connected"), localized("Charging and Low Battery"), localized("Browser Downloads"), localized("Claude Chats"), localized("Claude Limits Running Out")]
             case .power: [localized("Queue"), localized("Warn Before"), localized("Notify Before a Cut")]
             case .weather: [localized("City")]
             case .more: [localized("Screenshots"), localized("Show Config File"), localized("Show Snippets File")]
@@ -216,6 +216,10 @@ struct SettingsPane: View {
             toggleRow(
                 title: localized("Claude Chats"),
                 isOn: Binding(get: { config.eventChats }, set: { config.eventChats = $0 })
+            )
+            toggleRow(
+                title: localized("Claude Limits Running Out"),
+                isOn: Binding(get: { config.eventLimits }, set: { config.eventLimits = $0 })
             )
             row(title: localized("Show how it looks")) {
                 HStack(spacing: 6) {

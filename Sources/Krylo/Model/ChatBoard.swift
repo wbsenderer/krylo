@@ -41,6 +41,27 @@ struct ChatReport: Decodable, Sendable {
     let watched: String?
     let chats: [Chat]
     let quiet: [String]
+    /// Only from the profile Krylo asked for them.
+    var limits: Limits?
+    /// Switched off in the extension itself.
+    var off: Bool?
+
+    /// In per cent used, and moments in seconds.
+    struct Limits: Decodable, Sendable {
+        struct Session: Decodable, Sendable {
+            let used: Double
+            let ends: Double?
+        }
+
+        struct Week: Decodable, Sendable {
+            let used: Double
+            let day: Int?
+        }
+
+        let session: Session?
+        let week: Week?
+        let at: Double
+    }
 }
 
 /// Turns what the profiles report into what changed: who has just answered,
@@ -172,6 +193,12 @@ struct ChatBoard {
 
     mutating func clear() { self = ChatBoard() }
 
+    /// Gone on purpose, with nothing to wait for.
+    mutating func remove(_ profile: String) {
+        profiles.removeAll { $0.id == profile }
+        for key in Array(chats.keys) where key.profile == profile { forget(key) }
+    }
+
     /// Read here: pressed in the list.
     mutating func read(_ chat: ClaudeChat) {
         let key = Key(profile: chat.profile, chat: chat.id)
@@ -210,8 +237,7 @@ struct ChatBoard {
         }
         for profile in profiles {
             guard let gone = profile.goneSince, now.timeIntervalSince(gone) >= Self.goneFor else { continue }
-            profiles.removeAll { $0.id == profile.id }
-            for key in Array(chats.keys) where key.profile == profile.id { forget(key) }
+            remove(profile.id)
         }
         return news.sorted { $0.chat.since < $1.chat.since }
     }
