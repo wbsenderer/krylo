@@ -71,6 +71,8 @@ extension TourHands {
         await Tour.shoot("63-chats-activity", folder)
 
         // Claude's own switch: out of the folded notch, still in the list.
+        ConfigStore.shared.activities = ["agent", "timer", "music", "countdown"]
+        await Tour.pause(0.8)
         await click(253, 100 + drop)
         await Tour.pause(0.6)
         check("activity: switched off", !NotchActivity.agent.isAllowed)

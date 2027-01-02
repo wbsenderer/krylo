@@ -638,3 +638,75 @@ final class OrbitsView: LayerHostView {
         spinner.add(animation.capped(at: 30), forKey: "turn")
     }
 }
+
+// MARK: - Pulse
+
+/// A sign that breathes: the warning before a power cut.
+struct LayerPulse: NSViewRepresentable {
+    let symbol: String
+    let color: NSColor
+
+    func makeNSView(context: Context) -> PulseView { PulseView(frame: .zero) }
+
+    func updateNSView(_ view: PulseView, context: Context) { view.update(symbol, color) }
+}
+
+final class PulseView: LayerHostView {
+    private let sign = CALayer()
+    private var symbol = ""
+    private var color = NSColor.white
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        layer?.addSublayer(sign)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("not supported") }
+
+    func update(_ symbol: String, _ color: NSColor) {
+        guard symbol != self.symbol || color != self.color else { return }
+        self.symbol = symbol
+        self.color = color
+        draw()
+    }
+
+    override func windowChanged() { draw() }
+
+    override func layout() {
+        super.layout()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        sign.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        CATransaction.commit()
+    }
+
+    private func draw() {
+        let style = NSImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
+        guard let plain = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+            .withSymbolConfiguration(style) else { return }
+        let color = color
+        let tinted = NSImage(size: plain.size, flipped: false) { rect in
+            plain.draw(in: rect)
+            color.set()
+            rect.fill(using: .sourceAtop)
+            return true
+        }
+        let scale = window?.backingScaleFactor ?? 2
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        sign.bounds = CGRect(origin: .zero, size: plain.size)
+        sign.contentsScale = scale
+        sign.contents = tinted.layerContents(forContentsScale: scale)
+        CATransaction.commit()
+        guard window != nil, sign.animation(forKey: "pulse") == nil else { return }
+        let pulse = CABasicAnimation(keyPath: "opacity")
+        pulse.fromValue = 1
+        pulse.toValue = 0.5
+        pulse.duration = 0.8
+        pulse.autoreverses = true
+        pulse.repeatCount = .infinity
+        pulse.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        sign.add(pulse.capped(at: 20), forKey: "pulse")
+    }
+}

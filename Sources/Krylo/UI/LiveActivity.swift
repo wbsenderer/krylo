@@ -237,7 +237,8 @@ struct LiveActivityView: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Color.green)
         case .powerWarning:
-            PowerWarningBolt()
+            LayerPulse(symbol: "bolt.trianglebadge.exclamationmark.fill", color: .systemOrange)
+                .frame(width: 22, height: 20)
         case .powerOff:
             Image(systemName: "bolt.slash.fill")
                 .font(.system(size: 13, weight: .semibold))
@@ -610,20 +611,5 @@ struct NotchGlow: View {
         )
         .padding(-Self.margin)
         .allowsHitTesting(false)
-    }
-}
-
-/// The warning before a scheduled cut: an orange bolt that breathes, so it
-/// is noticed from the corner of an eye without flashing.
-private struct PowerWarningBolt: View {
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20)) { context in
-            let phase = context.date.timeIntervalSinceReferenceDate
-            let pulse = 0.55 + 0.45 * (0.5 + 0.5 * sin(phase * 2 * .pi / 1.6))
-            Image(systemName: "bolt.trianglebadge.exclamationmark.fill")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.orange)
-                .opacity(pulse)
-        }
     }
 }
