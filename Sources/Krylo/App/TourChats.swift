@@ -29,8 +29,14 @@ final class TourProfile {
         input.fileHandleForWriting.write(withUnsafeBytes(of: UInt32(data.count)) { Data($0) } + data)
     }
 
-    /// Everything Krylo has said so far; something must have been said.
-    func heard() -> String { String(decoding: output.fileHandleForReading.availableData, as: UTF8.self) }
+    /// What Krylo has said since the last time; does not wait for more.
+    func heard() -> String {
+        let descriptor = output.fileHandleForReading.fileDescriptor
+        _ = fcntl(descriptor, F_SETFL, O_NONBLOCK)
+        var bytes = [UInt8](repeating: 0, count: 8192)
+        let count = read(descriptor, &bytes, bytes.count)
+        return String(decoding: bytes.prefix(max(count, 0)), as: UTF8.self).replacingOccurrences(of: "\\/", with: "/")
+    }
 
     func leave() { try? input.fileHandleForWriting.close() }
     var isRunning: Bool { task.isRunning }
@@ -73,11 +79,10 @@ extension TourHands {
         check("chats: news", vm.events.current?.title == "Orebody", vm.events.current?.title ?? "none")
         await Tour.shoot("65-chats-answered", folder)
         vm.tab = .home
-        open()
-        await Tour.pause(1)
-        check("chats: opens on the news", vm.tab == .agent, "\(vm.tab)")
         keep(true)
-        await Tour.pause(0.5)
+        if state()?.isOpen != true { open() }
+        await Tour.pause(1.5)
+        check("chats: opens on the news", vm.tab == .agent && state()?.isOpen == true, "\(vm.tab)")
         await Tour.shoot("66-chats-list-answered", folder)
         check("chats: answered on top", chats.list.first?.id == "a2")
         await pressFirstChat()
@@ -102,8 +107,8 @@ extension TourHands {
         work.leave()
         await Tour.pause(0.8)
         check("chats: the relay leaves with the browser", !work.isRunning)
-        open()
         keep(true)
+        if state()?.isOpen != true { open() }
         vm.tab = .agent
         chats.disconnect()
         await Tour.pause(1)
