@@ -55,6 +55,55 @@ final class NotchEvents: ObservableObject {
         }
     }
 
+    /// What can be tried from Settings without headphones, a charger or a
+    /// file at hand.
+    enum Sample: String, CaseIterable, Identifiable {
+        case headphones, charger, download
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .headphones: localized("Headphones")
+            case .charger: localized("Charger")
+            case .download: localized("Download")
+            }
+        }
+    }
+
+    private var playing: Task<Void, Never>?
+
+    func play(_ sample: Sample) {
+        playing?.cancel()
+        switch sample {
+        case .headphones:
+            show(NotchEvent(symbol: "headphones", tint: Look.sky, title: "AirPods Pro", detail: localized("Connected")))
+        case .charger:
+            show(NotchEvent(
+                symbol: "bolt.fill", tint: Look.good, title: localized("Charging"), detail: "80 %", progress: 0.8
+            ))
+        case .download:
+            playing = Task { [weak self] in
+                for step in 1...5 {
+                    let value = Double(step) / 5
+                    self?.show(Self.downloading("Presentation.pdf", value))
+                    try? await Task.sleep(for: .seconds(0.8))
+                    if Task.isCancelled { return }
+                }
+                self?.show(Self.downloaded("Presentation.pdf"))
+            }
+        }
+    }
+
+    private static func downloading(_ name: String, _ value: Double) -> NotchEvent {
+        NotchEvent(
+            symbol: "arrow.down.circle.fill", tint: Look.mint, title: name,
+            detail: "\(Int(value * 100)) %", progress: value
+        )
+    }
+
+    private static func downloaded(_ name: String) -> NotchEvent {
+        NotchEvent(symbol: "checkmark.circle.fill", tint: Look.good, title: name, detail: localized("Downloaded"))
+    }
+
     func dismiss() {
         hiding?.cancel()
         current = nil
@@ -203,10 +252,7 @@ final class NotchEvents: ObservableObject {
             while !box.ended, let self {
                 let value = box.progress.fractionCompleted
                 let title = Self.clean(box.progress.fileURL?.lastPathComponent ?? name)
-                self.show(NotchEvent(
-                    symbol: "arrow.down.circle.fill", tint: Look.mint, title: title,
-                    detail: "\(Int(value * 100)) %", progress: value
-                ))
+                self.show(Self.downloading(title, value))
                 box.shown = true
                 try? await Task.sleep(for: .seconds(1))
             }
@@ -216,10 +262,7 @@ final class NotchEvents: ObservableObject {
     private func downloadEnded(_ box: ProgressBox) {
         box.ended = true
         guard box.shown, ConfigStore.shared.eventDownloads, !box.progress.isCancelled else { return }
-        show(NotchEvent(
-            symbol: "checkmark.circle.fill", tint: Look.good,
-            title: Self.clean(box.progress.fileURL?.lastPathComponent ?? ""), detail: localized("Downloaded")
-        ))
+        show(Self.downloaded(Self.clean(box.progress.fileURL?.lastPathComponent ?? "")))
     }
 
     private static func clean(_ name: String) -> String {

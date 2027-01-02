@@ -214,13 +214,15 @@ struct SettingsPane: View {
                 isOn: Binding(get: { config.eventDownloads }, set: { config.eventDownloads = $0 })
             )
             row(title: localized("Show how it looks")) {
-                Button(localized("Try")) {
-                    vm.fold()
-                    vm.events.show(NotchEvent(
-                        symbol: "headphones", tint: Look.sky, title: "AirPods Pro", detail: localized("Connected")
-                    ))
+                HStack(spacing: 6) {
+                    ForEach(NotchEvents.Sample.allCases) { sample in
+                        Button(sample.title) {
+                            vm.fold()
+                            vm.events.play(sample)
+                        }
+                        .buttonStyle(PillButtonStyle(height: 30, plain: Look.chip))
+                    }
                 }
-                .buttonStyle(PillButtonStyle(height: 30, plain: Look.chip))
             }
         }
     }
