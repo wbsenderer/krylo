@@ -72,15 +72,15 @@ struct FinancePane: View {
                     get: { !config.financeHidden.contains(kind.rawValue) },
                     set: { finance.setHidden(kind, !$0) }
                 )
-                Toggle(isOn: on) {
+                HStack {
                     Text(verbatim: kind.title)
                         .font(.system(size: 13.5, weight: .semibold))
                         .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Spacer(minLength: 8)
+                    Toggle("", isOn: on)
+                        .toggleStyle(NotchToggleStyle())
+                        .labelsHidden()
                 }
-                .toggleStyle(.switch)
-                .controlSize(.small)
-                .tint(accent)
                 .padding(.horizontal, 13)
                 .frame(height: 50)
                 .tile(15)

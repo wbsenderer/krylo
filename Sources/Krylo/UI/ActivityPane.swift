@@ -85,7 +85,7 @@ private struct ActivityList: View {
         HStack(spacing: 12) {
             Image(systemName: symbol(item))
                 .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(accent)
+                .foregroundStyle(item.isAllowed ? accent : Look.text2)
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: title(item))
@@ -106,11 +106,9 @@ private struct ActivityList: View {
                 .buttonStyle(PillButtonStyle(height: 30, round: true))
                 .disabled(index == count - 1)
                 .help(localized("Lower"))
-            Toggle(isOn: allowed(item)) { EmptyView() }
+            Toggle("", isOn: allowed(item))
+                .toggleStyle(NotchToggleStyle())
                 .labelsHidden()
-                .toggleStyle(.switch)
-                .controlSize(.small)
-                .tint(accent)
                 .help(localized("Show in the folded notch"))
         }
         .padding(.horizontal, 13)

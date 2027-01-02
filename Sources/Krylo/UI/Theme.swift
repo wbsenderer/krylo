@@ -53,6 +53,8 @@ extension View {
 /// stealing focus from whatever app was in front), and `NSSwitch` renders its
 /// on-state in gray rather than accent blue whenever its window is not key.
 /// A plain `Color` fill has no such state to lose.
+/// Always in colour: the system's switch turns grey in a window without the
+/// keyboard, which the panel mostly is, and on looks like off.
 struct NotchToggleStyle: ToggleStyle {
     @Environment(\.krAccent) private var accent
 
