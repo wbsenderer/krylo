@@ -488,7 +488,7 @@ private struct ChatToast: View {
         )
         .onAppear {
             flown = true
-            withAnimation(.easeOut(duration: 0.35).delay(0.75)) { told = true }
+            withAnimation(.easeOut(duration: 0.3).delay(0.95)) { told = true }
         }
     }
 

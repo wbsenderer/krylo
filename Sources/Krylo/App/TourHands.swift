@@ -125,7 +125,7 @@ struct TourHands {
         check("finance: metals are off", !vm.finance.visible.contains { $0.kind == "metal" })
         finance(hide: false)
         // The gear beside Add.
-        await click(232, 46 + drop)
+        await click(209, 43 + drop)
         await Tour.pause(0.6)
         await Tour.shoot("51-finance-settings", folder)
 
@@ -166,6 +166,8 @@ struct TourHands {
         UserDefaults.standard.set("load", forKey: "tools.page")
         await Tour.pause(12)
         await Tour.shoot("54-load", folder)
+        // Out of the way: a pointer left on the panel keeps it open.
+        await hover(-600, 700)
     }
 
     private func finance(hide: Bool) { vm.finance.setHidden(.metal, hide) }

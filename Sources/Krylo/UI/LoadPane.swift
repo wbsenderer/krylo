@@ -178,12 +178,12 @@ private struct Wave: View {
     }
 
     private func path(in size: CGSize) -> Path {
-        // Before a minute has passed the line starts from where it began.
-        let padding = Array(repeating: values.first ?? 0, count: max(Self.slots - values.count, 0))
-        let all = padding + values.suffix(Self.slots)
-        let step = size.width / CGFloat(max(all.count - 1, 1))
+        // Before a minute has passed the line grows from the right edge.
+        let all = values.suffix(Self.slots)
+        let step = size.width / CGFloat(Self.slots - 1)
+        let start = size.width - step * CGFloat(max(all.count - 1, 0))
         let points = all.enumerated().map { index, value in
-            CGPoint(x: CGFloat(index) * step, y: size.height - 3 - (size.height - 8) * CGFloat(min(value / max(top, 0.000_1), 1)))
+            CGPoint(x: start + CGFloat(index) * step, y: size.height - 3 - (size.height - 8) * CGFloat(min(value / max(top, 0.000_1), 1)))
         }
         return Path { path in
             guard let first = points.first else { return }
@@ -196,9 +196,10 @@ private struct Wave: View {
     }
 
     private func closed(_ line: Path, _ size: CGSize) -> Path {
+        guard let start = line.currentPoint.map({ _ in line.boundingRect.minX }) else { return line }
         var area = line
         area.addLine(to: CGPoint(x: size.width, y: size.height))
-        area.addLine(to: CGPoint(x: 0, y: size.height))
+        area.addLine(to: CGPoint(x: start, y: size.height))
         area.closeSubpath()
         return area
     }
