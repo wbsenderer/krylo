@@ -138,11 +138,20 @@ extension SettingsPane {
     @ViewBuilder
     var weatherPage: some View {
         section {
-            row(title: localized("City")) {
-                KrField(
-                    placeholder: config.weatherCity.isEmpty ? localized("Find a city") : config.weatherCity,
-                    text: $cityQuery, fill: Look.chip
-                )
+            if !config.weatherCity.isEmpty {
+                row(title: config.weatherCity) {
+                    if let now = weather.temperature {
+                        Text(verbatim: WeatherStore.title(weather.code) + ", " + WeatherStore.degrees(now))
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Look.text2)
+                    }
+                    Button { weather.forget() } label: { Image(systemName: "xmark") }
+                        .buttonStyle(PillButtonStyle(height: 28, round: true, plain: Look.chip))
+                        .help(localized("Remove the City"))
+                }
+            }
+            row(title: config.weatherCity.isEmpty ? localized("City") : localized("Another City")) {
+                KrField(placeholder: localized("Find a city"), text: $cityQuery, fill: Look.chip)
                 .frame(width: 250)
                 .onChange(of: cityQuery) { _, text in weather.find(text) }
             }
@@ -161,13 +170,6 @@ extension SettingsPane {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-            }
-            if let now = weather.temperature, !config.weatherCity.isEmpty {
-                row(title: localized("Now")) {
-                    Text(verbatim: WeatherStore.title(weather.code) + ", " + WeatherStore.degrees(now))
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.white)
-                }
             }
         }
         .onAppear { Task { await weather.refresh() } }
@@ -236,6 +238,15 @@ struct StandbyPicker: View {
     @Environment(\.krAccent) private var accent
 
     var body: some View {
+        if config.standby == Standby.custom.rawValue {
+            VStack(alignment: .leading, spacing: 0) {
+                pieces(localized("On the Left"), chosen: config.standbyLeft) { config.standbyLeft = $0 }
+                Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1)
+                pieces(localized("On the Right"), chosen: config.standbyRight) { config.standbyRight = $0 }
+            }
+            .padding(.horizontal, 15)
+            .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(Look.group))
+        }
         LazyVGrid(columns: SwitchCard.columns, spacing: 9) {
             ForEach(Standby.allCases) { kind in
                 let on = config.standby == kind.rawValue
@@ -269,13 +280,36 @@ struct StandbyPicker: View {
                 .buttonStyle(.plain)
             }
         }
-        .onAppear {
+        Color.clear.frame(height: 0).onAppear {
             // The samples show real numbers, so those have to be fetched.
             vm.system.start()
             vm.finance.refreshIfStale()
             Task { await vm.weather.refresh() }
         }
         .onDisappear { vm.system.stop() }
+    }
+
+    private func pieces(_ title: String, chosen: String, pick: @escaping (String) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text(verbatim: title).font(.system(size: 14)).foregroundStyle(.white)
+            FlowLayout(spacing: 6, lineSpacing: 6) {
+                ForEach(StandbyItem.allCases) { item in
+                    let on = item.rawValue == chosen
+                    Button { pick(item.rawValue) } label: {
+                        Text(verbatim: item.title)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(on ? Look.ink : Color.white)
+                            .padding(.horizontal, 12)
+                            .frame(height: 30)
+                            .background(Capsule().fill(on ? accent : Look.chip))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

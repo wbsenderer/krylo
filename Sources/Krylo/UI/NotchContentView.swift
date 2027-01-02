@@ -122,6 +122,7 @@ struct NotchContentView: View {
                     power: vm.power,
                     events: vm.events,
                     agent: vm.agent,
+                    chats: vm.chats,
                     countdowns: vm.countdowns,
                     isOpen: isOpen,
                     notchSize: panel.geometry.collapsedSize
@@ -143,14 +144,20 @@ struct NotchContentView: View {
 
     // MARK: - Header
     //
-    // This strip sits directly on top of the menu bar. Menu bar utilities such
-    // as Ice watch for clicks there with a global event monitor — a passive
-    // observer that sees the click no matter which window consumes it — so
-    // clicking here toggles them as a side effect. Nothing goes in this row;
-    // the tabs and the buttons live on the dock below.
+    // On either side of the notch nothing of the content can stand, which makes
+    // it the place for what is the same on every tab: the buttons of the panel
+    // itself, in its right corner.
 
     private var header: some View {
-        Color.clear.frame(height: panel.geometry.notchSize.height)
+        HStack {
+            Spacer(minLength: 0)
+            if isOpen {
+                PanelButtons(vm: vm, panel: panel)
+                    .transition(.opacity)
+            }
+        }
+        .padding(.trailing, 14)
+        .frame(height: isOpen ? panel.geometry.headerHeight : panel.geometry.notchSize.height)
     }
 
     // MARK: - Body
@@ -222,47 +229,40 @@ struct NotchContentView: View {
         case .activity:
             ActivityPane(vm: vm)
         case .agent:
-            AgentPane(agent: vm.agent)
+            AgentPane(agent: vm.agent, chats: vm.chats)
         }
     }
 }
 
 /// Tab switcher: a strip of icons under the panel, the chosen one named.
-///
-/// Hovering switches tabs, but only after the pointer has stopped: a pointer
-/// crossing the dock on its way somewhere else is gone in a few dozen
-/// milliseconds, while one that came to choose stays put. The same dwell
-/// threshold is what separates "the mouse was flung across the top of the
-/// screen" from "the mouse came to the notch" in `PointerWatcher`.
+/// A press picks; an icon dragged sideways takes another place, the rest
+/// making room for it.
 private struct Dock: View {
     @ObservedObject var vm: NotchViewModel
     @ObservedObject var panel: PanelState
     @Environment(\.krAccent) private var accent
 
     @State private var hovered: NotchViewModel.Tab?
+    @State private var pressed: NotchViewModel.Tab?
+    @State private var drag: Drag?
+    /// The named icon is wider than the rest, by how much only it knows.
+    @State private var widths: [NotchViewModel.Tab: CGFloat] = [:]
 
-    /// Long enough to swallow a pass-through, short enough that a deliberate
-    /// hover still feels like it answered instantly.
-    private let dwell = Duration.milliseconds(220)
+    private struct Drag {
+        let tab: NotchViewModel.Tab
+        var shift: CGFloat
+        /// Where it would land if let go now.
+        var target: Int
+    }
+
+    private static let gap: CGFloat = 1
+    /// Less than this is a press with an unsteady hand.
+    private static let slack: CGFloat = 6
 
     var body: some View {
-        HStack(spacing: 1) {
+        HStack(spacing: Self.gap) {
             ForEach(vm.dockTabs) { tab in
-                tabButton(tab)
-            }
-            Capsule()
-                .fill(Color.white.opacity(0.14))
-                .frame(width: 1, height: 18)
-                .padding(.horizontal, 4)
-            if vm.tab == .home {
-                control("square.grid.2x2", on: vm.isEditingHome, help: localized("Arrange Tiles")) {
-                    withAnimation(Theme.openAnimation) { vm.isEditingHome.toggle() }
-                }
-            }
-            PrivacyEye(privacy: vm.privacy)
-            control("pin", on: panel.isKept, help: localized("Keep Open")) { panel.isKept.toggle() }
-            control("gearshape", on: vm.isShowingSettings, help: localized("Settings")) {
-                SettingsWindow.shared.toggle(vm: vm)
+                icon(tab)
             }
         }
         .padding(.horizontal, 5)
@@ -273,43 +273,51 @@ private struct Dock: View {
         .overlay(Capsule().strokeBorder(Color.white.opacity(0.07), lineWidth: 1).allowsHitTesting(false))
         .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
         .animation(Theme.openAnimation, value: vm.tab)
-        // Moving to another icon cancels the pending one, so sweeping across
-        // the dock settles on the last icon only.
-        .task(id: hovered) {
-            guard let hovered, hovered != vm.tab else { return }
-            try? await Task.sleep(for: dwell)
-            guard !Task.isCancelled else { return }
-            panel.select(hovered)
-        }
+        .onDisappear { panel.isArranging = false }
     }
 
-    private func tabButton(_ tab: NotchViewModel.Tab) -> some View {
+    private func icon(_ tab: NotchViewModel.Tab) -> some View {
         let on = vm.tab == tab
-        return Button { panel.select(tab) } label: {
-            HStack(spacing: 6) {
-                Image(systemName: tab.symbol)
-                    .font(.system(size: 13.5, weight: .medium))
-                if on {
-                    Text(tab.title)
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .lineLimit(1)
-                        .fixedSize()
-                }
+        let lifted = drag?.tab == tab
+        return HStack(spacing: 6) {
+            Image(systemName: tab.symbol)
+                .font(.system(size: 13.5, weight: .medium))
+            if on {
+                Text(tab.title)
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .lineLimit(1)
+                    .fixedSize()
             }
-            .foregroundStyle(on ? accent : (hovered == tab ? Color.white : Color.white.opacity(0.55)))
-            .padding(.horizontal, on ? 13 : 0)
-            .frame(minWidth: 34)
-            .frame(height: 32)
-            .background(Capsule().fill(on ? accent.opacity(0.2) : Color.clear))
-            .overlay(alignment: .topTrailing) {
-                if tab == .agent, vm.agent.request != nil, !on {
-                    Circle().fill(accent).frame(width: 7, height: 7).offset(x: -4, y: 4)
-                }
-            }
-            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .foregroundStyle(on ? accent : (hovered == tab || lifted ? Color.white : Color.white.opacity(0.55)))
+        .padding(.horizontal, on ? 13 : 0)
+        .frame(minWidth: 34)
+        .frame(height: 32)
+        .background(Capsule().fill(background(on: on, lifted: lifted, hovered: hovered == tab)))
+        .overlay(alignment: .topTrailing) {
+            if tab == .agent, vm.agent.request != nil || vm.chats.waiting > 0, !on {
+                Circle().fill(accent).frame(width: 7, height: 7).offset(x: -4, y: 4)
+            }
+        }
+        .contentShape(Capsule())
+        .opacity(pressed == tab && !lifted ? 0.6 : 1)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { widths[tab] = $0 }
+        .scaleEffect(lifted ? 1.12 : 1)
+        .offset(x: shift(of: tab))
+        .zIndex(lifted ? 1 : 0)
+        .animation(lifted ? nil : .spring(response: 0.28, dampingFraction: 0.8), value: drag?.target)
+        .gesture(
+            // One gesture for both: a button would take the release at the end
+            // of a drag for a press, since the icon travels under the pointer.
+            DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                .onChanged { follow(tab, $0.translation.width) }
+                .onEnded { _ in letGo(of: tab) }
+        )
         .help(tab.title)
+        .accessibilityElement()
+        .accessibilityLabel(tab.title)
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { panel.select(tab) }
         .onHover { inside in
             if inside {
                 hovered = tab
@@ -319,17 +327,116 @@ private struct Dock: View {
         }
     }
 
-    private func control(
-        _ symbol: String, on: Bool, help: String, action: @escaping () -> Void
-    ) -> some View {
+    private func background(on: Bool, lifted: Bool, hovered: Bool) -> Color {
+        if lifted { return Look.control }
+        if on { return accent.opacity(0.2) }
+        return hovered ? Color.white.opacity(0.1) : .clear
+    }
+
+    // MARK: - Rearranging
+
+    private func width(_ tab: NotchViewModel.Tab) -> CGFloat { (widths[tab] ?? 34) + Self.gap }
+
+    private func follow(_ tab: NotchViewModel.Tab, _ shift: CGFloat) {
+        guard drag != nil || abs(shift) > Self.slack else {
+            pressed = tab
+            return
+        }
+        panel.isArranging = true
+        let tabs = vm.dockTabs
+        guard let from = tabs.firstIndex(of: tab) else { return }
+        // Past the middle of a neighbour is that neighbour's place.
+        var target = from, left = shift
+        while left > 0, target + 1 < tabs.count, left > width(tabs[target + 1]) / 2 {
+            target += 1
+            left -= width(tabs[target])
+        }
+        while left < 0, target > 0, -left > width(tabs[target - 1]) / 2 {
+            target -= 1
+            left += width(tabs[target])
+        }
+        drag = Drag(tab: tab, shift: shift, target: target)
+    }
+
+    /// How far an icon stands from its own place while one is being carried.
+    private func shift(of tab: NotchViewModel.Tab) -> CGFloat {
+        guard let drag else { return 0 }
+        if drag.tab == tab { return drag.shift }
+        let tabs = vm.dockTabs
+        guard let from = tabs.firstIndex(of: drag.tab), let index = tabs.firstIndex(of: tab) else { return 0 }
+        if index > from, index <= drag.target { return -width(drag.tab) }
+        if index < from, index >= drag.target { return width(drag.tab) }
+        return 0
+    }
+
+    private func letGo(of tab: NotchViewModel.Tab) {
+        pressed = nil
+        guard let landed = drag else {
+            panel.select(tab)
+            return
+        }
+        let tabs = vm.dockTabs
+        // The order changes and the offsets go in one unanimated step: every
+        // icon already stands where the new order puts it.
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) {
+            drag = nil
+            if let from = tabs.firstIndex(of: tab), from != landed.target {
+                let next = landed.target > from ? landed.target + 1 : landed.target
+                vm.moveTab(tab, before: next < tabs.count ? tabs[next] : nil)
+            }
+        }
+        panel.isArranging = false
+    }
+}
+
+/// The buttons of the panel itself, in its top right corner: arrange the
+/// tiles, cover the contents, settings, keep open, fold.
+private struct PanelButtons: View {
+    @ObservedObject var vm: NotchViewModel
+    @ObservedObject var panel: PanelState
+
+    var body: some View {
+        HStack(spacing: 1) {
+            if vm.tab == .home {
+                PanelButton(symbol: "square.grid.2x2", on: vm.isEditingHome, help: localized("Arrange Tiles")) {
+                    withAnimation(Theme.openAnimation) { vm.isEditingHome.toggle() }
+                }
+            }
+            PrivacyEye(privacy: vm.privacy)
+            PanelButton(symbol: "gearshape", on: vm.isShowingSettings, help: localized("Settings")) {
+                SettingsWindow.shared.toggle(vm: vm)
+            }
+            PanelButton(symbol: panel.isKept ? "pin.fill" : "pin", on: panel.isKept, help: localized("Keep Open")) {
+                panel.isKept.toggle()
+            }
+            PanelButton(symbol: "chevron.up", on: false, help: localized("Fold")) { vm.fold() }
+        }
+        .padding(2)
+        .background(Capsule().fill(Color.white.opacity(0.06)))
+    }
+}
+
+private struct PanelButton: View {
+    let symbol: String
+    let on: Bool
+    let help: String
+    let action: () -> Void
+    @State private var hovering = false
+    @Environment(\.krAccent) private var accent
+
+    var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(on ? accent : Color.white.opacity(0.55))
-                .frame(width: 32, height: 32)
-                .contentShape(Circle())
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(on ? accent : Color.white.opacity(hovering ? 1 : 0.6))
+                .frame(width: 26, height: 24)
+                .background(Capsule().fill(Color.white.opacity(hovering ? 0.14 : 0)))
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .onHover { hovering = $0 }
         .help(help)
     }
 }
@@ -338,17 +445,10 @@ private struct Dock: View {
 /// for a screen about to be shared.
 private struct PrivacyEye: View {
     @ObservedObject var privacy: PrivacyMode
-    @Environment(\.krAccent) private var accent
 
     var body: some View {
-        Button { privacy.setCoveringAll(!privacy.coversAll) } label: {
-            Image(systemName: privacy.coversAll ? "eye.slash" : "eye")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(privacy.coversAny ? accent : Color.white.opacity(0.55))
-                .frame(width: 32, height: 32)
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .help(localized("Hide Contents"))
+        PanelButton(
+            symbol: privacy.coversAll ? "eye.slash" : "eye", on: privacy.coversAny, help: localized("Hide Contents")
+        ) { privacy.setCoveringAll(!privacy.coversAll) }
     }
 }

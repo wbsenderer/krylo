@@ -17,9 +17,19 @@ struct MediaPane: View {
     var body: some View {
         VStack(spacing: 10) {
             HStack(spacing: 8) {
-                Segments(
-                    Source.available, title: { $0.title }, selection: Source.named(media.sourceName), fill: true
-                ) { $0.open() }
+                let sources = MusicSource.shown
+                // A single one is no choice, and the track says where it plays.
+                if sources.count > 1 {
+                    Segments(
+                        sources, title: { $0.title }, selection: MusicSource.named(media.sourceName), fill: true
+                    ) { $0.open() }
+                } else {
+                    Text(verbatim: media.sourceName ?? localized("Music"))
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                    Spacer(minLength: 8)
+                }
                 Button(action: openStage) {
                     HStack(spacing: 6) {
                         Image(systemName: "sparkles")
@@ -69,45 +79,6 @@ struct MediaPane: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-    }
-
-    /// The three places music usually comes from. The lit one is where it
-    /// comes from now; pressing another opens it.
-    private enum Source: Hashable {
-        case spotify, music, browser
-
-        @MainActor
-        static var available: [Source] {
-            PlayerApp.spotify.isInstalled ? [.spotify, .music, .browser] : [.music, .browser]
-        }
-
-        static func named(_ name: String?) -> Source? {
-            switch name {
-            case nil: nil
-            case "Spotify": .spotify
-            case "Music", "Apple Music", "Музыка", "Музика": .music
-            default: .browser
-            }
-        }
-
-        var title: String {
-            switch self {
-            case .spotify: "Spotify"
-            case .music: "Apple Music"
-            case .browser: localized("Browser")
-            }
-        }
-
-        @MainActor
-        func open() {
-            let workspace = NSWorkspace.shared
-            let app: URL? = switch self {
-            case .spotify: workspace.urlForApplication(withBundleIdentifier: PlayerApp.spotify.bundleID)
-            case .music: workspace.urlForApplication(withBundleIdentifier: PlayerApp.music.bundleID)
-            case .browser: URL(string: "https://music.youtube.com").flatMap { workspace.urlForApplication(toOpen: $0) }
-            }
-            if let app { workspace.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration()) }
-        }
     }
 
     /// The system often repeats the title as the album name; showing

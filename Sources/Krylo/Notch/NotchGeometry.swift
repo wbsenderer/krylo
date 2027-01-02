@@ -236,6 +236,10 @@ struct NotchGeometry {
         isPhysical || drawsFullSize ? notchSize.height : Self.drawnStripDepth
     }
 
+    /// The strip at the top of the open panel, beside the notch: as deep as
+    /// the notch, but never too shallow for the buttons standing in it.
+    var headerHeight: CGFloat { max(notchSize.height, 34) }
+
     /// See `collapsedDepth`.
     static let drawnStripDepth: CGFloat = 8
 

@@ -66,6 +66,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <string>Krylo показывает ближайшие встречи и кнопку подключения к ним.</string>
     <key>NSCalendarsUsageDescription</key>
     <string>Krylo показывает ближайшие встречи и кнопку подключения к ним.</string>
+    <key>NSDownloadsFolderUsageDescription</key>
+    <string>Чтобы показывать под чёлкой, как идёт загрузка из браузера, и открывать файлы из «Загрузок», которые лежат в лотке. Отключается в настройках: «События».</string>
     <key>NSCameraUsageDescription</key>
     <string>Krylo показывает вас в «Зеркале». Камера включается только по нажатию, ничего не записывается.</string>
     <key>NSHumanReadableCopyright</key><string>MIT License</string>
@@ -98,6 +100,14 @@ clang -dynamiclib -fobjc-arc -O2 \
     -framework Foundation \
     -o "$APP/Contents/Resources/libkrylomedia.dylib" \
     "$ROOT/Sources/KryloMediaHelper/helper.m"
+
+# Chats from the browser: the extension as it is, and the small program Chrome
+# starts to talk to Krylo. See Services/ClaudeChats.swift.
+echo "==> building the browser relay"
+cp -R "$ROOT/Extension" "$APP/Contents/Resources/Extension"
+clang -O2 -mmacosx-version-min=15.0 \
+    -o "$APP/Contents/MacOS/krylo-claude" \
+    "$ROOT/Sources/KryloClaudeRelay/relay.c"
 
 # Подпись. Кем — решает CODESIGN_IDENTITY: пусто или «-» — ad-hoc, как для
 # любой локальной сборки; «Developer ID Application: …» — настоящая, с
@@ -149,13 +159,17 @@ xattr -cr "$APP"
 # того, кто уже поставил приложение.
 if [ -n "$SIGN_LOCAL" ]; then
     codesign --force --sign "$LOCAL_IDENTITY" "$APP/Contents/Resources/libkrylomedia.dylib"
+    codesign --force --sign "$LOCAL_IDENTITY" "$APP/Contents/MacOS/krylo-claude"
     codesign --force --sign "$LOCAL_IDENTITY" "$APP"
 elif [ "$IDENTITY" = "-" ]; then
     codesign --force --sign - "$APP/Contents/Resources/libkrylomedia.dylib"
+    codesign --force --sign - "$APP/Contents/MacOS/krylo-claude"
     codesign --force --sign - "$APP"
 else
     codesign --force --timestamp --sign "$IDENTITY" \
         "$APP/Contents/Resources/libkrylomedia.dylib"
+    codesign --force --timestamp --options runtime --sign "$IDENTITY" \
+        "$APP/Contents/MacOS/krylo-claude"
     codesign --force --timestamp --options runtime \
         --entitlements "$ROOT/Resources/Krylo.entitlements" \
         --sign "$IDENTITY" "$APP"

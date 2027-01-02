@@ -44,11 +44,11 @@ struct SettingsPane: View {
             let keys: [String] = switch self {
             case .general: [localized("Language"), localized("Launch at Login"), localized("Menu Bar Icon"), localized("Quit Krylo")]
             case .look: [localized("Accent"), localized("Color"), localized("Background"), localized("Island"), localized("Notch Glow"), localized("Blur"), localized("Dimming"), localized("Tile Opacity")]
-            case .behavior: [localized("Open Delay"), localized("Keyboard Shortcuts"), localized("Displays"), localized("Privacy Mode")]
+            case .behavior: [localized("Open Delay"), localized("Keyboard Shortcuts"), localized("Displays"), localized("Privacy Mode"), localized("On the Music Tab"), "Spotify Apple Music"]
             case .tabs: NotchViewModel.Tab.allCases.map(\.title)
             case .home: HomeTile.allCases.map(\.title)
             case .notch: Standby.allCases.map(\.title) + [localized("Left of Notch")]
-            case .events: [localized("Headphones Connected"), localized("Charging and Low Battery"), localized("Browser Downloads")]
+            case .events: [localized("Headphones Connected"), localized("Charging and Low Battery"), localized("Browser Downloads"), localized("Claude Chats")]
             case .power: [localized("Queue"), localized("Warn Before"), localized("Notify Before a Cut")]
             case .weather: [localized("City")]
             case .more: [localized("Screenshots"), localized("Show Config File"), localized("Show Snippets File")]
@@ -156,6 +156,25 @@ struct SettingsPane: View {
             toggleRow(title: localized("Full-Height Notch Without a Cutout"), isOn: fullSizeNotchBinding)
         }
         section {
+            row(title: localized("On the Music Tab")) {
+                HStack(spacing: 6) {
+                    ForEach(MusicSource.allCases) { source in
+                        let on = MusicSource.shown.contains(source)
+                        Button { MusicSource.show(source, !on) } label: {
+                            Text(verbatim: source.title)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(on ? Look.ink : Color.white)
+                                .padding(.horizontal, 12)
+                                .frame(height: 30)
+                                .background(Capsule().fill(on ? accent : Look.chip))
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+        section {
             shortcutRow
             tabShortcutRow
             row(title: localized("Fold")) {
@@ -194,14 +213,20 @@ struct SettingsPane: View {
                 title: localized("Browser Downloads"),
                 isOn: Binding(get: { config.eventDownloads }, set: { config.eventDownloads = $0 })
             )
+            toggleRow(
+                title: localized("Claude Chats"),
+                isOn: Binding(get: { config.eventChats }, set: { config.eventChats = $0 })
+            )
             row(title: localized("Show how it looks")) {
-                Button(localized("Try")) {
-                    vm.fold()
-                    vm.events.show(NotchEvent(
-                        symbol: "headphones", tint: Look.sky, title: "AirPods Pro", detail: localized("Connected")
-                    ))
+                HStack(spacing: 6) {
+                    ForEach(NotchEvents.Sample.allCases) { sample in
+                        Button(sample.title) {
+                            vm.fold()
+                            vm.events.play(sample)
+                        }
+                        .buttonStyle(PillButtonStyle(height: 30, plain: Look.chip))
+                    }
                 }
-                .buttonStyle(PillButtonStyle(height: 30, plain: Look.chip))
             }
         }
     }

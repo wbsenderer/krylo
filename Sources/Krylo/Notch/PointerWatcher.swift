@@ -14,6 +14,9 @@ final class PointerWatcher {
     var openRect: CGRect = .zero
     /// Leaving this closes the panel, in screen coordinates.
     var closeRect: CGRect = .zero
+    /// Set while the panel has shrunk away from a resting pointer: closing
+    /// waits until the pointer has been on the new shape once.
+    private var settledRect: CGRect?
     /// Where the panel takes clicks. Everywhere else the window must let them
     /// through, so this doubles as the `ignoresMouseEvents` trigger.
     var interactiveRect: CGRect = .zero
@@ -107,7 +110,9 @@ final class PointerWatcher {
         }
         let moving = Date().timeIntervalSince(lastMovedAt) < restThreshold
         let near: Bool
-        if isInside {
+        // Open without the pointer, pinned or summoned: one that comes to
+        // press something must find the panel listening already.
+        if isInside || isPanelOpen() {
             near = true
         } else if isWarm {
             near = point.y >= warmZone.minY - coolMargin
@@ -122,11 +127,33 @@ final class PointerWatcher {
     /// Force the state, e.g. when the panel is toggled from the menu bar.
     func setInside(_ value: Bool) {
         awaitingSince = nil
+        if !value, let settled = settledRect {
+            closeRect = settled
+            settledRect = nil
+        }
         isInside = value
+    }
+
+    /// The panel has changed its size. Someone who has just pressed a tab may
+    /// find the new one smaller and the pointer outside it, having moved
+    /// nothing; that is not leaving.
+    func resize(closeRect new: CGRect) {
+        let point = NSEvent.mouseLocation
+        if !isInside || new.contains(point) || !closeRect.contains(point) {
+            closeRect = new
+            settledRect = nil
+        } else {
+            closeRect = closeRect.union(new)
+            settledRect = new
+        }
     }
 
     private func tick() {
         let point = NSEvent.mouseLocation
+        if let settled = settledRect, settled.contains(point) {
+            closeRect = settled
+            settledRect = nil
+        }
         updateRate(for: point)
 
         let interactive = isDragging() || interactiveRect.contains(point)
@@ -135,7 +162,10 @@ final class PointerWatcher {
             onInteractiveChange?(interactive)
         }
 
-        let inside = (isInside ? closeRect : openRect).contains(point)
+        // An open panel is entered anywhere, not only through the notch: one
+        // unpinned or summoned with the pointer already on it must not fold.
+        let isOpen = isPanelOpen()
+        let inside = (isInside || isOpen ? closeRect : openRect).contains(point)
 
         // Whether the panel is open and where the pointer is are two separate
         // facts, and only one of them is tracked here. They are supposed to
@@ -147,7 +177,7 @@ final class PointerWatcher {
         // the pointer is the authority, so say so again.
         // A drag is the one time the panel is meant to stand open with the
         // pointer off it: it was opened to be dropped onto.
-        if !inside, !isInside, !isDragging(), isPanelOpen() {
+        if !inside, !isInside, !isDragging(), isOpen {
             guard let start = awaitingSince else {
                 awaitingSince = Date()
                 return
@@ -166,9 +196,13 @@ final class PointerWatcher {
             awaitingSince = Date()
             return
         }
-        guard Date().timeIntervalSince(start) >= (inside ? openDelay() : closeDelay) else { return }
+        guard Date().timeIntervalSince(start) >= (inside && !isOpen ? openDelay() : closeDelay) else { return }
         awaitingSince = nil
         isInside = inside
+        if !inside, let settled = settledRect {
+            closeRect = settled
+            settledRect = nil
+        }
         onChange?(inside)
     }
 }

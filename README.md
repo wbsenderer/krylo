@@ -17,7 +17,7 @@ folded notch widens to show the cover and an equalizer.
 
 | Tab | What it does |
 |---|---|
-| **Home** | A page of tiles you arrange yourself: player, focus and break timer, volume, brightness, the next meeting, weather, quick actions, apps, power cuts, load, countdown, tasks, note, a quote, a mirror. The grid button on the dock turns on rearranging: drag, resize, remove, add |
+| **Home** | A page of tiles you arrange yourself: player, focus and break timer, volume, brightness, the next meeting, weather, quick actions, apps, power cuts, load, countdown, tasks, note, a quote, a mirror. The grid button in the panel's top right corner turns on rearranging: drag, resize, remove, add |
 | **Music** | Artwork, track, a scrubber that seeks, prev / play-pause / next, and time-synced lyrics (a click on a line goes to it). **Stage** puts the lyrics on the whole screen in four styles. The source is **anything** macOS itself can see: a player, a browser tab, any app |
 | **Tray** | Drag files to the notch and let go over one of three targets: keep, AirDrop or convert (pictures, PDF, video, sound; on the Mac itself). Files kept there stay until needed; drag a card out and the file goes wherever it is dropped. A copied link can be downloaded straight onto the shelf. A screenshot taken to the clipboard lands here too |
 | **Clipboard** | The last 40 copies, in memory only; a click puts one back. Pin an entry to keep it on top and across restarts (pins alone are saved, to `clipboard-pins.json`). Password managers' entries are never kept |
@@ -34,7 +34,7 @@ folded notch widens to show the cover and an equalizer.
 | **Teleprompter** | A script scrolling under the camera at the speed you set, so the recording looks into the lens. One-button clear |
 | **Tools** | Load (CPU, memory, network, battery, the heaviest processes), timer and stopwatch, a one-command terminal, apps, a mirror, and screen tools: keyboard lock for wiping, **text from screen**, **colour picker**, **QR from the clipboard** |
 | **Activity** | What the folded notch shows first when several things are going on |
-| **AI** | What Claude Code is doing, and its permission questions answered from the notch. Connected by a button: it adds a hook to `~/.claude/settings.json` and keeps the old file beside it. Nothing is ever approved without a press |
+| **AI** | Claude chats from the browser: which are at work and which have answered, over several Chrome profiles, a press opens the chat in its own profile ([how to connect](#claude-chats)). For Claude Code in the terminal: what it is doing, and its permission questions answered from the notch. Connected by a button: it adds a hook to `~/.claude/settings.json` and keeps the old file beside it. Nothing is ever approved without a press |
 
 **The folded notch.** While music plays the notch widens: on the left the
 cover or a dancing penguin, on the right an
@@ -108,6 +108,23 @@ expected: the certificate is your own, not Apple's.
 
 The app icon is `Resources/AppIcon.svg`; after editing it run
 `./Scripts/make-icon.sh`.
+
+## Claude chats
+
+An extension in Chrome tells Krylo which claude.ai chats are at work and which
+have answered. Once, AI tab → **Connect the Browser**, then in every Chrome
+profile that has Claude:
+
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Drag the folder `~/Library/Application Support/Krylo/Chrome Extension` onto
+   that page (the **Show the Folder** button finds it).
+3. Name the profile on the page that opens, and keep a claude.ai tab open.
+
+The extension reads the chat list in the sidebar: titles and the marks beside
+them, never messages. They go to Krylo through Chrome's native messaging and a
+socket only your user can open, nothing goes online. Krylo updates the
+extension by itself. If Claude's site changes how it marks its chats, the
+extension will have to follow.
 
 ## Giving it to someone else
 
@@ -221,6 +238,8 @@ Sources/Krylo
     └── NotchCompanion.swift      the penguin
 
 Sources/KryloMediaHelper/helper.m dylib for /usr/bin/perl: MediaRemote → JSON
+Sources/KryloClaudeRelay/relay.c  started by Chrome, carries chat states to Krylo
+Extension/                        the Chrome extension itself
 ```
 
 ## Licence

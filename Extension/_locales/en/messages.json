@@ -1,0 +1,23 @@
+{
+  "name": {
+    "message": "Claude in Krylo"
+  },
+  "description": {
+    "message": "Shows in the notch which Claude chats are at work and which have answered."
+  },
+  "nameLabel": {
+    "message": "What to call this profile in Krylo"
+  },
+  "namePlaceholder": {
+    "message": "Work, for example"
+  },
+  "connected": {
+    "message": "Connected to Krylo"
+  },
+  "waiting": {
+    "message": "Waiting for Krylo. Is it running?"
+  },
+  "privacy": {
+    "message": "Krylo is told only the titles of chats and whether they are working or done. Messages are never read."
+  }
+}

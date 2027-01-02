@@ -176,7 +176,11 @@ enum PowerWords {
                 ? localized("Goes off at %@, back at %@", start, end)
                 : localized("Goes off tomorrow at %@, back at %@", start, end)
         case .on(nil): return localized("The schedule has no more outages")
-        case .unknown: return localized("The schedule is being loaded")
+        case .unknown:
+            if power.failed { return localized("It will try again by itself") }
+            return power.lastFetched == nil
+                ? localized("The schedule is being loaded")
+                : localized("No outages have been announced")
         }
     }
 

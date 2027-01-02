@@ -1,49 +1,132 @@
 import SwiftUI
 
-/// What the folded notch shows when nothing is going on.
+/// What the folded notch shows when nothing is going on: a ready pair, or two
+/// halves of one's own.
 enum Standby: String, CaseIterable, Identifiable {
-    case off, clock, date, weather, events, tasks, cpu, memory, battery, power, finance
+    case custom, off, dateTime, clock, time, seconds, date, weekday, week
+    case weather, events, tasks, countdown, cpu, memory, battery, network, power, finance
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .off: localized("Nothing")
-        case .clock: localized("Date and Time")
+        case .clock: localized("Weekday and Time")
+        case .dateTime: localized("Date and Time")
+        case .time: localized("Only the Time")
+        case .seconds: localized("With Seconds")
         case .date: localized("Date")
+        case .weekday: localized("Weekday and Date")
+        case .week: localized("Week Number")
         case .weather: localized("Weather")
         case .events: localized("Next Meeting")
         case .tasks: localized("Tasks")
+        case .countdown: localized("Countdown")
         case .cpu: localized("Processor")
         case .memory: localized("Memory")
         case .battery: localized("Battery")
+        case .network: localized("Network")
         case .power: localized("Power")
         case .finance: localized("Quote")
+        case .custom: localized("Your Own")
         }
     }
 
-    var symbol: String {
+    /// Left and right.
+    @MainActor
+    var items: (left: StandbyItem, right: StandbyItem) {
         switch self {
-        case .off: "moon.zzz"
-        case .clock: "clock"
-        case .date: "calendar.badge.clock"
-        case .weather: "cloud.sun.fill"
-        case .events: "calendar"
-        case .tasks: "checklist"
-        case .cpu: "cpu"
-        case .memory: "memorychip"
-        case .battery: "battery.75percent"
-        case .power: "bolt.fill"
-        case .finance: "chart.line.uptrend.xyaxis"
+        case .off: (.none, .none)
+        case .clock: (.weekdayDate, .time)
+        case .dateTime: (.date, .time)
+        case .time: (.none, .time)
+        case .seconds: (.date, .seconds)
+        case .date: (.none, .longDate)
+        case .weekday: (.weekday, .date)
+        case .week: (.date, .week)
+        case .weather: (.none, .weather)
+        case .events: (.none, .meeting)
+        case .tasks: (.none, .tasks)
+        case .countdown: (.none, .countdown)
+        case .cpu: (.none, .cpu)
+        case .memory: (.none, .memory)
+        case .battery: (.none, .battery)
+        case .network: (.none, .network)
+        case .power: (.none, .power)
+        case .finance: (.none, .finance)
+        case .custom:
+            (
+                StandbyItem(rawValue: ConfigStore.shared.standbyLeft) ?? .date,
+                StandbyItem(rawValue: ConfigStore.shared.standbyRight) ?? .time
+            )
+        }
+    }
+
+    /// Room for each wing; both are the same width, so the wider half decides.
+    @MainActor
+    var wing: CGFloat {
+        switch self {
+        // The sign stands on the left and the value on the right.
+        case .weather, .events, .tasks, .cpu, .memory, .battery: 54
+        case .time: 54
+        default: max(items.left.width, items.right.width)
         }
     }
 
     @MainActor
     static var current: Standby { Standby(rawValue: ConfigStore.shared.standby) ?? .clock }
+
+    /// Whether any of these is on display, and so has to be kept fresh.
+    @MainActor
+    static func shows(_ wanted: StandbyItem...) -> Bool {
+        let now = current.items
+        return wanted.contains(now.left) || wanted.contains(now.right)
+    }
+}
+
+/// One half of the display.
+enum StandbyItem: String, CaseIterable, Identifiable {
+    case none, time, seconds, date, numbers, longDate, weekday, weekdayDate, week
+    case weather, meeting, tasks, countdown, cpu, memory, battery, network, power, finance
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .none: localized("Nothing")
+        case .time: localized("Time")
+        case .seconds: localized("With Seconds")
+        case .date: localized("Date")
+        case .numbers: localized("In Numbers")
+        case .longDate: localized("Full Date")
+        case .weekday: localized("Weekday")
+        case .weekdayDate: localized("Weekday and Date")
+        case .week: localized("Week Number")
+        case .weather: localized("Weather")
+        case .meeting: localized("Next Meeting")
+        case .tasks: localized("Tasks")
+        case .countdown: localized("Countdown")
+        case .cpu: localized("Processor")
+        case .memory: localized("Memory")
+        case .battery: localized("Battery")
+        case .network: localized("Network")
+        case .power: localized("Power")
+        case .finance: localized("Quote")
+        }
+    }
+
+    var width: CGFloat {
+        switch self {
+        case .none, .time: 54
+        case .date, .numbers, .tasks: 60
+        case .weather, .meeting, .cpu, .memory, .battery: 70
+        case .week, .longDate, .seconds: 76
+        default: 82
+        }
+    }
 }
 
 /// The two halves of a standby display: the left and the right of the notch.
-/// Each store is watched only by the view that shows it.
 struct StandbyWing: View {
     enum Side { case left, right }
 
@@ -54,28 +137,81 @@ struct StandbyWing: View {
     var body: some View {
         switch kind {
         case .off: EmptyView()
-        case .clock:
-            TimelineView(.everyMinute) { context in
-                if side == .left {
-                    WingText(NotchDates.short.string(from: context.date).replacingOccurrences(of: ".", with: ""))
-                } else {
-                    WingText(NotchDates.time.string(from: context.date))
-                }
-            }
+        case .time:
+            if side == .left { WingSymbol(name: "clock") } else { half }
         case .date:
-            if side == .left {
-                WingSymbol(name: "calendar")
-            } else {
-                TimelineView(.everyMinute) { context in
-                    WingText(NotchDates.day.string(from: context.date))
-                }
-            }
+            if side == .left { WingSymbol(name: "calendar") } else { half }
+        // Here the sign and the value stand on different sides of the notch.
         case .weather: WeatherWing(weather: vm.weather, side: side)
         case .events: MeetingWing(calendar: vm.calendar, side: side)
         case .tasks: TasksWing(tasks: vm.tasks, side: side)
-        case .cpu, .memory, .battery: LoadWing(kind: kind, monitor: vm.system, side: side)
+        case .countdown: CountdownWing(countdowns: vm.countdowns, side: side)
+        case .cpu: LoadWing(kind: .cpu, monitor: vm.system, side: side)
+        case .memory: LoadWing(kind: .memory, monitor: vm.system, side: side)
+        case .battery: LoadWing(kind: .battery, monitor: vm.system, side: side)
+        case .network: LoadWing(kind: .network, monitor: vm.system, side: side)
         case .power: PowerWing(power: vm.power, side: side)
         case .finance: FinanceWing(finance: vm.finance, side: side)
+        case .clock, .dateTime, .seconds, .weekday, .week, .custom: half
+        }
+    }
+
+    private var half: some View {
+        StandbyHalf(item: side == .left ? kind.items.left : kind.items.right, vm: vm)
+    }
+}
+
+/// One half on its own: the sign beside the value. Each store is watched only
+/// by the view that shows it.
+struct StandbyHalf: View {
+    let item: StandbyItem
+    let vm: NotchViewModel
+
+    var body: some View {
+        switch item {
+        case .none: EmptyView()
+        case .time: minute { NotchDates.time.string(from: $0) }
+        case .seconds:
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                WingText(NotchDates.seconds.string(from: context.date))
+            }
+        case .date: minute { NotchDates.plain(NotchDates.date, $0) }
+        case .numbers: minute { NotchDates.numbers.string(from: $0) }
+        case .longDate: minute { NotchDates.day.string(from: $0) }
+        case .weekday: minute { NotchDates.weekday.string(from: $0).localizedCapitalized }
+        case .weekdayDate: minute { NotchDates.plain(NotchDates.short, $0) }
+        case .week: minute { localized("Week %d", Calendar.current.component(.weekOfYear, from: $0)) }
+        case .weather:
+            pair { WeatherWing(weather: vm.weather, side: $0) }
+        case .meeting:
+            pair { MeetingWing(calendar: vm.calendar, side: $0) }
+        case .tasks:
+            pair { TasksWing(tasks: vm.tasks, side: $0) }
+        case .countdown:
+            pair { CountdownWing(countdowns: vm.countdowns, side: $0) }
+        case .cpu:
+            pair { LoadWing(kind: .cpu, monitor: vm.system, side: $0) }
+        case .memory:
+            pair { LoadWing(kind: .memory, monitor: vm.system, side: $0) }
+        case .battery:
+            pair { LoadWing(kind: .battery, monitor: vm.system, side: $0) }
+        case .network:
+            pair { LoadWing(kind: .network, monitor: vm.system, side: $0) }
+        case .power:
+            pair { PowerWing(power: vm.power, side: $0) }
+        case .finance:
+            FinanceWing(finance: vm.finance, side: .right)
+        }
+    }
+
+    private func minute(_ text: @escaping (Date) -> String) -> some View {
+        TimelineView(.everyMinute) { context in WingText(text(context.date)) }
+    }
+
+    private func pair<Wing: View>(@ViewBuilder _ wing: (StandbyWing.Side) -> Wing) -> some View {
+        HStack(spacing: 4) {
+            wing(.left)
+            wing(.right)
         }
     }
 }
@@ -89,8 +225,25 @@ enum NotchDates {
         formatter.dateFormat = "HH:mm"
         return formatter
     }()
+    static let seconds: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm:ss"
+        return formatter
+    }()
+    static let numbers: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "dd.MM"
+        return formatter
+    }()
     static let short = make("EEEdMMM")
+    static let date = make("dMMM")
+    static let weekday = make("EEEE")
     static let day = make("dMMMM")
+
+    /// "2 янв", without the full stop some languages put after a cut month.
+    static func plain(_ formatter: DateFormatter, _ date: Date) -> String {
+        formatter.string(from: date).replacingOccurrences(of: ".", with: "")
+    }
 
     private static func make(_ template: String) -> DateFormatter {
         let formatter = DateFormatter()
@@ -135,7 +288,7 @@ private struct WeatherWing: View {
 
     var body: some View {
         if side == .left {
-            Image(systemName: WeatherStore.symbol(weather.code))
+            Image(systemName: WeatherStore.symbol(weather.code, night: weather.isNight))
                 .font(.system(size: 13, weight: .semibold))
                 .symbolRenderingMode(.multicolor)
         } else {
@@ -170,16 +323,44 @@ private struct TasksWing: View {
     }
 }
 
+/// The pinned countdown, or else the nearest one.
+private struct CountdownWing: View {
+    @ObservedObject var countdowns: CountdownStore
+    let side: StandbyWing.Side
+
+    var body: some View {
+        let item = countdowns.pinnedItem ?? countdowns.items.min { $0.remaining() < $1.remaining() }
+        if side == .left {
+            WingSymbol(name: item?.symbol ?? "hourglass", color: item.flatMap { Color(hex: $0.color) } ?? Look.text2)
+        } else if let item {
+            let days = item.remaining() >= 86_400
+            TimelineView(.periodic(from: .now, by: days ? 60 : 1)) { context in
+                let left = item.remaining(at: context.date)
+                WingText(days ? localized("%d d", Int(left) / 86_400) : TimerStore.clock(left, countdown: true))
+            }
+        } else {
+            WingText("—")
+        }
+    }
+}
+
 private struct LoadWing: View {
-    let kind: Standby
+    enum Kind { case cpu, memory, battery, network }
+
+    let kind: Kind
     @ObservedObject var monitor: SystemMonitor
     let side: StandbyWing.Side
 
     var body: some View {
-        if side == .left {
-            WingSymbol(name: kind.symbol, color: tint)
-        } else {
-            WingText(value.map { "\(Int(($0 * 100).rounded()))%" } ?? "—")
+        if side == .left { WingSymbol(name: symbol, color: tint) } else { WingText(text) }
+    }
+
+    private var symbol: String {
+        switch kind {
+        case .cpu: "cpu"
+        case .memory: "memorychip"
+        case .battery: "battery.75percent"
+        case .network: "arrow.down"
         }
     }
 
@@ -187,16 +368,20 @@ private struct LoadWing: View {
         switch kind {
         case .cpu: Color(red: 1, green: 0.54, blue: 0.45)
         case .memory: Color(red: 0.79, green: 0.65, blue: 1)
-        default: Color(red: 0.65, green: 0.86, blue: 0.42)
+        case .battery: Color(red: 0.65, green: 0.86, blue: 0.42)
+        case .network: Look.sky
         }
     }
 
-    private var value: Double? {
-        switch kind {
+    private var text: String {
+        let share: Double? = switch kind {
         case .cpu: monitor.cpu
         case .memory: monitor.memoryTotal > 0 ? Double(monitor.memoryUsed) / Double(monitor.memoryTotal) : nil
-        default: monitor.battery.map { Double($0.percent) / 100 }
+        case .battery: monitor.battery.map { Double($0.percent) / 100 }
+        case .network: nil
         }
+        if kind == .network { return SystemPane.speed(monitor.download) }
+        return share.map { "\(Int(($0 * 100).rounded()))%" } ?? "—"
     }
 }
 

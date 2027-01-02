@@ -16,6 +16,7 @@ struct LiveActivityView: View {
     @ObservedObject var power: PowerStore
     @ObservedObject var events: NotchEvents
     @ObservedObject var agent: AgentBridge
+    @ObservedObject var chats: ClaudeChats
     @ObservedObject var countdowns: CountdownStore
     @Environment(\.krAccent) private var tint
     @ObservedObject private var config = ConfigStore.shared
@@ -48,7 +49,7 @@ struct LiveActivityView: View {
     private enum Content: Equatable {
         case finished, agentAsks, powerWarning
         case countdown, stopwatch, agentWorks, music, waiting
-        case powerOff, idle
+        case powerOff, chatsAnswered, idle
     }
 
     private var content: Content? {
@@ -57,7 +58,7 @@ struct LiveActivityView: View {
         if powerWarning != nil { return .powerWarning }
         for activity in NotchActivity.order {
             switch activity {
-            case .agent where agent.state == .working: return .agentWorks
+            case .agent where agent.state == .working || chats.working > 0: return .agentWorks
             case .timer where timers.isCountdownRunning: return .countdown
             case .timer where timers.isStopwatchRunning: return .stopwatch
             case .music where media.track != nil && media.isPlaying: return .music
@@ -66,6 +67,7 @@ struct LiveActivityView: View {
             }
         }
         if powerOutage != nil { return .powerOff }
+        if chats.waiting > 0 { return .chatsAnswered }
         return Standby.current == .off ? nil : .idle
     }
 
@@ -108,14 +110,12 @@ struct LiveActivityView: View {
             // Room for a clock time on the right.
             return max(square, 50)
         case .idle:
-            switch Standby.current {
-            case .clock, .finance: return max(square, 74)
-            case .date, .power: return max(square, 68)
-            default: return max(square, 54)
-            }
+            return max(square, Standby.current.wing)
         case .waiting:
             return max(square, 74)
-        case .agentAsks, .agentWorks:
+        case .agentWorks where chats.working > 1:
+            return max(square, 48)
+        case .agentAsks, .agentWorks, .chatsAnswered:
             return square
         case .music, nil:
             return square
@@ -233,13 +233,15 @@ struct LiveActivityView: View {
                 .foregroundStyle(Color(red: 1, green: 0.36, blue: 0.34))
         case .agentAsks, .agentWorks:
             WingSymbol(name: "sparkles", color: tint)
+        case .chatsAnswered:
+            WingSymbol(name: "checkmark.bubble.fill", color: Look.sky)
         case .waiting:
             if let item = countdowns.pinnedItem {
                 WingSymbol(name: item.symbol, color: Color(hex: item.color) ?? .white)
             }
         case .idle:
             // The penguin keeps watch beside the clock, for whoever chose it.
-            if NotchCompanion.current == .penguin, Standby.current == .clock {
+            if NotchCompanion.current == .penguin, [.clock, .dateTime, .time].contains(Standby.current) {
                 companion
             } else {
                 StandbyWing(kind: .current, side: .left, vm: vm)
@@ -289,10 +291,18 @@ struct LiveActivityView: View {
         case .agentAsks:
             WingSymbol(name: "questionmark.circle.fill", color: tint)
         case .agentWorks:
-            LiveEqualizer(isPlaying: shown, color: tint)
+            HStack(spacing: 5) {
+                LiveEqualizer(isPlaying: shown, color: tint).fixedSize()
+                if chats.working > 1 { WingText("\(chats.working)") }
+            }
+        case .chatsAnswered:
+            WingText("\(chats.waiting)", color: Look.sky)
         case .waiting:
             if let item = countdowns.pinnedItem {
-                TimelineView(.animation(minimumInterval: 1, paused: item.isPaused)) { context in
+                // Days do not need a tick every second.
+                TimelineView(.periodic(
+                    from: .now, by: item.isPaused || item.remaining() > 86_400 ? 60 : 1
+                )) { context in
                     WingText(Self.short(item.remaining(at: context.date)))
                 }
             }

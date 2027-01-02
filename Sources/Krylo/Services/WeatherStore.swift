@@ -22,6 +22,8 @@ final class WeatherStore: ObservableObject {
 
     @Published private(set) var temperature: Double?
     @Published private(set) var code = 0
+    /// Whether the sun is down there now.
+    @Published private(set) var isNight = false
     @Published private(set) var days: [Day] = []
     @Published private(set) var places: [Place] = []
 
@@ -56,6 +58,17 @@ final class WeatherStore: ObservableObject {
         Task { await refresh() }
     }
 
+    /// No city: nothing is shown and nothing is asked for.
+    func forget() {
+        let config = ConfigStore.shared
+        config.weatherCity = ""
+        config.weatherLatitude = 0
+        config.weatherLongitude = 0
+        places = []
+        temperature = nil
+        days = []
+    }
+
     func find(_ text: String) {
         search?.cancel()
         let query = text.trimmingCharacters(in: .whitespaces)
@@ -76,6 +89,7 @@ final class WeatherStore: ObservableObject {
         struct Current: Decodable, Sendable {
             let temperature_2m: Double
             let weather_code: Int
+            let is_day: Int?
         }
         struct Daily: Decodable, Sendable {
             let weather_code: [Int?]
@@ -89,16 +103,20 @@ final class WeatherStore: ObservableObject {
     func refresh() async {
         let config = ConfigStore.shared
         guard hasCity else { return }
+        let city = config.weatherCity
         let address = "https://api.open-meteo.com/v1/forecast?latitude=\(config.weatherLatitude)"
-            + "&longitude=\(config.weatherLongitude)&current=temperature_2m,weather_code"
+            + "&longitude=\(config.weatherLongitude)&current=temperature_2m,weather_code,is_day"
             + "&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=6&timezone=auto"
         guard let url = URL(string: address),
               let (data, response) = try? await URLSession.shared.data(from: url),
               (response as? HTTPURLResponse)?.statusCode == 200,
-              let forecast = try? JSONDecoder().decode(Forecast.self, from: data)
+              let forecast = try? JSONDecoder().decode(Forecast.self, from: data),
+              // Removed or changed while the answer was on its way.
+              config.weatherCity == city
         else { return }
         temperature = forecast.current.temperature_2m
         code = forecast.current.weather_code
+        isNight = forecast.current.is_day == 0
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
         var list: [Day] = []
@@ -148,10 +166,10 @@ final class WeatherStore: ObservableObject {
 
     // MARK: - WMO codes
 
-    nonisolated static func symbol(_ code: Int) -> String {
+    nonisolated static func symbol(_ code: Int, night: Bool = false) -> String {
         switch code {
-        case 0: "sun.max.fill"
-        case 1, 2: "cloud.sun.fill"
+        case 0: night ? "moon.stars.fill" : "sun.max.fill"
+        case 1, 2: night ? "cloud.moon.fill" : "cloud.sun.fill"
         case 3: "cloud.fill"
         case 45, 48: "cloud.fog.fill"
         case 51...57: "cloud.drizzle.fill"
@@ -164,7 +182,7 @@ final class WeatherStore: ObservableObject {
 
     nonisolated static func title(_ code: Int) -> String {
         switch code {
-        case 0: localized("Clear")
+        case 0: localized("Clear Sky")
         case 1, 2: localized("Partly Cloudy")
         case 3: localized("Cloudy")
         case 45, 48: localized("Fog")

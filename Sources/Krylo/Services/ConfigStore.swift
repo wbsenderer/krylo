@@ -41,8 +41,13 @@ final class ConfigStore: ObservableObject {
         var homeSizes: [String: Int] = [:]
         /// What the folded notch shows when nothing is going on.
         var standby = "clock"
+        /// The two halves of the display put together by hand.
+        var standbyLeft = "date"
+        var standbyRight = "time"
         var activities: [String] = ["agent", "timer", "music", "countdown"]
         var showLyrics = true
+        /// nil until picked: then it goes by what is installed.
+        var musicSources: [String]?
         var weatherCity = ""
         var weatherLatitude: Double = 0
         var weatherLongitude: Double = 0
@@ -57,6 +62,10 @@ final class ConfigStore: ObservableObject {
         var eventHeadphones = true
         var eventCharging = true
         var eventDownloads = true
+        var eventChats = true
+        /// Chats from the browser are wanted; an extension has been heard.
+        var claudeChats = false
+        var claudeMet = false
         var financePin = ""
 
         init() {}
@@ -74,6 +83,9 @@ final class ConfigStore: ObservableObject {
             homeTiles = try c.decodeIfPresent([String].self, forKey: .homeTiles) ?? d.homeTiles
             homeSizes = try c.decodeIfPresent([String: Int].self, forKey: .homeSizes) ?? d.homeSizes
             standby = try c.decodeIfPresent(String.self, forKey: .standby) ?? d.standby
+            standbyLeft = try c.decodeIfPresent(String.self, forKey: .standbyLeft) ?? d.standbyLeft
+            standbyRight = try c.decodeIfPresent(String.self, forKey: .standbyRight) ?? d.standbyRight
+            musicSources = try c.decodeIfPresent([String].self, forKey: .musicSources)
             activities = try c.decodeIfPresent([String].self, forKey: .activities) ?? d.activities
             showLyrics = try c.decodeIfPresent(Bool.self, forKey: .showLyrics) ?? d.showLyrics
             weatherCity = try c.decodeIfPresent(String.self, forKey: .weatherCity) ?? d.weatherCity
@@ -89,6 +101,9 @@ final class ConfigStore: ObservableObject {
             eventHeadphones = try c.decodeIfPresent(Bool.self, forKey: .eventHeadphones) ?? d.eventHeadphones
             eventCharging = try c.decodeIfPresent(Bool.self, forKey: .eventCharging) ?? d.eventCharging
             eventDownloads = try c.decodeIfPresent(Bool.self, forKey: .eventDownloads) ?? d.eventDownloads
+            eventChats = try c.decodeIfPresent(Bool.self, forKey: .eventChats) ?? d.eventChats
+            claudeChats = try c.decodeIfPresent(Bool.self, forKey: .claudeChats) ?? d.claudeChats
+            claudeMet = try c.decodeIfPresent(Bool.self, forKey: .claudeMet) ?? d.claudeMet
             financePin = try c.decodeIfPresent(String.self, forKey: .financePin) ?? d.financePin
         }
     }
@@ -485,6 +500,18 @@ final class ConfigStore: ObservableObject {
         get { value.look.standby }
         set { change { $0.standby = newValue } }
     }
+    var standbyLeft: String {
+        get { value.look.standbyLeft }
+        set { change { $0.standbyLeft = newValue } }
+    }
+    var standbyRight: String {
+        get { value.look.standbyRight }
+        set { change { $0.standbyRight = newValue } }
+    }
+    var musicSources: [String]? {
+        get { value.look.musicSources }
+        set { change { $0.musicSources = newValue } }
+    }
     var activities: [String] {
         get { value.look.activities }
         set { change { $0.activities = newValue } }
@@ -540,6 +567,18 @@ final class ConfigStore: ObservableObject {
     var eventCharging: Bool {
         get { value.look.eventCharging }
         set { change { $0.eventCharging = newValue } }
+    }
+    var eventChats: Bool {
+        get { value.look.eventChats }
+        set { change { $0.eventChats = newValue } }
+    }
+    var claudeChats: Bool {
+        get { value.look.claudeChats }
+        set { change { $0.claudeChats = newValue } }
+    }
+    var claudeMet: Bool {
+        get { value.look.claudeMet }
+        set { change { $0.claudeMet = newValue } }
     }
     var eventDownloads: Bool {
         get { value.look.eventDownloads }

@@ -334,7 +334,8 @@ final class NotchScreenPanel {
     // MARK: - Open / close
 
     /// Whether this screen is the one a running script is pinning open.
-    private var holdsOpen: Bool { (isPinned && vm.holdsOpen) || state.isKept || vm.isShowingSettings }
+    private var holdsOpen: Bool { (isPinned && vm.holdsOpen) || state.isKept || state.isArranging
+        || vm.isShowingSettings }
 
     /// Hands the keyboard to the panel, or gives it back.
     private func setKeyboard(_ wants: Bool) {
@@ -385,6 +386,8 @@ final class NotchScreenPanel {
             // Grow the interactive area first so the pointer never falls
             // through a region the animation has not covered yet.
             applyActiveRect(open: true)
+            // Opened at the news of something, it opens on that something.
+            if let tab = vm.events.current?.tab, !vm.isTyping, vm.isVisible(tab) { vm.tab = tab }
             withAnimation(Theme.openAnimation) { state.isOpen = true }
         } else {
             // The keyboard goes first and the fold goes second — one run-loop
@@ -440,7 +443,9 @@ final class NotchScreenPanel {
             // Resync either way. A pointer that is still on the panel has to be
             // recorded as inside, or hover tracking stays convinced it left and
             // the panel hangs open until the notch is touched again.
-            let away = !geometry.hoverRect(for: state.openFootprint).contains(NSEvent.mouseLocation)
+            // Asked of the watcher, which knows when the panel has only just
+            // shrunk from under a pointer that did not move.
+            let away = !pointer.closeRect.contains(NSEvent.mouseLocation)
             pointer.setInside(!away)
             // Summoned and still holding the keyboard: switching tabs from the
             // keyboard lets go of it for a moment, and that is not a close.
@@ -452,7 +457,7 @@ final class NotchScreenPanel {
     private func refreshOpenRects() {
         guard state.isOpen else { return }
         applyActiveRect(open: true)
-        pointer.closeRect = geometry.hoverRect(for: state.openFootprint)
+        pointer.resize(closeRect: geometry.hoverRect(for: state.openFootprint))
     }
 
     private func applyActiveRect(open: Bool) {

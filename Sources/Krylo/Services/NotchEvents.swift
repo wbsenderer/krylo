@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import CoreAudio
 import IOKit.ps
 import SwiftUI
@@ -11,6 +12,8 @@ struct NotchEvent: Equatable {
     let title: String
     var detail = ""
     var progress: Double?
+    /// Where the panel opens if it is opened while this is shown.
+    var tab: NotchViewModel.Tab?
 
     /// Whether the detail is a word or a number that fits beside the cutout.
     var short: Bool { detail.count <= 11 }
@@ -23,6 +26,7 @@ final class NotchEvents: ObservableObject {
 
     private var hiding: Task<Void, Never>?
     private var started = false
+    private var cancellables = Set<AnyCancellable>()
 
     /// The C callback of the power source has no room for a reference.
     private static weak var active: NotchEvents?
@@ -34,6 +38,13 @@ final class NotchEvents: ObservableObject {
         watchSound()
         watchPower()
         watchDownloads()
+        // Switched off it lets go of the folder, and switched off from the
+        // start it never asks for it.
+        ConfigStore.shared.objectWillChange
+            .sink { [weak self] _ in
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.watchDownloads() } }
+            }
+            .store(in: &cancellables)
     }
 
     func show(_ event: NotchEvent, for seconds: Double = 3.5) {
@@ -44,6 +55,61 @@ final class NotchEvents: ObservableObject {
             if Task.isCancelled { return }
             self?.current = nil
         }
+    }
+
+    /// What can be tried from Settings without headphones, a charger or a
+    /// file at hand.
+    enum Sample: String, CaseIterable, Identifiable {
+        case headphones, charger, download, chat
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .headphones: localized("Headphones")
+            case .charger: localized("Charger")
+            case .download: localized("Download")
+            case .chat: localized("Claude Chat")
+            }
+        }
+    }
+
+    private var playing: Task<Void, Never>?
+
+    func play(_ sample: Sample) {
+        playing?.cancel()
+        switch sample {
+        case .headphones:
+            show(NotchEvent(symbol: "headphones", tint: Look.sky, title: "AirPods Pro", detail: localized("Connected")))
+        case .charger:
+            show(NotchEvent(
+                symbol: "bolt.fill", tint: Look.good, title: localized("Charging"), detail: "80 %", progress: 0.8
+            ))
+        case .chat:
+            show(NotchEvent(
+                symbol: "checkmark.bubble.fill", tint: Look.sky, title: "Orebody", detail: localized("answered"),
+                tab: .agent
+            ))
+        case .download:
+            playing = Task { [weak self] in
+                for step in 1...5 {
+                    let value = Double(step) / 5
+                    self?.show(Self.downloading("Presentation.pdf", value))
+                    try? await Task.sleep(for: .seconds(0.8))
+                    if Task.isCancelled { return }
+                }
+                self?.show(Self.downloaded("Presentation.pdf"))
+            }
+        }
+    }
+
+    private static func downloading(_ name: String, _ value: Double) -> NotchEvent {
+        NotchEvent(
+            symbol: "arrow.down.circle.fill", tint: Look.mint, title: name,
+            detail: "\(Int(value * 100)) %", progress: value
+        )
+    }
+
+    private static func downloaded(_ name: String) -> NotchEvent {
+        NotchEvent(symbol: "checkmark.circle.fill", tint: Look.good, title: name, detail: localized("Downloaded"))
     }
 
     func dismiss() {
@@ -166,9 +232,15 @@ final class NotchEvents: ObservableObject {
     private var downloadToken: Any?
 
     /// Browsers publish the progress of what they save — it is what draws the
-    /// bar under a file in Finder. Listening to it needs no access to the
-    /// folder.
+    /// bar under a file in Finder. Only names and percents are heard here, no
+    /// file is opened, but macOS asks about the folder all the same.
     private func watchDownloads() {
+        guard ConfigStore.shared.eventDownloads else {
+            if let downloadToken { Progress.removeSubscriber(downloadToken) }
+            downloadToken = nil
+            return
+        }
+        guard downloadToken == nil else { return }
         guard let folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first else { return }
         downloadToken = Progress.addSubscriber(forFileURL: folder) { @Sendable [weak self] progress in
             let name = progress.fileURL?.lastPathComponent ?? ""
@@ -188,10 +260,7 @@ final class NotchEvents: ObservableObject {
             while !box.ended, let self {
                 let value = box.progress.fractionCompleted
                 let title = Self.clean(box.progress.fileURL?.lastPathComponent ?? name)
-                self.show(NotchEvent(
-                    symbol: "arrow.down.circle.fill", tint: Look.mint, title: title,
-                    detail: "\(Int(value * 100)) %", progress: value
-                ))
+                self.show(Self.downloading(title, value))
                 box.shown = true
                 try? await Task.sleep(for: .seconds(1))
             }
@@ -201,10 +270,7 @@ final class NotchEvents: ObservableObject {
     private func downloadEnded(_ box: ProgressBox) {
         box.ended = true
         guard box.shown, ConfigStore.shared.eventDownloads, !box.progress.isCancelled else { return }
-        show(NotchEvent(
-            symbol: "checkmark.circle.fill", tint: Look.good,
-            title: Self.clean(box.progress.fileURL?.lastPathComponent ?? ""), detail: localized("Downloaded")
-        ))
+        show(Self.downloaded(Self.clean(box.progress.fileURL?.lastPathComponent ?? "")))
     }
 
     private static func clean(_ name: String) -> String {

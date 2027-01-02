@@ -70,3 +70,19 @@ import Testing
         #expect(Converter.formats(for: URL(fileURLWithPath: "/a.xyz")).isEmpty)
     }
 }
+
+@MainActor
+struct StandbyTests {
+    @Test func everyDisplayShowsSomethingButOff() {
+        for kind in Standby.allCases where kind != .off && kind != .custom {
+            #expect(kind.items.right != .none, "\(kind.rawValue) is empty on the right")
+            #expect(kind.wing > 0)
+        }
+    }
+
+    @Test func clearSkyAtNightHasNoSun() {
+        #expect(WeatherStore.symbol(0) == "sun.max.fill")
+        #expect(WeatherStore.symbol(0, night: true) == "moon.stars.fill")
+        #expect(WeatherStore.symbol(61, night: true) == WeatherStore.symbol(61))
+    }
+}

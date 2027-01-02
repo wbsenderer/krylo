@@ -15,7 +15,9 @@ struct TourHands {
 
     private var panel: NotchPanel? { NSApp.windows.compactMap { $0 as? NotchPanel }.first }
 
-    private func check(_ name: String, _ passed: Bool, _ detail: String = "") {
+    func pressFirstChat() async { await click(-60, 104 + drop) }
+
+    func check(_ name: String, _ passed: Bool, _ detail: String = "") {
         print("TRY \(passed ? "ok  " : "FAIL") \(name) \(detail)")
         fflush(stdout)
     }
@@ -42,7 +44,9 @@ struct TourHands {
 
     /// Through the window server, as a hand does it: the pointer really
     /// travels, so hovering is part of the test.
-    private func press(_ x: CGFloat, _ y: CGFloat) async {
+    private func press(_ x: CGFloat, _ y: CGFloat) async { await hover(x, y, press: true) }
+
+    private func hover(_ x: CGFloat, _ y: CGFloat, press: Bool = false) async {
         guard let screen = NSScreen.screens.first else { return }
         let at = CGPoint(x: screen.frame.width / 2 + x, y: y)
         let from = CGPoint(x: NSEvent.mouseLocation.x, y: screen.frame.height - NSEvent.mouseLocation.y)
@@ -55,6 +59,9 @@ struct TourHands {
             let t = CGFloat(step) / 14
             await post(.mouseMoved, CGPoint(x: from.x + (at.x - from.x) * t, y: from.y + (at.y - from.y) * t))
         }
+        guard press else { return }
+        // A hand does not press the very moment it arrives.
+        await Tour.pause(0.15)
         await post(.leftMouseDown, at)
         await Tour.pause(0.03)
         await post(.leftMouseUp, at)
@@ -97,11 +104,10 @@ struct TourHands {
         let tabs = vm.dockTabs
         let index = tabs.firstIndex(of: tab) ?? 0, current = tabs.firstIndex(of: vm.tab) ?? 0
         let y = state.openBodySize.height + NotchGeometry.dockGap + NotchGeometry.dockHeight / 2
-        let controls: CGFloat = vm.tab == .home ? 4 : 3
         let name = (vm.tab.title as NSString)
             .size(withAttributes: [.font: NSFont.systemFont(ofSize: 12.5, weight: .semibold)]).width
         let wide = name + 6 + 16 + 26
-        let total = CGFloat(tabs.count - 1) * 35 + wide + 9 + controls * 33 + 10
+        let total = CGFloat(tabs.count - 1) * 35 + wide + 10
         var x = -total / 2 + 5
         for i in 0..<index { x += i == current ? wide + 1 : 35 }
         return CGPoint(x: x + (index == current ? wide / 2 : 17), y: y)
@@ -137,23 +143,45 @@ struct TourHands {
             await Tour.shoot("85-\(tab.rawValue)", folder)
         }
         let config = ConfigStore.shared
-        await on(.media, -228, 216, "lyrics off") { "\(config.showLyrics)" }
-        await on(.media, -228, 216, "lyrics on") { "\(config.showLyrics)" }
-        await on(.tasks, -258, 94, "tick") { "\(vm.tasks.items.filter(\.done).count)" }
-        await on(.countdown, 180, 53, "pin") { "\(vm.countdowns.pinnedItem?.title ?? "none")" }
-        await on(.currency, 325, 95, "pin") { config.financePin }
-        await on(.clipboard, -217, 155, "pin") { "\(vm.clipboard.items.filter(\.pinned).count)" }
-        await on(.typewriter, -320, 44, "paper") { "\(config.paper)" }
-        await on(.tools, -160, 44, "timer page") { UserDefaults.standard.string(forKey: "tools.page") ?? "none" }
-        await on(.activity, 254, 99, "first line down") { NotchActivity.order.map { "\($0)" }.joined(separator: " ") }
+        await on(.media, -173, 216 + drop, "lyrics off") { "\(config.showLyrics)" }
+        await on(.media, -173, 216 + drop, "lyrics on") { "\(config.showLyrics)" }
+        await on(.tasks, -258, 94 + drop, "tick") { "\(vm.tasks.items.filter(\.done).count)" }
+        await on(.countdown, 180, 53 + drop, "pin") { "\(vm.countdowns.pinnedItem?.title ?? "none")" }
+        await on(.currency, 325, 95 + drop, "pin") { config.financePin }
+        await on(.clipboard, -217, 155 + drop, "pin") { "\(vm.clipboard.items.filter(\.pinned).count)" }
+        await on(.typewriter, -320, 44 + drop, "paper") { "\(config.paper)" }
+        await on(.tools, -160, 44 + drop, "timer page") { UserDefaults.standard.string(forKey: "tools.page") ?? "none" }
+        await on(.activity, 254, 99 + drop, "first line down") { NotchActivity.order.map { "\($0)" }.joined(separator: " ") }
         vm.tab = .home
-        await on(.home, dockEnd(66), dock(.home).y, "privacy eye") { "\(vm.privacy.coversAll)" }
+        await on(.home, corner(3).x, corner(3).y, "privacy eye") { "\(vm.privacy.coversAll)" }
         await on(.clipboard, 0, 0, "covered, for the picture") { UUID().uuidString }
         vm.privacy.setCoveringAll(false)
         vm.tab = .home
-        await on(.home, dockEnd(99), dock(.home).y, "arrange tiles") { "\(vm.isEditingHome)" }
+        await on(.home, corner(4).x, corner(4).y, "arrange tiles") { "\(vm.isEditingHome)" }
         vm.isEditingHome = false
 
+        // The same corner on a narrow tab: pin, settings, fold.
+        vm.tab = .media
+        await Tour.pause(1)
+        await click(corner(1).x, corner(1).y)
+        check("corner: unpinned", state()?.isKept == false)
+        await click(corner(1).x, corner(1).y)
+        keep(true)
+        if state()?.isOpen != true { open() }
+        await Tour.pause(0.8)
+        await Tour.shoot("87-corner", folder)
+        await click(corner(2).x, corner(2).y)
+        check("corner: settings", vm.isShowingSettings)
+        SettingsWindow.shared.toggle(vm: vm)
+        await Tour.pause(0.8)
+        await click(corner(0).x, corner(0).y)
+        await Tour.pause(0.6)
+        check("corner: fold", state()?.isOpen == false)
+        keep(true)
+        if state()?.isOpen != true { open() }
+        await Tour.pause(0.8)
+
+        await tryChats()
         vm.agent.install()
         vm.tab = .agent
         Tour.ask(
@@ -162,7 +190,7 @@ struct TourHands {
         )
         await Tour.pause(2)
         let asked = vm.agent.request != nil
-        await click(225, 237)
+        await click(225, 237 + drop)
         check("agent: Allow", asked && vm.agent.request == nil, "asked \(asked)")
         vm.agent.uninstall()
 
@@ -182,8 +210,21 @@ struct TourHands {
             check("settings: tile off", vm.isOnHome(.music) != tiles)
             await card(312, 99)
             check("settings: tile on", vm.isOnHome(.music) == tiles)
+            for kind in [Standby.dateTime, .custom, .week] {
+                ConfigStore.shared.standby = kind.rawValue
+                SettingsWindow.shared.show(vm: vm, page: .notch)
+                await Tour.pause(1.2)
+                await Tour.shoot("86-standby-\(kind.rawValue)", folder)
+            }
+            ConfigStore.shared.standby = "clock"
+            vm.weather.forget()
+            SettingsWindow.shared.show(vm: vm, page: .weather)
+            await Tour.pause(1)
+            await Tour.shoot("86-no-city", folder)
+            check("weather: city removed", ConfigStore.shared.weatherCity.isEmpty && vm.weather.temperature == nil)
             SettingsWindow.shared.show(vm: vm, page: .tabs)
             await Tour.pause(1)
+            keep(true)
             let second = vm.tabOrder[1]
             await card(500, 99)
             check("settings: tab off", !vm.isVisible(second), second.rawValue)
@@ -202,12 +243,18 @@ struct TourHands {
         await Tour.pause(0.6)
     }
 
-    /// A point this far in from the right end of the dock on the home tab.
-    private func dockEnd(_ distance: CGFloat) -> CGFloat {
-        let name = (NotchViewModel.Tab.home.title as NSString)
-            .size(withAttributes: [.font: NSFont.systemFont(ofSize: 12.5, weight: .semibold)]).width
-        let total = CGFloat(vm.dockTabs.count - 1) * 35 + name + 48 + 9 + 4 * 33 + 10
-        return total / 2 - distance - 21
+    /// A button in the top right corner, counted from the right.
+    private func corner(_ index: Int) -> CGPoint {
+        guard let state = state() else { return .zero }
+        return CGPoint(
+            x: state.openBodySize.width / 2 - 14 - 2 - 13 - CGFloat(index) * 27, y: state.geometry.headerHeight / 2
+        )
+    }
+
+    /// The script's heights are from before the header grew to fit buttons.
+    private var drop: CGFloat {
+        guard let geometry = state()?.geometry else { return 0 }
+        return geometry.headerHeight - geometry.notchSize.height
     }
 
     func run() async {
@@ -231,21 +278,21 @@ struct TourHands {
         vm.tab = .home
         await Tour.pause(1)
         let running = vm.timers.isRunning
-        await click(-32, 112)
+        await click(-32, 112 + drop)
         check("focus: play", vm.timers.isRunning != running)
-        await click(-32, 112)
+        await click(-32, 112 + drop)
         let before = vm.timers.duration
-        await drag(from: CGPoint(x: 180, y: 104), to: CGPoint(x: 135, y: 104))
+        await drag(from: CGPoint(x: 180, y: 104 + drop), to: CGPoint(x: 135, y: 104 + drop))
         check("focus: ruler", vm.timers.duration != before, "\(before / 60) -> \(vm.timers.duration / 60)")
-        await click(101, 63)
+        await click(101, 63 + drop)
         check("focus: break", vm.timers.phase == .rest, vm.timers.phase.rawValue)
-        await click(177, 190)
+        await click(177, 190 + drop)
         check("keep awake", vm.actions.isAwake)
         await Tour.shoot("80-home-pressed", folder)
-        await click(177, 190)
+        await click(177, 190 + drop)
         check("keep awake off", !vm.actions.isAwake)
         let volume = vm.sound.volume
-        await drag(from: CGPoint(x: 304, y: 130), to: CGPoint(x: 304, y: 70))
+        await drag(from: CGPoint(x: 304, y: 130 + drop), to: CGPoint(x: 304, y: 70 + drop))
         check("volume drag", vm.sound.volume != volume, "\(volume) -> \(vm.sound.volume)")
 
         // The dock, every icon.
@@ -269,7 +316,42 @@ struct TourHands {
             await Tour.pause(0.9)
         }
 
-        // And with the real pointer, where hovering has its say as well.
+        // An icon carried to another place.
+        vm.tab = .home
+        await Tour.pause(1)
+        await Tour.pause(0.8)
+        let order = vm.dockTabs
+        let grip = dock(order[3]), goal = dock(order[6])
+        await drag(from: grip, to: CGPoint(x: goal.x + 4, y: goal.y))
+        check("dock: carried", vm.dockTabs.firstIndex(of: order[3]) == 6 && vm.tab == .home,
+              vm.dockTabs.map(\.rawValue).joined(separator: " "))
+        await Tour.shoot("83-carried", folder)
+        vm.resetTabOrder()
+        await Tour.pause(0.6)
+
+        // Resting on an icon is not choosing it, and a panel that shrinks from
+        // under the pointer stays.
+        vm.tab = .typewriter
+        await Tour.pause(1)
+        let resting = dock(.notes)
+        await hover(resting.x, resting.y)
+        await Tour.pause(0.4)
+        keep(false)
+        await Tour.pause(0.8)
+        check("dock: hovering does not choose", vm.tab == .typewriter && state()?.isOpen == true, vm.tab.rawValue)
+        await press(dock(.shelf).x, dock(.shelf).y)
+        await Tour.pause(1.5)
+        check("shrinking does not fold", vm.tab == .shelf && state()?.isOpen == true,
+              "\(vm.tab.rawValue) open \(state()?.isOpen ?? false)")
+        await Tour.shoot("83-shrunk", folder)
+        await hover(dock(.shelf).x, dock(.shelf).y)
+        await hover(0, 900)
+        await Tour.pause(1)
+        check("leaving folds", state()?.isOpen == false)
+        keep(true)
+        if state()?.isOpen != true { open() }
+
+        // And with the real pointer.
         vm.tab = .home
         await Tour.pause(1)
         var missed: [String] = []

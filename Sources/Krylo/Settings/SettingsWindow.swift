@@ -10,6 +10,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     private var window: PlainWindow?
     private weak var vm: NotchViewModel?
     private let route = SettingsRoute()
+    /// Where it stood when last closed.
+    private var frame: NSRect?
 
     func toggle(vm: NotchViewModel) {
         if let window, window.isVisible { window.close() } else { show(vm: vm) }
@@ -38,7 +40,9 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         window.delegate = self
         window.contentView = NSHostingView(rootView: SettingsRoot(vm: vm, route: route))
         // Low on the screen: the top of it belongs to the open panel.
-        if let area = NSScreen.main?.visibleFrame {
+        if let frame {
+            window.setFrame(frame, display: false)
+        } else if let area = NSScreen.main?.visibleFrame {
             let height = min(size.height, area.height - 40)
             window.setFrame(
                 NSRect(x: area.midX - size.width / 2, y: area.minY + 24, width: size.width, height: height),
@@ -57,6 +61,11 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         vm?.isShowingSettings = false
+        // A closed window keeps its views alive, and with them whatever they
+        // measure for the samples. Made anew next time.
+        frame = window?.frame
+        window?.contentView = nil
+        window = nil
     }
 }
 
