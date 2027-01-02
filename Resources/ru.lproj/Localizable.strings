@@ -70,9 +70,6 @@
 "macOS does not translate this pair of languages." = "macOS не переводит эту пару языков.";
 
 /* Валюта */
-"Search currency" = "Поиск валюты";
-"Swap currencies" = "Поменять валюты";
-"No currencies match" = "Ничего не найдено";
 
 /* Календарь */
 "Join" = "Войти";
@@ -478,14 +475,12 @@
 "Browser" = "Браузер";
 "Change the format" = "Сменить формат";
 "Characters: %d" = "Знаков: %d";
-"Choose Currencies" = "Выбрать валюты";
 "Colors" = "Цвета";
 "Comes back at %@" = "Включат в %@";
 "Disk" = "Диск";
 "Earlier" = "Раньше";
 "Edit" = "Править";
 "Faster" = "Быстрее";
-"File" = "Файл";
 "Fold" = "Свернуть";
 "Fold the Notch and Look" = "Закрыть чёлку и посмотреть";
 "For music, timers and the display above" = "Для музыки, таймеров и показа выше";
@@ -502,7 +497,6 @@
 "Lap" = "Круг";
 "Larger Text" = "Крупнее";
 "Later" = "Позже";
-"Link" = "Ссылка";
 "Links" = "Ссылки";
 "Lower" = "Ниже";
 "My Script" = "Мой текст";
@@ -514,7 +508,6 @@
 "Nothing here yet. Press Add and pick what to follow." = "Пока пусто. Нажми «Добавить» и выбери, за чем следить.";
 "Open on Hover" = "Открывать при наведении";
 "Panel Background" = "Фон панели";
-"Picture" = "Картинка";
 "Pictures" = "Картинки";
 "Pinned" = "Закреплённые";
 "Pinned in the notch" = "Закреплено в чёлке";
@@ -544,9 +537,7 @@
 "Words" = "Текст";
 "Your Own Shade" = "Свой оттенок";
 "h" = "ч";
-"is" = "это";
 "min" = "мин";
-"or until" = "или до";
 "project %@" = "проект %@";
 "up to %@" = "до %@";
 "%d h" = "%d ч";
@@ -606,4 +597,16 @@
 "Turn on Developer mode, top right" = "Включи «Режим разработчика» справа вверху";
 "Working for %@" = "Работает %@";
 "answered" = "ответил";
-"is waiting" = "ждёт тебя";
+"%@ free" = "свободно %@";
+"A currency or its code" = "Валюта или её код";
+"Chats at work: %d" = "Работают чаты: %d";
+"For a Time" = "Через время";
+"In a Week" = "Через неделю";
+"On Monday" = "В понедельник";
+"Press to choose another" = "Нажми, чтобы выбрать другую";
+"Swap" = "Поменять местами";
+"Until a Date" = "До даты";
+"What to Show" = "Что показывать";
+"answered in %@" = "ответил за %@";
+"answered in under a minute" = "ответил меньше чем за минуту";
+"is waiting for you" = "ждёт тебя";

@@ -10,25 +10,52 @@ struct ChatList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             heading
-            if chats.list.isEmpty && !codeIsBusy {
-                empty
-            } else {
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 6) {
-                        if codeIsBusy { codeRow }
-                        ForEach(chats.list) { chat in
-                            ChatRow(chat: chat, profile: severalProfiles ? name(chat.profile) : nil) {
-                                chats.open(chat)
-                            }
-                            .transition(.opacity.combined(with: .scale(scale: 0.96)))
-                        }
-                    }
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+            HStack(spacing: 16) {
+                orbits
+                if chats.list.isEmpty && !codeIsBusy { empty } else { rows }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .animation(Theme.openAnimation, value: chats.list)
+    }
+
+    /// A ring per profile; those at work go round, the number is how many.
+    private var orbits: some View {
+        ZStack {
+            LayerOrbits(rings: chats.rings.isEmpty ? [OrbitRing(color: .white, planets: 0)] : chats.rings)
+            Circle().fill(Look.tile).frame(width: 50, height: 50)
+            if chats.working > 0 {
+                Text(verbatim: "\(chats.working)")
+                    .font(.system(size: 20, weight: .bold).monospacedDigit())
+                    .foregroundStyle(.white)
+                    .contentTransition(.numericText())
+            } else {
+                Image(systemName: chats.waiting > 0 ? "checkmark" : "moon.zzz.fill")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Look.text2)
+            }
+        }
+        .frame(width: 172)
+        .frame(maxHeight: .infinity)
+        .help(localized("Chats at work: %d", chats.working))
+    }
+
+    private var rows: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 6) {
+                if codeIsBusy { codeRow }
+                ForEach(chats.list) { chat in
+                    ChatRow(
+                        chat: chat, color: chats.color(of: chat.profile),
+                        profile: severalProfiles ? name(chat.profile) : nil
+                    ) {
+                        chats.open(chat)
+                    }
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                }
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
     }
 
     private var severalProfiles: Bool { chats.profiles.count > 1 }
@@ -44,7 +71,9 @@ struct ChatList: View {
             ForEach(chats.profiles) { profile in
                 let asleep = profile.tabs == 0 || profile.goneSince != nil
                 HStack(spacing: 6) {
-                    Circle().fill(asleep ? Look.bad : Look.good).frame(width: 7, height: 7)
+                    Circle()
+                        .strokeBorder(chats.color(of: profile.id), lineWidth: asleep ? 1.5 : 5)
+                        .frame(width: 9, height: 9)
                     Text(verbatim: profile.name).lineLimit(1)
                 }
                 .font(.system(size: 12.5, weight: .medium))
@@ -112,16 +141,16 @@ struct ChatList: View {
 
 private struct ChatRow: View {
     let chat: ClaudeChat
+    let color: Color
     /// nil when there is only one and its name would say nothing.
     let profile: String?
     let open: () -> Void
-    @Environment(\.krAccent) private var accent
     @State private var hovered = false
 
     var body: some View {
         Button(action: open) {
             HStack(spacing: 12) {
-                mark.frame(width: 24)
+                mark.frame(width: 18)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(verbatim: chat.title)
                         .font(.system(size: 13.5, weight: .semibold))
@@ -130,7 +159,7 @@ private struct ChatRow: View {
                     TimelineView(.periodic(from: .now, by: 20)) { context in
                         Text(verbatim: line(at: context.date))
                             .font(.system(size: 12.5))
-                            .foregroundStyle(chat.state == .asks ? accent : Look.text2)
+                            .foregroundStyle(chat.state == .asks ? color : Look.text2)
                     }
                 }
                 .lineLimit(1)
@@ -158,12 +187,12 @@ private struct ChatRow: View {
     @ViewBuilder
     private var mark: some View {
         switch chat.state {
-        case .working: LiveEqualizer(isPlaying: true, color: accent)
-        case .answered: Circle().fill(Look.sky).frame(width: 10, height: 10)
+        case .working: Circle().strokeBorder(color, lineWidth: 2).frame(width: 12, height: 12)
+        case .answered: Circle().fill(color).frame(width: 12, height: 12)
         case .asks:
             Image(systemName: "questionmark.bubble.fill")
                 .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(accent)
+                .foregroundStyle(color)
         }
     }
 

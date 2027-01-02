@@ -26,6 +26,7 @@ import Testing
         let news = board.settle(at: start + 12)
         #expect(news.map(\.chat.id) == ["a"])
         #expect(news.first?.profile == "Work")
+        #expect(news.first?.chat.took == 10)
         #expect(board.list.map(\.state) == [.answered])
         #expect(board.settle(at: start + 20).isEmpty)
         // The unread mark that follows is the same answer.

@@ -113,6 +113,65 @@ struct TourHands {
         return CGPoint(x: x + (index == current ? wide / 2 : 17), y: y)
     }
 
+    /// The converters, the script under the wheel, the calendar of a countdown.
+    private func tryRound() async {
+        let config = ConfigStore.shared
+        check("convert", vm.currencies.convert("100", from: "eur", to: "uah") != nil,
+              vm.currencies.convert("100", from: "eur", to: "uah") ?? "no rates")
+        vm.tab = .currency
+        finance(hide: true)
+        await Tour.pause(1.5)
+        await Tour.shoot("50-finance-no-metals", folder)
+        check("finance: metals are off", !vm.finance.visible.contains { $0.kind == "metal" })
+        finance(hide: false)
+        // The gear beside Add.
+        await click(209, 43 + drop)
+        await Tour.pause(0.6)
+        await Tour.shoot("51-finance-settings", folder)
+
+        vm.tab = .teleprompter
+        await Tour.pause(1)
+        vm.teleprompter.rewind()
+        await hover(0, 150 + drop)
+        func wheel() async {
+            for _ in 0..<5 {
+                CGEvent(
+                    scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -12, wheel2: 0, wheel3: 0
+                )?.post(tap: .cghidEventTap)
+                await Tour.pause(0.03)
+            }
+            await Tour.pause(0.2)
+        }
+        await wheel()
+        let still = vm.teleprompter.offset
+        check("script: scrolls at rest", still > 5, "\(still)")
+        vm.teleprompter.start()
+        await wheel()
+        let pushed = vm.teleprompter.offset
+        await Tour.pause(1)
+        check("script: scrolls while running and goes on", pushed > still + 5 && vm.teleprompter.offset > pushed,
+              "\(still) \(pushed) \(vm.teleprompter.offset)")
+        vm.teleprompter.rewind()
+
+        vm.tab = .countdown
+        await Tour.pause(1)
+        await click(169, 240 + drop)
+        await Tour.pause(0.5)
+        await Tour.shoot("52-countdown-length", folder)
+        await click(186, 110 + drop)
+        await Tour.pause(0.8)
+        check("countdown: calendar", vm.isPickingDate)
+        await Tour.shoot("53-countdown-date", folder)
+        vm.tab = .tools
+        UserDefaults.standard.set("load", forKey: "tools.page")
+        await Tour.pause(12)
+        await Tour.shoot("54-load", folder)
+        // Out of the way: a pointer left on the panel keeps it open.
+        await hover(-600, 700)
+    }
+
+    private func finance(hide: Bool) { vm.finance.setHidden(.metal, hide) }
+
     /// Whether the picture ends up agreeing with the layout after a switch.
     private func settle() async {
         for (name, from, to, twice) in [
@@ -148,7 +207,7 @@ struct TourHands {
         await on(.tasks, -258, 94 + drop, "tick") { "\(vm.tasks.items.filter(\.done).count)" }
         await on(.countdown, 180, 53 + drop, "pin") { "\(vm.countdowns.pinnedItem?.title ?? "none")" }
         await on(.currency, 325, 95 + drop, "pin") { config.financePin }
-        await on(.clipboard, -217, 155 + drop, "pin") { "\(vm.clipboard.items.filter(\.pinned).count)" }
+        await on(.clipboard, -212, 89 + drop, "pin") { "\(vm.clipboard.items.filter(\.pinned).count)" }
         await on(.typewriter, -320, 44 + drop, "paper") { "\(config.paper)" }
         await on(.tools, -160, 44 + drop, "timer page") { UserDefaults.standard.string(forKey: "tools.page") ?? "none" }
         await on(.activity, 254, 99 + drop, "first line down") { NotchActivity.order.map { "\($0)" }.joined(separator: " ") }
@@ -181,6 +240,7 @@ struct TourHands {
         if state()?.isOpen != true { open() }
         await Tour.pause(0.8)
 
+        await tryRound()
         await tryChats()
         vm.agent.install()
         vm.tab = .agent
@@ -493,10 +553,27 @@ struct TourHands {
             return Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec)
                 + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1_000_000
         }
-        let start = cpuTime()
-        await Tour.pause(20)
-        let used = (cpuTime() - start) / 20 * 100
-        check("folded and idle", used < 3, String(format: "%.2f %% CPU", used))
+        print("TRY rest: open \(state()?.isOpen == true), tab \(vm.tab), pointer \(NSEvent.mouseLocation)")
+        var windows: [Double] = []
+        for _ in 0..<4 {
+            let start = cpuTime()
+            await Tour.pause(10)
+            windows.append((cpuTime() - start) / 10 * 100)
+        }
+        let used = windows.min() ?? 0
+        check("folded and idle", used < 1, windows.map { String(format: "%.2f", $0) }.joined(separator: " ") + " % CPU")
+        // Who is awake, when somebody is.
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/bin/sample")
+        task.arguments = ["\(ProcessInfo.processInfo.processIdentifier)", "6", "-mayDie", "-file", "/tmp/krylo-rest.txt"]
+        task.standardOutput = FileHandle.nullDevice
+        task.standardError = FileHandle.nullDevice
+        try? task.run()
+        while task.isRunning { await Tour.pause(0.2) }
+        let report = (try? String(contentsOfFile: "/tmp/krylo-rest.txt", encoding: .utf8)) ?? ""
+        for line in report.split(separator: "\n") where line.contains("Krylo") && !line.contains("/") {
+            print("TRY who \(line.prefix(170))")
+        }
     }
 }
 #endif

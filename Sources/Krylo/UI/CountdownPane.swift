@@ -26,6 +26,7 @@ struct CountdownBadge: View {
 /// Running countdowns, and the line that adds one: a symbol, a name, how long.
 struct CountdownPane: View {
     @ObservedObject var countdowns: CountdownStore
+    @Binding var isPickingDate: Bool
     @State private var drawer: Drawer?
     @State private var title = ""
     @State private var symbol = CountdownStore.symbols[0]
@@ -39,17 +40,20 @@ struct CountdownPane: View {
 
     var body: some View {
         VStack(spacing: 9) {
-            if drawer == nil || countdowns.items.count < 2 { list }
+            if drawer == nil || (countdowns.items.count < 2 && !isPickingDate) { list }
             switch drawer {
             case .look: lookDrawer
-            case .length: lengthDrawer
+            case .length: if isPickingDate { dateDrawer } else { lengthDrawer }
             case nil: EmptyView()
             }
             form
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        // The line stays at the bottom, whatever opens above it.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .animation(Theme.contentAnimation, value: drawer)
         .animation(Theme.contentAnimation, value: countdowns.items)
+        .onChange(of: drawer) { _, now in isPickingDate = now == .length && due != nil }
+        .onDisappear { isPickingDate = false }
     }
 
     private var list: some View {
@@ -138,6 +142,7 @@ struct CountdownPane: View {
         title = ""
         due = nil
         drawer = nil
+        isPickingDate = false
     }
 
     // MARK: - Drawers
@@ -171,6 +176,33 @@ struct CountdownPane: View {
         .tile()
     }
 
+    private var modes: some View {
+        Segments(
+            [false, true], title: { $0 ? localized("Until a Date") : localized("For a Time") },
+            selection: isPickingDate, fill: true
+        ) { byDate in
+            if byDate, due == nil { due = Self.nextHour(after: Date().addingTimeInterval(length)) }
+            if !byDate { due = nil }
+            isPickingDate = byDate
+        }
+    }
+
+    /// A whole hour is what people mean by a date.
+    static func nextHour(after date: Date) -> Date {
+        Calendar.current.nextDate(
+            after: date, matching: DateComponents(minute: 0, second: 0), matchingPolicy: .nextTime
+        ) ?? date
+    }
+
+    private var dateDrawer: some View {
+        MomentPicker(
+            moment: Binding(get: { due ?? Self.nextHour(after: Date()) }, set: { due = $0 }), head: AnyView(modes)
+        )
+        .padding(13)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .tile(18)
+    }
+
     private var lengthDrawer: some View {
         HStack(spacing: 18) {
             HStack(spacing: 12) {
@@ -178,34 +210,18 @@ struct CountdownPane: View {
                 dial(localized("min"), 60, Int(length) / 60 % 60)
                 dial(localized("s"), 1, Int(length) % 60)
             }
-            VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: 11) {
+                modes
                 FlowLayout(spacing: 6, lineSpacing: 6) {
                     ForEach([300, 900, 3600, 7200, 86_400], id: \.self) { seconds in
                         Button(presetTitle(seconds)) {
                             length = TimeInterval(seconds)
                             due = nil
                         }
-                        .buttonStyle(PillButtonStyle(prominent: due == nil && Int(length) == seconds, height: 28))
+                        .buttonStyle(PillButtonStyle(prominent: Int(length) == seconds, height: 28))
                     }
                 }
-                HStack(spacing: 8) {
-                    Text(localized("or until"))
-                        .font(.system(size: 13))
-                        .foregroundStyle(Look.text2)
-                    // A field with steppers rather than a calendar that drops
-                    // down: a menu past the panel's edge would fold it.
-                    DatePicker(
-                        "",
-                        selection: Binding(get: { due ?? Date().addingTimeInterval(length) }, set: { due = $0 }),
-                        in: Date()...,
-                        displayedComponents: [.date, .hourAndMinute]
-                    )
-                    .datePickerStyle(.stepperField)
-                    .labelsHidden()
-                    .fixedSize()
-                }
             }
-            Spacer(minLength: 0)
         }
         .padding(14)
         .tile()

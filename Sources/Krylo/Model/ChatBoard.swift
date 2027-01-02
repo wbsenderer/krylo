@@ -17,6 +17,8 @@ struct ClaudeChat: Identifiable, Equatable, Sendable {
     /// Seen turning into this state, rather than found in it: an old unread
     /// chat is listed, but is no news.
     var fresh = true
+    /// How long the answer took, when its beginning was seen.
+    var took: TimeInterval?
 }
 
 /// What one profile's extension says, as it comes off the wire.
@@ -129,6 +131,7 @@ struct ChatBoard {
             if before == nil { chat.fresh = state != .answered }
             if chat.state != state {
                 chat.fresh = true
+                chat.took = chat.state == .working && state == .answered ? now.timeIntervalSince(chat.since) : nil
                 chat.state = state
                 chat.since = now
             }
@@ -195,6 +198,7 @@ struct ChatBoard {
                 forget(key)
                 continue
             }
+            chat.took = since.timeIntervalSince(chat.since)
             chat.state = .answered
             chat.since = since
             chats[key] = chat

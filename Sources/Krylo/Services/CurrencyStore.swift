@@ -4,9 +4,8 @@ import Foundation
 /// Live exchange rates from [fawazahmed0/exchange-api](https://github.com/fawazahmed0/exchange-api).
 ///
 /// The CDN is the primary host; Cloudflare Pages is the documented fallback.
-/// Rates land once a day upstream, so this store refreshes every few hours and
-/// again whenever the source currency changes — that is the base the API
-/// returns rates against.
+/// Rates land once a day upstream, so this store refreshes every hour and when
+/// its tab is opened.
 @MainActor
 final class CurrencyStore: ObservableObject {
     struct Currency: Identifiable, Hashable {
@@ -16,48 +15,16 @@ final class CurrencyStore: ObservableObject {
         var displayCode: String { code.uppercased() }
     }
 
-    /// Which amount field last drove the pair — typing on one side must not
-    /// bounce back through the other and fight the caret.
-    enum Side { case source, target }
-
     @Published private(set) var currencies: [Currency] = []
-    /// Rates for `rateBase`, keyed by lowercase code: one unit of the base
-    /// buys this many of the key.
+    /// One dollar buys this many of the key, a lowercase code. Every other
+    /// pair follows from these.
     @Published private(set) var rates: [String: Double] = [:]
-    @Published private(set) var rateBase = ""
-    @Published private(set) var rateDate: String?
-    @Published private(set) var isLoading = false
     @Published private(set) var failure: String?
-
-    @Published var sourceCode: String {
-        didSet {
-            guard sourceCode != oldValue else { return }
-            persistPair()
-            Task { await refreshRates(force: true) }
-            if !suppressSideEffects { recompute(from: .source) }
-        }
-    }
-
-    @Published var targetCode: String {
-        didSet {
-            guard targetCode != oldValue else { return }
-            persistPair()
-            if !suppressSideEffects { recompute(from: .source) }
-        }
-    }
-
-    @Published var sourceText = "1"
-    @Published var targetText = ""
+    /// What was typed into each converter, by its place.
+    @Published var amounts: [Int: String] = [:]
 
     private var timer: Timer?
-    private var editing: Side = .source
-    /// Quiet while both ends of a swap are rewritten, so the intermediate
-    /// equal-codes moment never fires a convert against the wrong rate table.
-    private var suppressSideEffects = false
     private let refreshInterval: TimeInterval = 60 * 60
-    private let defaults = UserDefaults.standard
-    private let sourceKey = "currency.source"
-    private let targetKey = "currency.target"
     /// Own session rather than `URLSession.shared`: jsDelivr sends
     /// `max-age=604800` on these files, and the shared cache would keep
     /// serving yesterday's rates for a week no matter how often we "refresh".
@@ -72,32 +39,13 @@ final class CurrencyStore: ObservableObject {
     private static let primaryHost = "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1"
     private static let fallbackHost = "https://latest.currency-api.pages.dev/v1"
 
-    init() {
-        let savedSource = defaults.string(forKey: sourceKey)?.lowercased()
-        let savedTarget = defaults.string(forKey: targetKey)?.lowercased()
-        sourceCode = savedSource ?? Self.defaultSource
-        targetCode = savedTarget ?? Self.defaultTarget
-        if sourceCode == targetCode {
-            targetCode = sourceCode == "usd" ? "eur" : "usd"
-        }
-    }
-
-    /// USD out, and the Mac's own currency in — or UAH when the locale has no
-    /// currency of its own worth converting against.
-    private static var defaultSource: String { "usd" }
-    private static var defaultTarget: String {
-        let code = Locale.current.currency?.identifier.lowercased()
-        if let code, code != "usd", !code.isEmpty { return code }
-        return "uah"
-    }
-
     // MARK: - Lifecycle
 
     func start() {
-        Task { await bootstrap() }
+        Task { await refresh() }
         timer?.invalidate()
         let timer = Timer(timeInterval: refreshInterval, repeats: true) { [weak self] _ in
-            Task { @MainActor in await self?.refreshRates(force: true) }
+            Task { @MainActor in await self?.refresh() }
         }
         // Common Mode, not just the default one: while a tracking loop or a
         // scroll is running the default mode pauses, and a currency refresh
@@ -115,38 +63,10 @@ final class CurrencyStore: ObservableObject {
     /// already in memory is what made yesterday's rates look permanent: the
     /// timer alone is not enough if the app was quit overnight.
     func refreshIfNeeded() {
-        Task { await refreshRates(force: true) }
+        Task { await refresh() }
     }
 
-    // MARK: - Amounts
-
-    func setSourceText(_ text: String) {
-        editing = .source
-        sourceText = text
-        recompute(from: .source)
-    }
-
-    func setTargetText(_ text: String) {
-        editing = .target
-        targetText = text
-        recompute(from: .target)
-    }
-
-    func swap() {
-        let previousSource = sourceCode
-        let previousSourceText = sourceText
-        suppressSideEffects = true
-        sourceCode = targetCode
-        targetCode = previousSource
-        suppressSideEffects = false
-        // Keep the figure that was typed; the other side follows once rates
-        // for the new source land. If they are already cached, recompute now.
-        sourceText = previousSourceText
-        editing = .source
-        if rateBase == sourceCode {
-            recompute(from: .source)
-        }
-    }
+    // MARK: - List
 
     func filtered(query: String) -> [Currency] {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -162,46 +82,16 @@ final class CurrencyStore: ObservableObject {
 
     // MARK: - Networking
 
-    private func bootstrap() async {
-        isLoading = true
-        defer { isLoading = false }
-        do {
-            try await loadCurrencies()
-            try await loadRates(for: sourceCode)
-            failure = nil
-            recompute(from: editing)
-        } catch {
-            failure = error.localizedDescription
-        }
-    }
-
-    private func refreshRates(force: Bool) async {
-        if !force, rateBase == sourceCode, !rates.isEmpty, !isStaleDate { return }
+    private func refresh() async {
         do {
             if currencies.isEmpty { try await loadCurrencies() }
-            try await loadRates(for: sourceCode)
+            try await loadRates()
             failure = nil
-            recompute(from: editing)
         } catch {
             // Keep whatever rates we already have; only surface the error when
             // there is nothing to convert with.
             if rates.isEmpty { failure = error.localizedDescription }
         }
-    }
-
-    /// Upstream publishes once a day. A table whose `date` is not today is the
-    /// one case where skipping a refresh is definitely wrong.
-    private var isStaleDate: Bool {
-        guard let rateDate else { return true }
-        return rateDate != Self.todayStamp()
-    }
-
-    private static func todayStamp() -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: Date())
     }
 
     private func loadCurrencies() async throws {
@@ -220,31 +110,15 @@ final class CurrencyStore: ObservableObject {
                 }
                 return $0.code < $1.code
             }
-        if !currencies.contains(where: { $0.code == sourceCode }) {
-            sourceCode = currencies.first?.code ?? "usd"
-        }
-        if !currencies.contains(where: { $0.code == targetCode }) {
-            targetCode = currencies.first { $0.code != sourceCode }?.code ?? "eur"
-        }
     }
 
-    private func loadRates(for base: String) async throws {
-        let code = base.lowercased()
-        let data = try await fetch("currencies/\(code).min.json")
+    private func loadRates() async throws {
+        let data = try await fetch("currencies/usd.min.json")
         let object = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-        let date = object?["date"] as? String
-        let table = object?[code] as? [String: Any] ?? [:]
-        var parsed: [String: Double] = [code: 1]
-        for (key, value) in table {
-            if let number = value as? Double {
-                parsed[key.lowercased()] = number
-            } else if let number = value as? NSNumber {
-                parsed[key.lowercased()] = number.doubleValue
-            }
-        }
+        let table = object?["usd"] as? [String: Any] ?? [:]
+        var parsed = table.compactMapValues { ($0 as? NSNumber)?.doubleValue }
+        parsed["usd"] = 1
         rates = parsed
-        rateBase = code
-        rateDate = date
     }
 
     /// Tries the jsDelivr CDN first, then the Cloudflare Pages mirror the
@@ -272,36 +146,16 @@ final class CurrencyStore: ObservableObject {
 
     // MARK: - Conversion
 
-    private func recompute(from side: Side) {
-        // Rates belong to a specific base. Stale tables from the previous
-        // source must not invent a conversion.
-        guard rateBase == sourceCode.lowercased(),
-              let rate = rates[targetCode.lowercased()], rate > 0 else {
-            return
-        }
-        switch side {
-        case .source:
-            let trimmed = sourceText.trimmingCharacters(in: .whitespacesAndNewlines)
-            if trimmed.isEmpty {
-                targetText = ""
-                return
-            }
-            guard let amount = Self.parse(sourceText) else { return }
-            targetText = Self.format(amount * rate)
-        case .target:
-            let trimmed = targetText.trimmingCharacters(in: .whitespacesAndNewlines)
-            if trimmed.isEmpty {
-                sourceText = ""
-                return
-            }
-            guard let amount = Self.parse(targetText) else { return }
-            sourceText = Self.format(amount / rate)
-        }
+    /// What `text` of one currency is in another; nil without rates or a
+    /// number.
+    func convert(_ text: String, from: String, to: String) -> String? {
+        guard let amount = Self.parse(text), let rate = Self.rate(from, to, in: rates) else { return nil }
+        return Self.format(amount * rate)
     }
 
-    private func persistPair() {
-        defaults.set(sourceCode, forKey: sourceKey)
-        defaults.set(targetCode, forKey: targetKey)
+    nonisolated static func rate(_ from: String, _ to: String, in rates: [String: Double]) -> Double? {
+        guard let a = rates[from], let b = rates[to], a > 0 else { return nil }
+        return b / a
     }
 
     /// Currencies people actually reach for, pinned to the top of the picker.

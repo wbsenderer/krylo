@@ -78,6 +78,12 @@ extension TourHands {
         await Tour.pause(3.6)
         check("chats: news", vm.events.current?.title == "Orebody", vm.events.current?.title ?? "none")
         await Tour.shoot("65-chats-answered", folder)
+        vm.events.play(.chat)
+        for frame in 1...4 {
+            await Tour.pause(0.12)
+            await Tour.shoot("65-flight-\(frame)", folder)
+        }
+        vm.events.show(chats.event(for: [.init(chat: chats.list[0], profile: "maks")]), for: 6)
         vm.tab = .home
         keep(true)
         if state()?.isOpen != true { open() }
@@ -101,6 +107,7 @@ extension TourHands {
         await Tour.shoot("67-chats-several", folder)
         vm.events.dismiss()
         vm.media.pretend(playing: false)
+        vm.countdowns.pinnedItem.map { vm.countdowns.togglePin($0.id) }
         await Tour.pause(4)
         await Tour.shoot("68-chats-waiting", folder)
 

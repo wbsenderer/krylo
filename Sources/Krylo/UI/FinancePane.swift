@@ -1,52 +1,92 @@
 import SwiftUI
 
-/// Quotes two in a row, each with its day's line; a converter along the
-/// bottom.
+/// Quotes two in a row, each with its day's line; the converters along the
+/// bottom. The gear says which kinds of quotes there are at all.
 struct FinancePane: View {
     @ObservedObject var finance: FinanceStore
     @ObservedObject var currencies: CurrencyStore
-    @Binding var wantsKeyboard: Bool
     @ObservedObject private var config = ConfigStore.shared
-    @State private var adding = false
-    /// The full converter, with its list of currencies.
-    @State private var converting = false
+    @Environment(\.krAccent) private var accent
+    @State private var page: Page = .quotes
     @State private var query = ""
+
+    private enum Page: Equatable { case quotes, adding, settings, picking(CurrencyPick) }
 
     var body: some View {
         VStack(spacing: 9) {
-            if converting {
-                HStack {
-                    Text(localized("Converter")).font(.system(size: 18, weight: .bold)).foregroundStyle(.white)
-                    Spacer()
-                    Button(localized("Done")) { converting = false }
-                        .buttonStyle(PillButtonStyle(prominent: true, height: 32))
+            HStack(spacing: 8) {
+                Segments(finance.kinds, title: { $0.title }, selection: finance.kind) { finance.kind = $0 }
+                Spacer(minLength: 0)
+                if finance.failed, page == .quotes {
+                    Text(localized("Prices are unavailable right now"))
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Look.bad)
+                        .lineLimit(1)
                 }
-                CurrencyPane(currencies: currencies, wantsKeyboard: $wantsKeyboard)
-                    .padding(13)
-                    .tile(18)
-            } else {
-                HStack(spacing: 10) {
-                    Segments(
-                        FinanceStore.Kind.allCases, title: { $0.title }, selection: finance.kind
-                    ) { finance.kind = $0 }
-                    Spacer(minLength: 0)
-                    Button { adding.toggle() } label: {
+                if page == .quotes {
+                    Button { page = .settings } label: { Image(systemName: "gearshape.fill") }
+                        .buttonStyle(PillButtonStyle(height: 34, round: true))
+                        .help(localized("What to Show"))
+                    Button { page = .adding } label: {
                         HStack(spacing: 6) {
-                            if !adding { Image(systemName: "plus") }
-                            Text(adding ? localized("Done") : localized("Add"))
+                            Image(systemName: "plus")
+                            Text(localized("Add"))
                         }
                     }
-                    .buttonStyle(PillButtonStyle(prominent: adding, height: 34))
+                    .buttonStyle(PillButtonStyle(height: 34))
+                } else {
+                    Button(localized("Done")) { page = .quotes }
+                        .buttonStyle(PillButtonStyle(prominent: true, height: 34))
                 }
-                if adding { chooser }
+            }
+            switch page {
+            case .quotes: quotes
+            case .adding:
+                chooser
                 quotes
-                if !adding { converter }
+            case .settings: switches
+            case .picking(let pick):
+                let pair = CurrencyPair(config.converters.indices.contains(pick.converter)
+                    ? config.converters[pick.converter] : "eur-usd")
+                CurrencyChooser(currencies: currencies, chosen: pick.isSource ? pair.from : pair.to) { code in
+                    if config.converters.indices.contains(pick.converter) {
+                        config.converters[pick.converter] = pair.with(code, isSource: pick.isSource).text
+                    }
+                    page = .quotes
+                }
+            }
+            if page != .adding, !config.converters.isEmpty || page == .settings {
+                Converters(currencies: currencies, editing: page == .settings) { page = .picking($0) }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onChange(of: query) { _, text in finance.find(text) }
-        .onChange(of: adding) { _, on in if on { finance.find(query) } }
-        .animation(Theme.contentAnimation, value: adding)
+        .onChange(of: page) { _, now in if now == .adding { finance.find(query) } }
+        .animation(Theme.contentAnimation, value: page)
+    }
+
+    private var switches: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: 2), spacing: 7) {
+            ForEach(FinanceStore.switchable, id: \.self) { kind in
+                let on = Binding(
+                    get: { !config.financeHidden.contains(kind.rawValue) },
+                    set: { finance.setHidden(kind, !$0) }
+                )
+                Toggle(isOn: on) {
+                    Text(verbatim: kind.title)
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .tint(accent)
+                .padding(.horizontal, 13)
+                .frame(height: 50)
+                .tile(15)
+            }
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
     }
 
     private var chooser: some View {
@@ -122,35 +162,5 @@ struct FinancePane: View {
         .padding(.horizontal, 12)
         .frame(height: 50)
         .tile(15)
-    }
-
-    private var converter: some View {
-        HStack(spacing: 9) {
-            KrField(
-                placeholder: "100",
-                text: Binding(get: { currencies.sourceText }, set: { currencies.setSourceText($0) })
-            )
-            .frame(width: 110)
-            code(currencies.sourceCode)
-            Text(localized("is"))
-                .font(.system(size: 13.5))
-                .foregroundStyle(Look.text2)
-            Text(verbatim: currencies.targetText.isEmpty ? "—" : currencies.targetText)
-                .font(.system(size: 16, weight: .bold).monospacedDigit())
-                .foregroundStyle(.white)
-            code(currencies.targetCode)
-            Spacer(minLength: 0)
-            if finance.failed {
-                Text(localized("Prices are unavailable right now"))
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Look.bad)
-            }
-        }
-    }
-
-    private func code(_ code: String) -> some View {
-        Button(code.uppercased()) { converting = true }
-            .buttonStyle(PillButtonStyle(height: 30))
-            .help(localized("Choose Currencies"))
     }
 }

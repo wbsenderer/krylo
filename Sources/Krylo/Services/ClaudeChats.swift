@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 /// The Claude chats of every browser profile that has Krylo's extension:
 /// which are at work, and which have answered.
@@ -77,6 +78,7 @@ final class ClaudeChats: ObservableObject {
     func take(_ report: ChatReport, line: Int, browser: pid_t) {
         guard socket != nil else { return }
         lines[line] = (report.profile.id, browser)
+        remember(report.profile.id)
         if !ConfigStore.shared.claudeMet { ConfigStore.shared.claudeMet = true }
         tell(board.take(report, at: Date()))
         publish()
@@ -139,24 +141,60 @@ final class ClaudeChats: ObservableObject {
 
     // MARK: - Words
 
-    static func event(for news: [ChatBoard.News]) -> NotchEvent {
-        let asks = news.filter { $0.chat.state == .asks }
+    func event(for news: [ChatBoard.News]) -> NotchEvent {
+        let asks = news.contains { $0.chat.state == .asks }
+        let planets = news.prefix(3).map { color(of: $0.chat.profile) }
         if news.count == 1, let one = news.first {
+            var words = [asks ? localized("is waiting for you") : Self.answered(in: one.chat.took)]
+            if profiles.count > 1 { words.append(one.profile) }
             return NotchEvent(
-                symbol: asks.isEmpty ? "checkmark.bubble.fill" : "questionmark.bubble.fill",
-                tint: asks.isEmpty ? Look.sky : Look.defaultAccent,
-                title: one.chat.title,
-                detail: asks.isEmpty ? localized("answered") : localized("is waiting"),
-                tab: .agent
+                symbol: asks ? "questionmark" : "checkmark", tint: Look.sky, title: one.chat.title,
+                detail: words.joined(separator: ", "), tab: .agent, planets: planets
             )
         }
         return NotchEvent(
-            symbol: "checkmark.bubble.fill", tint: Look.sky,
-            title: asks.isEmpty
-                ? localized("Chats answered: %d", news.count)
-                : localized("Chats waiting for you: %d", news.count),
-            detail: news.map(\.chat.title).joined(separator: ", "), tab: .agent
+            symbol: asks ? "questionmark" : "checkmark", tint: Look.sky,
+            title: asks
+                ? localized("Chats waiting for you: %d", news.count)
+                : localized("Chats answered: %d", news.count),
+            detail: news.map(\.chat.title).joined(separator: ", "), tab: .agent, planets: planets
         )
+    }
+
+    private static func answered(in seconds: TimeInterval?) -> String {
+        guard let seconds else { return localized("answered") }
+        let minutes = Int((seconds / 60).rounded())
+        if minutes < 1 { return localized("answered in under a minute") }
+        return localized(
+            "answered in %@", minutes < 60 ? localized("%d min", minutes) : localized("%d h", minutes / 60)
+        )
+    }
+
+    // MARK: - Colours
+
+    private static let order = "claude.profiles"
+    private static let colors = ["#FFB84D", "#9CC4FF", "#7FD6C2", "#C9A6FF", "#FF9EC2"]
+        .map { Color(hex: $0) ?? .white }
+
+    /// A profile keeps the colour it was given when it first appeared.
+    func color(of profile: String) -> Color {
+        let known = UserDefaults.standard.stringArray(forKey: Self.order) ?? []
+        return Self.colors[(known.firstIndex(of: profile) ?? 0) % Self.colors.count]
+    }
+
+    private func remember(_ profile: String) {
+        let known = UserDefaults.standard.stringArray(forKey: Self.order) ?? []
+        if !known.contains(profile) { UserDefaults.standard.set(known + [profile], forKey: Self.order) }
+    }
+
+    /// A ring for every profile, a planet for every chat of it at work.
+    var rings: [OrbitRing] {
+        profiles.map { profile in
+            OrbitRing(
+                color: color(of: profile.id),
+                planets: list.count { $0.profile == profile.id && $0.state == .working }
+            )
+        }
     }
 }
 

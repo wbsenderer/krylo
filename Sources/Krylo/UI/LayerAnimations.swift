@@ -513,3 +513,128 @@ final class GlowView: LayerHostView {
         Float(min(1, (0.55 + 0.45 * beat) * Double(min(k, 1.2))))
     }
 }
+
+// MARK: - Orbits
+
+/// One Chrome profile: its colour and how many of its chats are at work.
+struct OrbitRing: Equatable {
+    let color: Color
+    let planets: Int
+}
+
+/// Chats at work going round, a ring per profile. In the folded notch the
+/// rings are one.
+struct LayerOrbits: NSViewRepresentable {
+    let rings: [OrbitRing]
+    var small = false
+
+    func makeNSView(context: Context) -> OrbitsView { OrbitsView(frame: .zero) }
+
+    func updateNSView(_ view: OrbitsView, context: Context) { view.update(rings, small: small) }
+}
+
+final class OrbitsView: LayerHostView {
+    private var rings: [OrbitRing] = []
+    private var small = false
+    private var laidOut: CGSize = .zero
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("not supported") }
+
+    override init(frame: NSRect) { super.init(frame: frame) }
+
+    func update(_ rings: [OrbitRing], small: Bool) {
+        guard rings != self.rings || small != self.small else { return }
+        self.rings = rings
+        self.small = small
+        rebuild()
+    }
+
+    override func windowChanged() { rebuild() }
+
+    override func layout() {
+        super.layout()
+        guard bounds.size != laidOut else { return }
+        laidOut = bounds.size
+        rebuild()
+    }
+
+    private func rebuild() {
+        guard let root = layer, bounds.width > 4, bounds.height > 4 else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        root.sublayers?.forEach { $0.removeFromSuperlayer() }
+        let outer = min(bounds.width, bounds.height) / 2 - (small ? 3 : 8)
+        if small {
+            // Everybody on one ring, each in the colour of their profile.
+            let all = rings.flatMap { ring in Array(repeating: ring.color, count: ring.planets) }.prefix(4)
+            add(radius: outer, track: .white, planets: Array(all), size: 5.5, period: 4, trail: 0.7)
+        } else {
+            let inner = outer * 0.48
+            let gap = rings.count > 1 ? (outer - inner) / CGFloat(rings.count - 1) : 0
+            for (index, ring) in rings.enumerated() {
+                add(
+                    radius: rings.count > 1 ? inner + gap * CGFloat(index) : outer * 0.78,
+                    track: ring.color,
+                    planets: Array(repeating: ring.color, count: min(ring.planets, 6)),
+                    size: 12, period: 9 + Double(index) * 5, trail: 0.9
+                )
+            }
+        }
+        CATransaction.commit()
+    }
+
+    private func add(
+        radius: CGFloat, track: Color, planets: [Color], size: CGFloat, period: Double, trail: CGFloat
+    ) {
+        let center = CGPoint(x: bounds.midX, y: bounds.midY)
+        let circle = CAShapeLayer()
+        circle.path = CGPath(
+            ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2),
+            transform: nil
+        )
+        circle.fillColor = nil
+        circle.strokeColor = track.opacity(0.26).cg
+        circle.lineWidth = small ? 1.2 : 1.5
+        layer?.addSublayer(circle)
+        guard !planets.isEmpty else { return }
+
+        let spinner = CALayer()
+        spinner.bounds = CGRect(x: 0, y: 0, width: radius * 2, height: radius * 2)
+        spinner.position = center
+        let hub = CGPoint(x: radius, y: radius)
+        for (index, color) in planets.enumerated() {
+            let angle = CGFloat(index) / CGFloat(planets.count) * 2 * .pi
+            // They go clockwise, so the tail is on the side the angle grows.
+            let tail = CAShapeLayer()
+            let arc = CGMutablePath()
+            arc.addArc(
+                center: hub, radius: radius, startAngle: angle,
+                endAngle: angle + min(trail, 5 / CGFloat(planets.count)), clockwise: false
+            )
+            tail.path = arc
+            tail.fillColor = nil
+            tail.strokeColor = color.opacity(0.55).cg
+            tail.lineWidth = small ? 1.6 : 2.5
+            tail.lineCap = .round
+            spinner.addSublayer(tail)
+            let planet = CALayer()
+            planet.bounds = CGRect(x: 0, y: 0, width: size, height: size)
+            planet.cornerRadius = size / 2
+            planet.backgroundColor = color.cg
+            planet.position = CGPoint(x: hub.x + cos(angle) * radius, y: hub.y + sin(angle) * radius)
+            spinner.addSublayer(planet)
+        }
+        layer?.addSublayer(spinner)
+        guard window != nil else { return }
+        // Started from where the clock says it should be by now: a chat that
+        // joins or leaves must not throw the others back to the beginning.
+        let turned = (CACurrentMediaTime() / period).truncatingRemainder(dividingBy: 1) * 2 * .pi
+        let animation = CABasicAnimation(keyPath: "transform.rotation.z")
+        animation.fromValue = -turned
+        animation.toValue = -turned - 2 * .pi
+        animation.duration = period
+        animation.repeatCount = .infinity
+        spinner.add(animation.capped(at: 30), forKey: "turn")
+    }
+}

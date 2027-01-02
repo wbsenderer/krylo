@@ -105,7 +105,10 @@ struct TeleprompterPane: View {
                     )
                     .offset(y: -prompter.offset)
             }
+            // Placed by hand or by the clock through one number, which the
+            // scroll view's own position would fight.
             .scrollDisabled(true)
+            .overlay(WheelCatcher { prompter.scroll(by: $0) })
             .mask(fadeMask)
             .onAppear { prompter.viewportHeight = outer.size.height }
             .onChange(of: outer.size.height) { _, height in prompter.viewportHeight = height }
@@ -279,5 +282,22 @@ struct TeleprompterPane: View {
         editing = true
         wantsKeyboard = true
         DispatchQueue.main.async { focused = true }
+    }
+}
+
+/// Hears the wheel and the trackpad over the text, momentum included.
+private struct WheelCatcher: NSViewRepresentable {
+    let turned: (CGFloat) -> Void
+
+    func makeNSView(context: Context) -> Catcher { Catcher() }
+    func updateNSView(_ view: Catcher, context: Context) { view.turned = turned }
+
+    final class Catcher: NSView {
+        var turned: (CGFloat) -> Void = { _ in }
+
+        override func scrollWheel(with event: NSEvent) {
+            // A mouse wheel counts lines, a trackpad points.
+            turned(-event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : 16))
+        }
     }
 }
