@@ -76,7 +76,7 @@ struct StandbyTests {
     @Test func everyDisplayShowsSomethingButOff() {
         for kind in Standby.allCases where kind != .off && kind != .custom {
             #expect(kind.items.right != .none, "\(kind.rawValue) is empty on the right")
-            #expect(kind.wing > 0)
+            #expect(kind.wings.left > 0 && kind.wings.right > 0)
         }
     }
 

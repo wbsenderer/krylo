@@ -30,8 +30,6 @@ struct ClipItem: Identifiable, Equatable {
             return "doc"
         }
     }
-
-    static func == (lhs: ClipItem, rhs: ClipItem) -> Bool { lhs.payload == rhs.payload }
 }
 
 /// Polls the general pasteboard's change counter. Cheap: one integer read
@@ -228,8 +226,8 @@ final class ClipboardStore: ObservableObject {
 
     private func record(_ item: ClipItem) {
         // Copying something already pinned does not duplicate it.
-        guard !items.contains(where: { $0.pinned && $0 == item }) else { return }
-        items.removeAll { $0 == item }
+        guard !items.contains(where: { $0.pinned && $0.payload == item.payload }) else { return }
+        items.removeAll { $0.payload == item.payload }
         let start = items.firstIndex(where: { !$0.pinned }) ?? items.count
         items.insert(item, at: start)
         trim()

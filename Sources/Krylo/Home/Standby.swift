@@ -62,14 +62,19 @@ enum Standby: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Room for each wing; both are the same width, so the wider half decides.
+    /// Room for a lone sign.
+    static let sign: CGFloat = 36
+
+    /// Room on each side of the cutout, each as wide as what stands there.
     @MainActor
-    var wing: CGFloat {
+    var wings: (left: CGFloat, right: CGFloat) {
         switch self {
         // The sign stands on the left and the value on the right.
-        case .weather, .events, .tasks, .cpu, .memory, .battery: 54
-        case .time: 54
-        default: max(items.left.width, items.right.width)
+        case .time, .weather, .events, .tasks, .cpu, .memory, .battery: (Self.sign, 54)
+        case .date: (Self.sign, StandbyItem.longDate.width)
+        case .countdown, .network, .power: (Self.sign, 82)
+        case .finance: (82, 82)
+        default: (items.left.width, items.right.width)
         }
     }
 
@@ -117,7 +122,8 @@ enum StandbyItem: String, CaseIterable, Identifiable {
 
     var width: CGFloat {
         switch self {
-        case .none, .time: 54
+        case .none: 12
+        case .time: 54
         case .date, .numbers, .tasks: 60
         case .weather, .meeting, .cpu, .memory, .battery: 70
         case .week, .longDate, .seconds: 76
@@ -420,7 +426,7 @@ private struct FinanceWing: View {
     @ObservedObject private var config = ConfigStore.shared
 
     var body: some View {
-        let asset = finance.assets.first { $0.symbol == config.financePin } ?? finance.assets.first
+        let asset = finance.shown.first { $0.symbol == config.financePin } ?? finance.shown.first
         let quote = asset.flatMap { finance.quotes[$0.symbol] }
         if side == .left {
             WingText(asset?.title ?? "—")

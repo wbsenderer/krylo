@@ -67,6 +67,10 @@ final class ConfigStore: ObservableObject {
         var claudeChats = false
         var claudeMet = false
         var financePin = ""
+        /// Kinds of quotes that are switched off.
+        var financeHidden: [String] = []
+        /// Pairs of currency codes, "eur-uah".
+        var converters = ["eur-usd", "eur-uah", "usd-uah"]
 
         init() {}
 
@@ -105,6 +109,8 @@ final class ConfigStore: ObservableObject {
             claudeChats = try c.decodeIfPresent(Bool.self, forKey: .claudeChats) ?? d.claudeChats
             claudeMet = try c.decodeIfPresent(Bool.self, forKey: .claudeMet) ?? d.claudeMet
             financePin = try c.decodeIfPresent(String.self, forKey: .financePin) ?? d.financePin
+            financeHidden = try c.decodeIfPresent([String].self, forKey: .financeHidden) ?? d.financeHidden
+            converters = try c.decodeIfPresent([String].self, forKey: .converters) ?? d.converters
         }
     }
 
@@ -583,6 +589,14 @@ final class ConfigStore: ObservableObject {
     var eventDownloads: Bool {
         get { value.look.eventDownloads }
         set { change { $0.eventDownloads = newValue } }
+    }
+    var financeHidden: [String] {
+        get { value.look.financeHidden }
+        set { change { $0.financeHidden = newValue } }
+    }
+    var converters: [String] {
+        get { value.look.converters }
+        set { change { $0.converters = newValue } }
     }
     var financePin: String {
         get { value.look.financePin }

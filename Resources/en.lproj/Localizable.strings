@@ -71,9 +71,6 @@
 "macOS does not translate this pair of languages." = "macOS does not translate this pair of languages.";
 
 /* Currency */
-"Search currency" = "Search currency";
-"Swap currencies" = "Swap currencies";
-"No currencies match" = "No currencies match";
 
 /* Calendar */
 "Join" = "Join";
@@ -479,14 +476,12 @@
 "Browser" = "Browser";
 "Change the format" = "Change the format";
 "Characters: %d" = "Characters: %d";
-"Choose Currencies" = "Choose Currencies";
 "Colors" = "Colors";
 "Comes back at %@" = "Comes back at %@";
 "Disk" = "Disk";
 "Earlier" = "Earlier";
 "Edit" = "Edit";
 "Faster" = "Faster";
-"File" = "File";
 "Fold" = "Fold";
 "Fold the Notch and Look" = "Fold the Notch and Look";
 "For music, timers and the display above" = "For music, timers and the display above";
@@ -503,7 +498,6 @@
 "Lap" = "Lap";
 "Larger Text" = "Larger Text";
 "Later" = "Later";
-"Link" = "Link";
 "Links" = "Links";
 "Lower" = "Lower";
 "My Script" = "My Script";
@@ -515,7 +509,6 @@
 "Nothing here yet. Press Add and pick what to follow." = "Nothing here yet. Press Add and pick what to follow.";
 "Open on Hover" = "Open on Hover";
 "Panel Background" = "Panel Background";
-"Picture" = "Picture";
 "Pictures" = "Pictures";
 "Pinned" = "Pinned";
 "Pinned in the notch" = "Pinned in the notch";
@@ -545,9 +538,7 @@
 "Words" = "Words";
 "Your Own Shade" = "Your Own Shade";
 "h" = "h";
-"is" = "is";
 "min" = "min";
-"or until" = "or until";
 "project %@" = "project %@";
 "up to %@" = "up to %@";
 "%d h" = "%d h";
@@ -607,4 +598,16 @@
 "Turn on Developer mode, top right" = "Turn on Developer mode, top right";
 "Working for %@" = "Working for %@";
 "answered" = "answered";
-"is waiting" = "is waiting";
+"%@ free" = "%@ free";
+"A currency or its code" = "A currency or its code";
+"Chats at work: %d" = "Chats at work: %d";
+"For a Time" = "For a Time";
+"In a Week" = "In a Week";
+"On Monday" = "On Monday";
+"Press to choose another" = "Press to choose another";
+"Swap" = "Swap";
+"Until a Date" = "Until a Date";
+"What to Show" = "What to Show";
+"answered in %@" = "answered in %@";
+"answered in under a minute" = "answered in under a minute";
+"is waiting for you" = "is waiting for you";

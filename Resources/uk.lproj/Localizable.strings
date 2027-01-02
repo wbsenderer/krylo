@@ -70,9 +70,6 @@
 "macOS does not translate this pair of languages." = "macOS не перекладає цю пару мов.";
 
 /* Валюта */
-"Search currency" = "Пошук валюти";
-"Swap currencies" = "Поміняти валюти";
-"No currencies match" = "Нічого не знайдено";
 
 /* Календар */
 "Join" = "Увійти";
@@ -474,14 +471,12 @@
 "Browser" = "Браузер";
 "Change the format" = "Змінити формат";
 "Characters: %d" = "Знаків: %d";
-"Choose Currencies" = "Вибрати валюти";
 "Colors" = "Кольори";
 "Comes back at %@" = "Увімкнуть о %@";
 "Disk" = "Диск";
 "Earlier" = "Раніше";
 "Edit" = "Редагувати";
 "Faster" = "Швидше";
-"File" = "Файл";
 "Fold" = "Згорнути";
 "Fold the Notch and Look" = "Закрити чубчик і подивитися";
 "For music, timers and the display above" = "Для музики, таймерів і показу вище";
@@ -498,7 +493,6 @@
 "Lap" = "Коло";
 "Larger Text" = "Більший текст";
 "Later" = "Пізніше";
-"Link" = "Посилання";
 "Links" = "Посилання";
 "Lower" = "Нижче";
 "My Script" = "Мій текст";
@@ -510,7 +504,6 @@
 "Nothing here yet. Press Add and pick what to follow." = "Поки порожньо. Натисни «Додати» й вибери, за чим стежити.";
 "Open on Hover" = "Відкривати при наведенні";
 "Panel Background" = "Тло панелі";
-"Picture" = "Картинка";
 "Pictures" = "Картинки";
 "Pinned" = "Закріплені";
 "Pinned in the notch" = "Закріплено в чубчику";
@@ -540,9 +533,7 @@
 "Words" = "Текст";
 "Your Own Shade" = "Свій відтінок";
 "h" = "год";
-"is" = "це";
 "min" = "хв";
-"or until" = "або до";
 "project %@" = "проєкт %@";
 "up to %@" = "до %@";
 "%d h" = "%d год";
@@ -602,4 +593,16 @@
 "Turn on Developer mode, top right" = "Увімкни «Режим розробника» праворуч угорі";
 "Working for %@" = "Працює %@";
 "answered" = "відповів";
-"is waiting" = "чекає на тебе";
+"%@ free" = "вільно %@";
+"A currency or its code" = "Валюта або її код";
+"Chats at work: %d" = "Працюють чати: %d";
+"For a Time" = "Через час";
+"In a Week" = "За тиждень";
+"On Monday" = "У понеділок";
+"Press to choose another" = "Натисни, щоб вибрати іншу";
+"Swap" = "Поміняти місцями";
+"Until a Date" = "До дати";
+"What to Show" = "Що показувати";
+"answered in %@" = "відповів за %@";
+"answered in under a minute" = "відповів менш ніж за хвилину";
+"is waiting for you" = "чекає на тебе";

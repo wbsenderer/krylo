@@ -111,6 +111,8 @@ final class NotchViewModel: ObservableObject {
             // A line for a meeting without power, one for changed hours.
             if PowerPane.clash(power, calendar, at: power.now) != nil { size.height += 46 }
             if !power.previous.isEmpty { size.height += 22 * CGFloat(min(power.previous.count, 2)) }
+        case .countdown:
+            if isPickingDate { size.height = 304 }
         default:
             break
         }
@@ -130,6 +132,8 @@ final class NotchViewModel: ObservableObject {
 
     /// Tiles being moved around. Ends with the panel.
     @Published var isEditingHome = false
+    /// The countdown tab has its calendar out, which needs more room.
+    @Published var isPickingDate = false
 
     var homeTiles: [HomeTile] {
         var seen = Set<HomeTile>()
@@ -404,6 +408,7 @@ final class NotchViewModel: ObservableObject {
                 finance.refreshIfStale()
             }
             if tab != .home { isEditingHome = false }
+            if tab != .countdown { isPickingDate = false }
             updateTileServices()
             loadLyrics()
             // Leaving the notes sweeps out the blank ones — they cost one
@@ -541,8 +546,8 @@ final class NotchViewModel: ObservableObject {
             tab = .agent
         }
         chats.onNews = { [weak self] news in
-            guard ConfigStore.shared.eventChats else { return }
-            self?.events.show(ClaudeChats.event(for: news), for: 6)
+            guard let self, ConfigStore.shared.eventChats else { return }
+            events.show(chats.event(for: news), for: 6)
         }
         media.$track
             .map { $0?.key }

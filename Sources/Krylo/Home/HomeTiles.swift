@@ -752,7 +752,7 @@ struct FinanceTile: View {
     @ObservedObject private var config = ConfigStore.shared
 
     private var asset: FinanceStore.Asset? {
-        finance.assets.first { $0.symbol == config.financePin } ?? finance.assets.first
+        finance.shown.first { $0.symbol == config.financePin } ?? finance.shown.first
     }
 
     var body: some View {

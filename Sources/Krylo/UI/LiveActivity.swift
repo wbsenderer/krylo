@@ -96,39 +96,47 @@ struct LiveActivityView: View {
         config.liveActivity && !isOpen && content != nil
     }
 
-    /// Each wing is a square as tall as the notch, plus a little air — or
-    /// wide enough for the time, which is wider than a cover. Both wings are
-    /// the same width whatever they hold: the notch has to stay centred.
-    private var wing: CGFloat {
+    /// A square as tall as the notch, plus a little air: room for a sign or a
+    /// cover. A wing that holds words is as wide as they are. The two differ,
+    /// and the plate leans to the wider one; the cutout stays where it is.
+    private var wings: (left: CGFloat, right: CGFloat) {
         let square = notchSize.height + 6
         switch content {
         case .countdown, .finished:
-            return max(square, timers.remaining() >= 3600 ? 66 : 52)
+            return (square, max(square, timers.remaining() >= 3600 ? 66 : 52))
         case .stopwatch:
-            return max(square, timers.elapsed() >= 3600 ? 66 : 52)
+            return (square, max(square, timers.elapsed() >= 3600 ? 66 : 52))
         case .powerWarning, .powerOff:
             // Room for a clock time on the right.
-            return max(square, 50)
+            return (square, max(square, 50))
         case .idle:
-            return max(square, Standby.current.wing)
+            let own = Standby.current.wings
+            return (showsCompanionIdle ? square : own.left, own.right)
         case .waiting:
-            return max(square, 74)
-        case .agentWorks where chats.working > 1:
-            return max(square, 48)
-        case .agentAsks, .agentWorks, .chatsAnswered:
-            return square
-        case .music, nil:
-            return square
+            return (square, max(square, 74))
+        case .agentAsks, .agentWorks, .chatsAnswered, .music, nil:
+            return (square, square)
         }
+    }
+
+    /// The penguin keeps watch beside the clock, for whoever chose it.
+    private var showsCompanionIdle: Bool {
+        NotchCompanion.current == .penguin && [.clock, .dateTime, .time].contains(Standby.current)
     }
 
     private var radius: CGFloat { Theme.collapsedTopRadius }
 
     var body: some View {
         ZStack(alignment: .top) {
-            wings
+            plate
             if !isOpen, let toast {
-                NotchToast(event: toast, notchSize: notchSize)
+                Group {
+                    if toast.planets.isEmpty {
+                        NotchToast(event: toast, notchSize: notchSize)
+                    } else {
+                        ChatToast(event: toast, notchSize: notchSize).id(toast.title)
+                    }
+                }
                     .transition(.opacity.combined(with: .scale(scale: 0.86, anchor: .top)))
             }
         }
@@ -149,8 +157,9 @@ struct LiveActivityView: View {
         return events.current
     }
 
-    private var wings: some View {
-        let width = notchSize.width + (shown ? 2 * wing : 0)
+    private var plate: some View {
+        let wings = wings
+        let width = notchSize.width + (shown ? wings.left + wings.right : 0)
         return ZStack {
             // Under the black plate, so only what spills past its edge shows.
             if glows {
@@ -171,19 +180,21 @@ struct LiveActivityView: View {
 
             HStack(spacing: 0) {
                 leftWing
-                    .frame(width: wing, height: notchSize.height)
+                    .frame(width: wings.left, height: notchSize.height)
                 Spacer(minLength: 0)
                 rightWing
-                    .frame(width: wing, height: notchSize.height)
+                    .frame(width: wings.right, height: notchSize.height)
             }
             .padding(.horizontal, radius)
             .opacity(shown ? 1 : 0)
         }
         .frame(width: width + 2 * radius, height: notchSize.height)
+        .offset(x: shown ? (wings.right - wings.left) / 2 : 0)
         .opacity(shown ? 1 : 0)
         .allowsHitTesting(false)
         .animation(Self.animation, value: content)
-        .animation(Self.animation, value: wing)
+        .animation(Self.animation, value: wings.left)
+        .animation(Self.animation, value: wings.right)
         .onAppear { updateAccent(media.artwork) }
         .onChange(of: media.artwork) { _, image in updateAccent(image) }
         .onChange(of: media.track?.key) { _, _ in
@@ -231,17 +242,27 @@ struct LiveActivityView: View {
             Image(systemName: "bolt.slash.fill")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Color(red: 1, green: 0.36, blue: 0.34))
+        case .agentWorks where chats.working > 0:
+            LayerOrbits(rings: chats.rings, small: true)
+                .frame(width: 22, height: 22)
         case .agentAsks, .agentWorks:
             WingSymbol(name: "sparkles", color: tint)
         case .chatsAnswered:
-            WingSymbol(name: "checkmark.bubble.fill", color: Look.sky)
+            // Landed: one planet for each, up to three.
+            HStack(spacing: -4) {
+                ForEach(chats.list.filter { $0.state != .working && $0.fresh }.prefix(3)) { chat in
+                    Circle()
+                        .fill(chats.color(of: chat.profile))
+                        .overlay(Circle().strokeBorder(Color.black, lineWidth: 1))
+                        .frame(width: 12, height: 12)
+                }
+            }
         case .waiting:
             if let item = countdowns.pinnedItem {
                 WingSymbol(name: item.symbol, color: Color(hex: item.color) ?? .white)
             }
         case .idle:
-            // The penguin keeps watch beside the clock, for whoever chose it.
-            if NotchCompanion.current == .penguin, [.clock, .dateTime, .time].contains(Standby.current) {
+            if showsCompanionIdle {
                 companion
             } else {
                 StandbyWing(kind: .current, side: .left, vm: vm)
@@ -291,12 +312,13 @@ struct LiveActivityView: View {
         case .agentAsks:
             WingSymbol(name: "questionmark.circle.fill", color: tint)
         case .agentWorks:
-            HStack(spacing: 5) {
-                LiveEqualizer(isPlaying: shown, color: tint).fixedSize()
-                if chats.working > 1 { WingText("\(chats.working)") }
+            if chats.working > 0 {
+                WingText("\(chats.working)")
+            } else {
+                LiveEqualizer(isPlaying: shown, color: tint)
             }
         case .chatsAnswered:
-            WingText("\(chats.waiting)", color: Look.sky)
+            WingText("\(chats.waiting)")
         case .waiting:
             if let item = countdowns.pinnedItem {
                 // Days do not need a tick every second.
@@ -416,6 +438,97 @@ private struct NotchToast: View {
                 .fill(Color.black)
                 .padding(.horizontal, -Theme.collapsedTopRadius)
         )
+    }
+}
+
+/// A chat has answered: its planet leaves the orbit, flies round the cutout and
+/// lands beside its name.
+private struct ChatToast: View {
+    let event: NotchEvent
+    let notchSize: CGSize
+    @State private var flown = false
+    @State private var told = false
+
+    private struct Flight {
+        var x: CGFloat = -8
+        var y: CGFloat = -33
+        var scale: CGFloat = 0.4
+    }
+
+    private static let size: CGFloat = 24
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Color.clear.frame(height: notchSize.height)
+            HStack(spacing: 14) {
+                planets
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: event.title)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(.white)
+                    Text(verbatim: event.detail)
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(Look.text2)
+                }
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .opacity(told ? 1 : 0)
+                .offset(y: told ? 0 : 6)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 24)
+            .frame(height: 42)
+            Color.clear.frame(height: 9)
+        }
+        .frame(width: max(notchSize.width + 176, 340))
+        .background(
+            NotchShape(topRadius: Theme.collapsedTopRadius, bottomRadius: 22)
+                .fill(Color.black)
+                .padding(.horizontal, -Theme.collapsedTopRadius)
+        )
+        .onAppear {
+            flown = true
+            withAnimation(.easeOut(duration: 0.35).delay(0.75)) { told = true }
+        }
+    }
+
+    private var planets: some View {
+        HStack(spacing: -9) {
+            ForEach(Array(event.planets.enumerated()), id: \.offset) { index, color in
+                Circle()
+                    .fill(color)
+                    .overlay {
+                        if index == event.planets.count - 1 {
+                            Image(systemName: event.symbol)
+                                .font(.system(size: 12, weight: .heavy))
+                                .foregroundStyle(Look.ink)
+                                .opacity(told ? 1 : 0)
+                        }
+                    }
+                    .overlay(Circle().strokeBorder(Color.black, lineWidth: event.planets.count > 1 ? 1.5 : 0))
+                    .frame(width: Self.size, height: Self.size)
+                    .keyframeAnimator(initialValue: Flight(), trigger: flown) { view, flight in
+                        view.scaleEffect(flight.scale).offset(x: flight.x, y: flight.y)
+                    } keyframes: { _ in
+                        let late = Double(index) * 0.14
+                        KeyframeTrack(\.x) {
+                            LinearKeyframe(-8, duration: 0.02 + late)
+                            CubicKeyframe(210, duration: 0.5)
+                            CubicKeyframe(0, duration: 0.5)
+                        }
+                        KeyframeTrack(\.y) {
+                            LinearKeyframe(-33, duration: 0.02 + late)
+                            CubicKeyframe(-6, duration: 0.5)
+                            SpringKeyframe(0, duration: 0.5)
+                        }
+                        KeyframeTrack(\.scale) {
+                            LinearKeyframe(0.4, duration: 0.02 + late)
+                            CubicKeyframe(0.75, duration: 0.5)
+                            SpringKeyframe(1, duration: 0.5, spring: .bouncy)
+                        }
+                    }
+            }
+        }
     }
 }
 

@@ -90,8 +90,26 @@ final class FinanceStore: ObservableObject {
         }
     }
 
+    /// Without the kinds switched off: those are neither shown nor fetched.
+    var shown: [Asset] {
+        let hidden = ConfigStore.shared.financeHidden
+        return hidden.isEmpty ? assets : assets.filter { !hidden.contains($0.kind) }
+    }
+
     var visible: [Asset] {
-        kind == .all ? assets : assets.filter { $0.kind == kind.rawValue }
+        kind == .all ? shown : shown.filter { $0.kind == kind.rawValue }
+    }
+
+    static let switchable = Kind.allCases.filter { $0 != .all }
+
+    var kinds: [Kind] { Kind.allCases.filter { !ConfigStore.shared.financeHidden.contains($0.rawValue) } }
+
+    func setHidden(_ kind: Kind, _ hidden: Bool) {
+        var list = ConfigStore.shared.financeHidden.filter { $0 != kind.rawValue }
+        if hidden { list.append(kind.rawValue) }
+        ConfigStore.shared.financeHidden = list
+        if hidden, self.kind == kind { self.kind = .all }
+        if !hidden { Task { await refresh() } }
     }
 
     // MARK: - Lifecycle
@@ -119,7 +137,7 @@ final class FinanceStore: ObservableObject {
     }
 
     func refresh() async {
-        let wanted = assets.map(\.symbol)
+        let wanted = shown.map(\.symbol)
         guard !wanted.isEmpty else { return }
         var fresh: [String: Quote] = [:]
         await withTaskGroup(of: (String, Quote?).self) { group in

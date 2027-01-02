@@ -117,8 +117,17 @@ final class TeleprompterStore: ObservableObject {
         isRunning = false
     }
 
+    /// Scrolled by hand. A take goes on from wherever it was left, after a
+    /// breath: text that pulls against the fingers cannot be placed.
+    func scroll(by distance: CGFloat) {
+        offset = min(max(offset + distance, 0), maxOffset)
+        heldUntil = ProcessInfo.processInfo.systemUptime + 0.5
+    }
+
+    private var heldUntil: TimeInterval = 0
+
     private func tick() {
-        guard isRunning else { return }
+        guard isRunning, ProcessInfo.processInfo.systemUptime >= heldUntil else { return }
         offset = min(maxOffset, offset + Self.baseRate * CGFloat(speed) / 60.0)
         if offset >= maxOffset { pause() }
     }

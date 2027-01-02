@@ -203,9 +203,9 @@ struct NotchContentView: View {
         case .tasks:
             TasksPane(tasks: vm.tasks)
         case .countdown:
-            CountdownPane(countdowns: vm.countdowns)
+            CountdownPane(countdowns: vm.countdowns, isPickingDate: $vm.isPickingDate)
         case .currency:
-            FinancePane(finance: vm.finance, currencies: vm.currencies, wantsKeyboard: $panel.wantsKeyboard)
+            FinancePane(finance: vm.finance, currencies: vm.currencies)
         case .shelf:
             ShelfPane(shelf: vm.shelf, tray: vm.tray, isTargeted: panel.isDropTargeted, dropZone: panel.dropZone)
         case .clipboard:

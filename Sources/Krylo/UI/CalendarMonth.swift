@@ -95,7 +95,7 @@ struct CalendarBoard: View {
         return list
     }
 
-    private static let weekdays: [String] = {
+    static let weekdays: [String] = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: appLanguage)
         let names = formatter.shortStandaloneWeekdaySymbols ?? []
@@ -104,7 +104,7 @@ struct CalendarBoard: View {
         return (0..<7).map { names[(first + $0) % 7] }
     }()
 
-    private static let monthName: DateFormatter = {
+    static let monthName: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: appLanguage)
         formatter.dateFormat = "LLLL yyyy"

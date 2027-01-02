@@ -37,6 +37,8 @@ final class SystemMonitor: ObservableObject {
     /// Bytes per second.
     @Published private(set) var download: Double = 0
     @Published private(set) var upload: Double = 0
+    /// Both directions together, the last minute.
+    @Published private(set) var networkHistory: [Double] = []
     /// nil on a Mac without a battery.
     @Published private(set) var battery: Battery?
     @Published private(set) var topProcesses: [ProcessLoad] = []
@@ -191,6 +193,10 @@ final class SystemMonitor: ObservableObject {
             let seconds = max(now.timeIntervalSince(last.at), 0.001)
             download = Double(rx - last.rx) / seconds
             upload = Double(tx - last.tx) / seconds
+            networkHistory.append(download + upload)
+            if networkHistory.count > Self.historyLength {
+                networkHistory.removeFirst(networkHistory.count - Self.historyLength)
+            }
         }
         lastNet = (rx, tx, now)
     }

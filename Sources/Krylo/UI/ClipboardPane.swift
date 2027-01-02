@@ -86,16 +86,6 @@ extension ClipItem {
             return pictures.contains(url.pathExtension.lowercased()) ? .picture : .file
         }
     }
-
-    var kindTitle: String {
-        switch kind {
-        case .text: localized("Text")
-        case .link: localized("Link")
-        case .color: localized("Color")
-        case .picture: localized("Picture")
-        case .file: localized("File")
-        }
-    }
 }
 
 private struct ClipCard: View {
@@ -104,70 +94,94 @@ private struct ClipCard: View {
     @ObservedObject var privacy: PrivacyMode
     @State private var hovering = false
     @State private var copied = false
+    @Environment(\.krAccent) private var accent
 
     private var hidden: Bool { privacy.hides(.clipboard, item.id.uuidString) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            switch item.kind {
-            case .color:
-                // Covered, the swatch would give the value away.
-                if !hidden {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(Color(hex: item.preview) ?? .clear)
-                        .frame(height: 30)
-                }
-            case .picture:
-                if case .file(let url) = item.payload, !hidden { Thumbnail(url: url).frame(height: 30) }
-            default:
-                EmptyView()
+        VStack(alignment: .leading, spacing: 5) {
+            // Covered, a swatch or a picture would give the value away.
+            if case .file(let url) = item.payload, item.kind == .picture, !hidden {
+                Thumbnail(url: url).frame(height: 29)
             }
             if hidden {
                 SpoilerField(seed: UInt64(bitPattern: Int64(item.id.uuidString.hashValue)))
                     .frame(height: 32)
                     .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                    .padding(.trailing, 20)
             } else {
-                Text(verbatim: item.preview)
-                    .font(.system(size: 13))
-                    .foregroundStyle(.white)
-                    .lineLimit(item.kind == .color || item.kind == .picture ? 1 : 3)
-                    .truncationMode(.tail)
-            }
-            Spacer(minLength: 0)
-            HStack(spacing: 5) {
-                Text(verbatim: copied ? localized("Copied") : item.kindTitle)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(copied ? Look.good : Look.text2)
-                Spacer(minLength: 0)
-                if hovering {
-                    if privacy.covers(.clipboard) {
-                        RevealEye(hidden: hidden) { privacy.toggle(item.id.uuidString) }
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    if item.kind == .color {
+                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .fill(Color(hex: item.preview) ?? .clear)
+                            .frame(width: 13, height: 13)
+                            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
                     }
-                    Button { clipboard.remove(item) } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(Look.text2)
-                            .frame(width: 20, height: 26)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+                    Text(verbatim: item.preview)
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(.white)
+                        .lineLimit(item.kind == .text || item.kind == .link ? 3 : 1)
+                        .truncationMode(.tail)
                 }
-                Button { clipboard.togglePin(item) } label: { Image(systemName: "pin") }
-                    .buttonStyle(PillButtonStyle(prominent: item.pinned, height: 26, round: true))
-                    .help(item.pinned ? localized("Unpin") : localized("Pin"))
+                .padding(.trailing, item.kind == .picture ? 0 : 20)
             }
         }
-        .padding(11)
-        .frame(height: 108, alignment: .topLeading)
+        .padding(.horizontal, 11)
+        .padding(.vertical, 9)
+        .frame(height: 70, alignment: .topLeading)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .tile(15, selected: hovering)
+        .tile(14, selected: hovering)
+        .overlay {
+            if copied {
+                Label(localized("Copied"), systemImage: "checkmark")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Look.good)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Look.control))
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
+        }
         .contentShape(Rectangle())
-        .onHover { hovering = $0 }
         .onTapGesture {
             clipboard.copy(item)
             flash($copied)
         }
+        .overlay(alignment: .topTrailing) { buttons.padding(5) }
+        .onHover { hovering = $0 }
+        .help(hidden ? "" : item.preview.count > 60 ? String(item.preview.prefix(600)) : "")
         .animation(Theme.contentAnimation, value: copied)
+    }
+
+    /// The pin stays; the rest comes with the pointer, over the words.
+    private var buttons: some View {
+        HStack(spacing: 2) {
+            if hovering {
+                if privacy.covers(.clipboard) {
+                    RevealEye(hidden: hidden) { privacy.toggle(item.id.uuidString) }
+                }
+                Button { clipboard.remove(item) } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Color.white)
+                        .frame(width: 24, height: 26)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(localized("Remove"))
+            }
+            Button { clipboard.togglePin(item) } label: {
+                Image(systemName: "pin")
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(item.pinned ? Look.ink : (hovering ? Color.white : Color.white.opacity(0.45)))
+                    .frame(width: 26, height: 26)
+                    .background(Circle().fill(item.pinned ? accent : Color.clear))
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .help(item.pinned ? localized("Unpin") : localized("Pin"))
+        }
+        .background(Capsule().fill(hovering ? Look.control : Color.clear))
     }
 }
 
