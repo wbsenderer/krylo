@@ -34,7 +34,7 @@ struct TourHands {
         NSApp.postEvent(event, atStart: false)
     }
 
-    private func click(_ x: CGFloat, _ y: CGFloat) async {
+    func click(_ x: CGFloat, _ y: CGFloat) async {
         guard let panel else { return }
         mouse(.leftMouseDown, x, y, panel)
         await Tour.pause(0.06)
@@ -210,7 +210,7 @@ struct TourHands {
         await on(.clipboard, -212, 89 + drop, "pin") { "\(vm.clipboard.items.filter(\.pinned).count)" }
         await on(.typewriter, -320, 44 + drop, "paper") { "\(config.paper)" }
         await on(.tools, -160, 44 + drop, "timer page") { UserDefaults.standard.string(forKey: "tools.page") ?? "none" }
-        await on(.activity, 254, 99 + drop, "first line down") { NotchActivity.order.map { "\($0)" }.joined(separator: " ") }
+        await on(.activity, 208, 99 + drop, "first line down") { NotchActivity.order.map { "\($0)" }.joined(separator: " ") }
         vm.tab = .home
         await on(.home, corner(3).x, corner(3).y, "privacy eye") { "\(vm.privacy.coversAll)" }
         await on(.clipboard, 0, 0, "covered, for the picture") { UUID().uuidString }
@@ -312,7 +312,7 @@ struct TourHands {
     }
 
     /// The script's heights are from before the header grew to fit buttons.
-    private var drop: CGFloat {
+    var drop: CGFloat {
         guard let geometry = state()?.geometry else { return 0 }
         return geometry.headerHeight - geometry.notchSize.height
     }
@@ -546,6 +546,8 @@ struct TourHands {
         keep(false)
         vm.media.pretend(playing: false)
         if state()?.isOpen == true { open() }
+        // Nothing to warn about: the sample schedule has a cut near some hours.
+        vm.power.pretend(cutIn: 600)
         await Tour.pause(5)
         func cpuTime() -> Double {
             var usage = rusage()
@@ -562,6 +564,13 @@ struct TourHands {
         }
         let used = windows.min() ?? 0
         check("folded and idle", used < 1, windows.map { String(format: "%.2f", $0) }.joined(separator: " ") + " % CPU")
+        vm.power.pretend(cutIn: 6)
+        await Tour.pause(3)
+        await Tour.shoot("90-power-warning", folder)
+        let began = cpuTime()
+        await Tour.pause(10)
+        let warning = (cpuTime() - began) / 10 * 100
+        check("folded with a warning", warning < 1, String(format: "%.2f %% CPU", warning))
         // Who is awake, when somebody is.
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/usr/bin/sample")

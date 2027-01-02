@@ -45,6 +45,8 @@ final class ConfigStore: ObservableObject {
         var standbyLeft = "date"
         var standbyRight = "time"
         var activities: [String] = ["agent", "timer", "music", "countdown"]
+        /// Those kept out of the folded notch.
+        var activitiesOff: [String] = []
         var showLyrics = true
         /// nil until picked: then it goes by what is installed.
         var musicSources: [String]?
@@ -91,6 +93,7 @@ final class ConfigStore: ObservableObject {
             standbyRight = try c.decodeIfPresent(String.self, forKey: .standbyRight) ?? d.standbyRight
             musicSources = try c.decodeIfPresent([String].self, forKey: .musicSources)
             activities = try c.decodeIfPresent([String].self, forKey: .activities) ?? d.activities
+            activitiesOff = try c.decodeIfPresent([String].self, forKey: .activitiesOff) ?? d.activitiesOff
             showLyrics = try c.decodeIfPresent(Bool.self, forKey: .showLyrics) ?? d.showLyrics
             weatherCity = try c.decodeIfPresent(String.self, forKey: .weatherCity) ?? d.weatherCity
             weatherLatitude = try c.decodeIfPresent(Double.self, forKey: .weatherLatitude) ?? d.weatherLatitude
@@ -517,6 +520,10 @@ final class ConfigStore: ObservableObject {
     var musicSources: [String]? {
         get { value.look.musicSources }
         set { change { $0.musicSources = newValue } }
+    }
+    var activitiesOff: [String] {
+        get { value.look.activitiesOff }
+        set { change { $0.activitiesOff = newValue } }
     }
     var activities: [String] {
         get { value.look.activities }

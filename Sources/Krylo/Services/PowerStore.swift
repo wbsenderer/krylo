@@ -152,6 +152,15 @@ final class PowerStore: ObservableObject {
 
     #if TOUR
     private var isPretending = false
+    /// One cut, so many minutes from now, whatever the clock says.
+    func pretend(cutIn minutes: Double) {
+        isPretending = true
+        let start = Date().addingTimeInterval(minutes * 60)
+        let cut = Outage(start: start, end: start.addingTimeInterval(7200))
+        days = [Day(date: Self.calendar.startOfDay(for: start), outages: [cut], approvedSince: nil)]
+        now = Date()
+    }
+
     /// A schedule for the screenshots: three cuts today, three tomorrow.
     func pretend() {
         isPretending = true
