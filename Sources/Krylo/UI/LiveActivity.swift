@@ -56,7 +56,7 @@ struct LiveActivityView: View {
         if timers.finishedAt != nil { return .finished }
         if agent.request != nil { return .agentAsks }
         if powerWarning != nil { return .powerWarning }
-        for activity in NotchActivity.order {
+        for activity in NotchActivity.order where activity.isAllowed {
             switch activity {
             case .agent where agent.state == .working || chats.working > 0: return .agentWorks
             case .timer where timers.isCountdownRunning: return .countdown
@@ -67,7 +67,7 @@ struct LiveActivityView: View {
             }
         }
         if powerOutage != nil { return .powerOff }
-        if chats.waiting > 0 { return .chatsAnswered }
+        if chats.waiting > 0, NotchActivity.agent.isAllowed { return .chatsAnswered }
         return Standby.current == .off ? nil : .idle
     }
 

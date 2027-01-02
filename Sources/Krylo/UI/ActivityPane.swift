@@ -32,6 +32,10 @@ enum NotchActivity: String, CaseIterable, Identifiable {
         let saved = ConfigStore.shared.activities.compactMap(NotchActivity.init(rawValue:))
         return (saved + allCases).filter { seen.insert($0).inserted }
     }
+
+    /// Whether the folded notch may show it at all.
+    @MainActor
+    var isAllowed: Bool { !ConfigStore.shared.activitiesOff.contains(rawValue) }
 }
 
 struct ActivityPane: View {
@@ -92,6 +96,7 @@ private struct ActivityList: View {
                     .foregroundStyle(Look.text2)
             }
             .lineLimit(1)
+            .opacity(isOn(item) && item.isAllowed ? 1 : 0.5)
             Spacer(minLength: 6)
             Button { move(index, by: -1) } label: { Image(systemName: "chevron.up") }
                 .buttonStyle(PillButtonStyle(height: 30, round: true))
@@ -101,11 +106,25 @@ private struct ActivityList: View {
                 .buttonStyle(PillButtonStyle(height: 30, round: true))
                 .disabled(index == count - 1)
                 .help(localized("Lower"))
+            Toggle(isOn: allowed(item)) { EmptyView() }
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .tint(accent)
+                .help(localized("Show in the folded notch"))
         }
-        .opacity(isOn(item) ? 1 : 0.5)
         .padding(.horizontal, 13)
         .frame(height: 46)
         .tile(15)
+    }
+
+    private func allowed(_ item: NotchActivity) -> Binding<Bool> {
+        Binding(
+            get: { item.isAllowed },
+            set: { on in
+                config.activitiesOff = config.activitiesOff.filter { $0 != item.rawValue } + (on ? [] : [item.rawValue])
+            }
+        )
     }
 
     private func move(_ index: Int, by step: Int) {

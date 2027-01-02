@@ -34,7 +34,7 @@ struct TourHands {
         NSApp.postEvent(event, atStart: false)
     }
 
-    private func click(_ x: CGFloat, _ y: CGFloat) async {
+    func click(_ x: CGFloat, _ y: CGFloat) async {
         guard let panel else { return }
         mouse(.leftMouseDown, x, y, panel)
         await Tour.pause(0.06)
@@ -312,7 +312,7 @@ struct TourHands {
     }
 
     /// The script's heights are from before the header grew to fit buttons.
-    private var drop: CGFloat {
+    var drop: CGFloat {
         guard let geometry = state()?.geometry else { return 0 }
         return geometry.headerHeight - geometry.notchSize.height
     }

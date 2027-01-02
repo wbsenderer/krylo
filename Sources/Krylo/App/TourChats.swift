@@ -70,9 +70,17 @@ extension TourHands {
         await Tour.pause(0.8)
         await Tour.shoot("63-chats-activity", folder)
 
+        // Claude's own switch: out of the folded notch, still in the list.
+        await click(253, 100 + drop)
+        await Tour.pause(0.6)
+        check("activity: switched off", !NotchActivity.agent.isAllowed)
+        await Tour.shoot("63-activity-off", folder)
         keep(false)
         vm.fold()
         await Tour.pause(4)
+        await Tour.shoot("64-claude-off-folded", folder)
+        ConfigStore.shared.activitiesOff = []
+        await Tour.pause(1)
         await Tour.shoot("64-chats-folded", folder)
         home.say([("a1", "MacOS APP", "working")], quiet: ["a2", "a3"])
         await Tour.pause(3.6)
