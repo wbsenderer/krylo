@@ -623,6 +623,9 @@
 "for the week" = "на тиждень";
 "left" = "залишилося";
 "no data" = "немає даних";
-"one profile at most" = "один профіль";
 "under 1 d more" = "ще < 1 д";
 "until %@" = "до %@";
+"Claude: %d%% used" = "Claude: витрачено %d %%";
+"Left" = "Залишилося";
+"Per cent used. Updated at %@" = "Витрачено у відсотках. Оновлено о %@";
+"Used" = "Витрачено";

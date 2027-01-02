@@ -95,7 +95,7 @@ final class NotchEvents: ObservableObject {
             ))
         case .limits:
             show(NotchEvent(
-                symbol: "gauge.with.dots.needle.0percent", tint: Look.bad, title: localized("Claude: %d%% left", 9),
+                symbol: "gauge.with.dots.needle.0percent", tint: Look.bad, title: ClaudeChats.title(left: 9),
                 detail: localized("for the week"), tab: .agent, left: 9
             ))
         case .download:

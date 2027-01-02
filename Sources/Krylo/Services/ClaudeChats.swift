@@ -215,6 +215,12 @@ final class ClaudeChats: ObservableObject {
         )
     }
 
+    static func title(left: Int) -> String {
+        ConfigStore.shared.limitsAsUsed
+            ? localized("Claude: %d%% used", 100 - left)
+            : localized("Claude: %d%% left", left)
+    }
+
     static func event(for limits: ClaudeLimits, _ kind: ClaudeLimits.Kind) -> NotchEvent {
         let left = (kind == .week ? limits.week : limits.session) ?? 0
         var words = kind == .week ? localized("for the week") : localized("for five hours")
@@ -222,7 +228,7 @@ final class ClaudeChats: ObservableObject {
             words += ", " + localized("until %@", ends.formatted(ClaudeLimits.clock))
         }
         return NotchEvent(
-            symbol: "gauge.with.dots.needle.0percent", tint: Look.bad, title: localized("Claude: %d%% left", left),
+            symbol: "gauge.with.dots.needle.0percent", tint: Look.bad, title: title(left: left),
             detail: words, tab: .agent, left: left
         )
     }

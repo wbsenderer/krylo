@@ -1,17 +1,19 @@
 import SwiftUI
 
 /// One limit as a small orbit: the ring and the liquid inside both show what
-/// is left.
+/// is left, or what is used if that is how it is counted.
 struct LimitOrbit: View {
     let left: Int?
     let color: Color
     var size: CGFloat = 44
+    @ObservedObject private var config = ConfigStore.shared
 
     var body: some View {
         let low = (left ?? 100) <= ClaudeLimits.low
+        let shown = left.map { config.limitsAsUsed ? 100 - $0 : $0 }
         ZStack {
-            LayerTank(share: Double(left ?? 0) / 100, color: low ? Look.bad : color)
-            Text(verbatim: left.map(String.init) ?? "—")
+            LayerTank(share: Double(shown ?? 0) / 100, color: low ? Look.bad : color)
+            Text(verbatim: shown.map(String.init) ?? "—")
                 .font(.system(size: 13, weight: .bold).monospacedDigit())
                 .foregroundStyle(.white)
                 .shadow(color: .black.opacity(0.5), radius: 1.5)
@@ -88,7 +90,10 @@ struct LimitField: View {
 
     private func help(at now: Date) -> String {
         guard let limits = chats.limits else { return localized("Open Usage in the browser") }
-        return localized("Per cent left. Updated at %@", limits.at.formatted(date: .omitted, time: .shortened))
+        let time = limits.at.formatted(date: .omitted, time: .shortened)
+        return ConfigStore.shared.limitsAsUsed
+            ? localized("Per cent used. Updated at %@", time)
+            : localized("Per cent left. Updated at %@", time)
     }
 }
 
@@ -108,11 +113,12 @@ struct ClaudeProfiles: View {
                     .font(.system(size: 18, weight: .bold))
                     .foregroundStyle(.white)
                 Spacer(minLength: 6)
-                Text(localized("one profile at most"))
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(Look.text2)
+                Segments(
+                    [false, true], title: { $0 ? localized("Used") : localized("Left") },
+                    selection: config.limitsAsUsed
+                ) { config.limitsAsUsed = $0 }
             }
-            .frame(height: 28)
+            .frame(height: 34)
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 5) {
                     ForEach(chats.profiles) { profile in
