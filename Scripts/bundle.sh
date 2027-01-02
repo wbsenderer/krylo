@@ -66,6 +66,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <string>Krylo показывает ближайшие встречи и кнопку подключения к ним.</string>
     <key>NSCalendarsUsageDescription</key>
     <string>Krylo показывает ближайшие встречи и кнопку подключения к ним.</string>
+    <key>NSDownloadsFolderUsageDescription</key>
+    <string>Чтобы показывать под чёлкой, как идёт загрузка из браузера, и открывать файлы из «Загрузок», которые лежат в лотке. Отключается в настройках: «События».</string>
     <key>NSCameraUsageDescription</key>
     <string>Krylo показывает вас в «Зеркале». Камера включается только по нажатию, ничего не записывается.</string>
     <key>NSHumanReadableCopyright</key><string>MIT License</string>

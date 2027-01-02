@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import CoreAudio
 import IOKit.ps
 import SwiftUI
@@ -23,6 +24,7 @@ final class NotchEvents: ObservableObject {
 
     private var hiding: Task<Void, Never>?
     private var started = false
+    private var cancellables = Set<AnyCancellable>()
 
     /// The C callback of the power source has no room for a reference.
     private static weak var active: NotchEvents?
@@ -34,6 +36,13 @@ final class NotchEvents: ObservableObject {
         watchSound()
         watchPower()
         watchDownloads()
+        // Switched off it lets go of the folder, and switched off from the
+        // start it never asks for it.
+        ConfigStore.shared.objectWillChange
+            .sink { [weak self] _ in
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.watchDownloads() } }
+            }
+            .store(in: &cancellables)
     }
 
     func show(_ event: NotchEvent, for seconds: Double = 3.5) {
@@ -166,9 +175,15 @@ final class NotchEvents: ObservableObject {
     private var downloadToken: Any?
 
     /// Browsers publish the progress of what they save — it is what draws the
-    /// bar under a file in Finder. Listening to it needs no access to the
-    /// folder.
+    /// bar under a file in Finder. Only names and percents are heard here, no
+    /// file is opened, but macOS asks about the folder all the same.
     private func watchDownloads() {
+        guard ConfigStore.shared.eventDownloads else {
+            if let downloadToken { Progress.removeSubscriber(downloadToken) }
+            downloadToken = nil
+            return
+        }
+        guard downloadToken == nil else { return }
         guard let folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first else { return }
         downloadToken = Progress.addSubscriber(forFileURL: folder) { @Sendable [weak self] progress in
             let name = progress.fileURL?.lastPathComponent ?? ""
