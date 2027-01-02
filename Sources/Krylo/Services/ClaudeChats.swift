@@ -219,7 +219,7 @@ final class ClaudeChats: ObservableObject {
         let left = (kind == .week ? limits.week : limits.session) ?? 0
         var words = kind == .week ? localized("for the week") : localized("for five hours")
         if kind == .session, let ends = limits.sessionEnds {
-            words += ", " + localized("until %@", ends.formatted(date: .omitted, time: .shortened))
+            words += ", " + localized("until %@", ends.formatted(ClaudeLimits.clock))
         }
         return NotchEvent(
             symbol: "gauge.with.dots.needle.0percent", tint: Look.bad, title: localized("Claude: %d%% left", left),

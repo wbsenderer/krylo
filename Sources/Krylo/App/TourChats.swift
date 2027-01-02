@@ -112,6 +112,10 @@ extension TourHands {
         ConfigStore.shared.activitiesOff = []
         await Tour.pause(1)
         await Tour.shoot("64-chats-folded", folder)
+        vm.events.play(.limits)
+        await Tour.pause(0.8)
+        await Tour.shoot("64-limit-toast", folder)
+        vm.events.dismiss()
         home.say([("a1", "MacOS APP", "working")], quiet: ["a2", "a3"])
         await Tour.pause(3.6)
         check("chats: news", vm.events.current?.title == "Orebody", vm.events.current?.title ?? "none")

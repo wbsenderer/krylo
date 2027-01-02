@@ -15,6 +15,9 @@ struct ClaudeLimits: Codable, Equatable {
     /// From here on it is time to be careful.
     static let low = 10
 
+    /// Less than five hours ahead, so morning or evening goes without saying.
+    static let clock = Date.FormatStyle().hour(.defaultDigits(amPM: .omitted)).minute(.twoDigits)
+
     init(_ report: ChatReport.Limits, profile: String) {
         func left(_ used: Double) -> Int { Int((100 - min(max(used, 0), 100)).rounded()) }
         session = report.session.map { left($0.used) }

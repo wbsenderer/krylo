@@ -19,7 +19,7 @@ struct ChatList: View {
                         orbits(core: 38)
                         LimitField(chats: chats)
                     }
-                    .frame(width: 236)
+                    .frame(width: 246)
                 }
                 if chats.list.isEmpty && !codeIsBusy { empty } else { rows }
             }

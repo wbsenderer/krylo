@@ -40,7 +40,7 @@ struct LimitField: View {
         Group {
             if let limits = chats.limits {
                 let color = chats.color(of: limits.profile)
-                HStack(spacing: 8) {
+                HStack(spacing: 4) {
                     cell(limits.session(at: now), localized("5 Hours"), sessionNote(limits, now), color)
                     cell(limits.week, localized("Week"), weekNote(limits), color)
                 }
@@ -53,15 +53,15 @@ struct LimitField: View {
                     .frame(maxWidth: .infinity)
             }
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 8)
         .frame(height: 62)
         .tile(15, selected: hovered)
         .contentShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
     }
 
     private func cell(_ left: Int?, _ name: String, _ note: String, _ color: Color) -> some View {
-        HStack(spacing: 7) {
-            LimitOrbit(left: left, color: color)
+        HStack(spacing: 6) {
+            LimitOrbit(left: left, color: color, size: 42)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: name)
                     .font(.system(size: 12.5, weight: .semibold))
@@ -72,14 +72,13 @@ struct LimitField: View {
             }
             .lineLimit(1)
             .minimumScaleFactor(0.85)
-            Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func sessionNote(_ limits: ClaudeLimits, _ now: Date) -> String {
         guard let ends = limits.sessionEnds, ends > now else { return localized("no data") }
-        return localized("until %@", ends.formatted(date: .omitted, time: .shortened))
+        return localized("until %@", ends.formatted(ClaudeLimits.clock))
     }
 
     private func weekNote(_ limits: ClaudeLimits) -> String {
