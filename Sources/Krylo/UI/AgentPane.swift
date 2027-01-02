@@ -1,36 +1,53 @@
 import SwiftUI
 
-/// Claude Code: what it is doing, and its questions with the answers here.
+/// Claude: the chats of every browser profile that are at work or have
+/// answered, and Claude Code with its questions for those who use it.
 struct AgentPane: View {
     @ObservedObject var agent: AgentBridge
+    @ObservedObject var chats: ClaudeChats
+    @ObservedObject private var config = ConfigStore.shared
+    @State private var showsSetup = false
     @Environment(\.krAccent) private var accent
+
+    private enum Page { case question, setup, chats, code, offer }
+
+    private var page: Page {
+        if agent.request != nil { return .question }
+        if showsSetup || (config.claudeChats && !config.claudeMet) { return .setup }
+        if config.claudeChats { return .chats }
+        return agent.isInstalled ? .code : .offer
+    }
 
     var body: some View {
         Group {
-            if !agent.isInstalled {
-                offer
-            } else if let request = agent.request {
-                question(request)
-            } else {
-                progress
+            switch page {
+            case .question: if let request = agent.request { question(request) }
+            case .setup: ClaudeSetup(agent: agent, chats: chats) { showsSetup = false }
+            case .chats: ChatList(agent: agent, chats: chats) { showsSetup = true }
+            case .code: progress
+            case .offer: offer
             }
         }
-        .animation(Theme.contentAnimation, value: agent.request)
-        .animation(Theme.contentAnimation, value: agent.isInstalled)
+        .animation(Theme.contentAnimation, value: page)
     }
 
     private var offer: some View {
         VStack(spacing: 12) {
-            Text(verbatim: "Claude Code")
+            Text(localized("All Claude Chats in One Place"))
                 .font(.system(size: 17, weight: .bold))
                 .foregroundStyle(.white)
-            Text(localized("Shows what Claude Code is doing and lets you answer its permission questions without going to the terminal. It adds a hook to ~/.claude/settings.json; the old file is kept beside it."))
+            Text(localized("Krylo shows which chats are at work in the browser and says when one has answered. It sees only the titles, never what is written inside."))
                 .font(.system(size: 13))
                 .foregroundStyle(Look.text2)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 440)
-            Button(localized("Connect")) { agent.install() }
-                .buttonStyle(PillButtonStyle(prominent: true, height: 34))
+            HStack(spacing: 8) {
+                Button(localized("Connect the Browser")) { chats.connect() }
+                    .buttonStyle(PillButtonStyle(prominent: true, height: 34))
+                Button(localized("Claude Code in Terminal")) { agent.install() }
+                    .buttonStyle(PillButtonStyle(height: 34))
+                    .help(localized("Shows what Claude Code is doing and lets you answer its permission questions without going to the terminal. It adds a hook to ~/.claude/settings.json; the old file is kept beside it."))
+            }
             problem
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -112,6 +129,8 @@ struct AgentPane: View {
                 problem
                 Spacer(minLength: 0)
                 Button(localized("Disconnect")) { agent.uninstall() }
+                    .buttonStyle(PillButtonStyle(height: 29))
+                Button(localized("Connect the Browser")) { chats.connect() }
                     .buttonStyle(PillButtonStyle(height: 29))
             }
         }

@@ -122,6 +122,7 @@ struct NotchContentView: View {
                     power: vm.power,
                     events: vm.events,
                     agent: vm.agent,
+                    chats: vm.chats,
                     countdowns: vm.countdowns,
                     isOpen: isOpen,
                     notchSize: panel.geometry.collapsedSize
@@ -228,7 +229,7 @@ struct NotchContentView: View {
         case .activity:
             ActivityPane(vm: vm)
         case .agent:
-            AgentPane(agent: vm.agent)
+            AgentPane(agent: vm.agent, chats: vm.chats)
         }
     }
 }
@@ -294,7 +295,7 @@ private struct Dock: View {
         .frame(height: 32)
         .background(Capsule().fill(background(on: on, lifted: lifted, hovered: hovered == tab)))
         .overlay(alignment: .topTrailing) {
-            if tab == .agent, vm.agent.request != nil, !on {
+            if tab == .agent, vm.agent.request != nil || vm.chats.waiting > 0, !on {
                 Circle().fill(accent).frame(width: 7, height: 7).offset(x: -4, y: 4)
             }
         }

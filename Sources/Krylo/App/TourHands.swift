@@ -15,7 +15,9 @@ struct TourHands {
 
     private var panel: NotchPanel? { NSApp.windows.compactMap { $0 as? NotchPanel }.first }
 
-    private func check(_ name: String, _ passed: Bool, _ detail: String = "") {
+    func pressFirstChat() async { await click(-60, 104 + drop) }
+
+    func check(_ name: String, _ passed: Bool, _ detail: String = "") {
         print("TRY \(passed ? "ok  " : "FAIL") \(name) \(detail)")
         fflush(stdout)
     }
@@ -179,6 +181,7 @@ struct TourHands {
         if state()?.isOpen != true { open() }
         await Tour.pause(0.8)
 
+        await tryChats()
         vm.agent.install()
         vm.tab = .agent
         Tour.ask(

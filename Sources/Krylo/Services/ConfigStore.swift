@@ -62,6 +62,10 @@ final class ConfigStore: ObservableObject {
         var eventHeadphones = true
         var eventCharging = true
         var eventDownloads = true
+        var eventChats = true
+        /// Chats from the browser are wanted; an extension has been heard.
+        var claudeChats = false
+        var claudeMet = false
         var financePin = ""
 
         init() {}
@@ -97,6 +101,9 @@ final class ConfigStore: ObservableObject {
             eventHeadphones = try c.decodeIfPresent(Bool.self, forKey: .eventHeadphones) ?? d.eventHeadphones
             eventCharging = try c.decodeIfPresent(Bool.self, forKey: .eventCharging) ?? d.eventCharging
             eventDownloads = try c.decodeIfPresent(Bool.self, forKey: .eventDownloads) ?? d.eventDownloads
+            eventChats = try c.decodeIfPresent(Bool.self, forKey: .eventChats) ?? d.eventChats
+            claudeChats = try c.decodeIfPresent(Bool.self, forKey: .claudeChats) ?? d.claudeChats
+            claudeMet = try c.decodeIfPresent(Bool.self, forKey: .claudeMet) ?? d.claudeMet
             financePin = try c.decodeIfPresent(String.self, forKey: .financePin) ?? d.financePin
         }
     }
@@ -560,6 +567,18 @@ final class ConfigStore: ObservableObject {
     var eventCharging: Bool {
         get { value.look.eventCharging }
         set { change { $0.eventCharging = newValue } }
+    }
+    var eventChats: Bool {
+        get { value.look.eventChats }
+        set { change { $0.eventChats = newValue } }
+    }
+    var claudeChats: Bool {
+        get { value.look.claudeChats }
+        set { change { $0.claudeChats = newValue } }
+    }
+    var claudeMet: Bool {
+        get { value.look.claudeMet }
+        set { change { $0.claudeMet = newValue } }
     }
     var eventDownloads: Bool {
         get { value.look.eventDownloads }

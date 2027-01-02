@@ -12,6 +12,8 @@ struct NotchEvent: Equatable {
     let title: String
     var detail = ""
     var progress: Double?
+    /// Where the panel opens if it is opened while this is shown.
+    var tab: NotchViewModel.Tab?
 
     /// Whether the detail is a word or a number that fits beside the cutout.
     var short: Bool { detail.count <= 11 }
@@ -58,13 +60,14 @@ final class NotchEvents: ObservableObject {
     /// What can be tried from Settings without headphones, a charger or a
     /// file at hand.
     enum Sample: String, CaseIterable, Identifiable {
-        case headphones, charger, download
+        case headphones, charger, download, chat
         var id: String { rawValue }
         var title: String {
             switch self {
             case .headphones: localized("Headphones")
             case .charger: localized("Charger")
             case .download: localized("Download")
+            case .chat: localized("Claude Chat")
             }
         }
     }
@@ -79,6 +82,11 @@ final class NotchEvents: ObservableObject {
         case .charger:
             show(NotchEvent(
                 symbol: "bolt.fill", tint: Look.good, title: localized("Charging"), detail: "80 %", progress: 0.8
+            ))
+        case .chat:
+            show(NotchEvent(
+                symbol: "checkmark.bubble.fill", tint: Look.sky, title: "Orebody", detail: localized("answered"),
+                tab: .agent
             ))
         case .download:
             playing = Task { [weak self] in

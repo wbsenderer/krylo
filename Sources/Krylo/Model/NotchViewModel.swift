@@ -303,6 +303,7 @@ final class NotchViewModel: ObservableObject {
             mail.start()
         case .agent:
             agent.start()
+            chats.start()
         case .home, .snippets, .translate, .notes, .teleprompter, .tools, .tasks, .countdown, .typewriter, .activity:
             break
         }
@@ -320,7 +321,9 @@ final class NotchViewModel: ObservableObject {
         // Taking the tab off the rail with the screen still covered would
         // leave the tap installed and no way back to it.
         case .tools: keyboardLock.unlock()
-        case .agent: agent.stop()
+        case .agent:
+            agent.stop()
+            chats.stop()
         case .home, .snippets, .translate, .notes, .teleprompter, .tasks, .countdown, .typewriter, .activity: break
         }
     }
@@ -460,6 +463,7 @@ final class NotchViewModel: ObservableObject {
     let shell = ShellStore()
     let events = NotchEvents()
     let agent = AgentBridge()
+    let chats = ClaudeChats()
     let typewriter = TypewriterStore()
     let tray: TrayFlow
     let stage = StageController()
@@ -535,6 +539,10 @@ final class NotchViewModel: ObservableObject {
         agent.onRequest = { [weak self] in
             guard let self, !isTyping, isVisible(.agent) else { return }
             tab = .agent
+        }
+        chats.onNews = { [weak self] news in
+            guard ConfigStore.shared.eventChats else { return }
+            self?.events.show(ClaudeChats.event(for: news), for: 6)
         }
         media.$track
             .map { $0?.key }

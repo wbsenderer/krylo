@@ -1,0 +1,23 @@
+{
+  "name": {
+    "message": "Claude у Krylo"
+  },
+  "description": {
+    "message": "Показує в чубчику, які чати Claude працюють, а які вже відповіли."
+  },
+  "nameLabel": {
+    "message": "Як назвати цей профіль у Krylo"
+  },
+  "namePlaceholder": {
+    "message": "Наприклад, Робота"
+  },
+  "connected": {
+    "message": "Krylo на звʼязку"
+  },
+  "waiting": {
+    "message": "Чекаю на Krylo. Він запущений?"
+  },
+  "privacy": {
+    "message": "До Krylo йдуть лише назви чатів і позначка, працює чат чи відповів. Повідомлення не читаються."
+  }
+}

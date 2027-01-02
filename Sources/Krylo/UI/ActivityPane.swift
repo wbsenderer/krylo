@@ -9,7 +9,7 @@ enum NotchActivity: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .agent: "Claude Code"
+        case .agent: "Claude"
         case .timer: localized("Timer and Stopwatch")
         case .music: localized("Music")
         case .countdown: localized("Countdown")
@@ -39,7 +39,8 @@ struct ActivityPane: View {
 
     var body: some View {
         ActivityList(
-            media: vm.media, timers: vm.timers, countdowns: vm.countdowns, agent: vm.agent, fold: { vm.fold() }
+            media: vm.media, timers: vm.timers, countdowns: vm.countdowns, agent: vm.agent, chats: vm.chats,
+            fold: { vm.fold() }
         )
     }
 }
@@ -49,6 +50,7 @@ private struct ActivityList: View {
     @ObservedObject var timers: TimerStore
     @ObservedObject var countdowns: CountdownStore
     @ObservedObject var agent: AgentBridge
+    @ObservedObject var chats: ClaudeChats
     let fold: () -> Void
     @ObservedObject private var config = ConfigStore.shared
     @Environment(\.krAccent) private var accent
@@ -115,7 +117,7 @@ private struct ActivityList: View {
 
     private func isOn(_ item: NotchActivity) -> Bool {
         switch item {
-        case .agent: agent.state == .working || agent.state == .asking
+        case .agent: agent.state == .working || agent.state == .asking || chats.working > 0
         case .timer: timers.isCountdownRunning || timers.isStopwatchRunning
         case .music: media.track != nil && media.isPlaying
         case .countdown: countdowns.pinnedItem != nil
@@ -136,7 +138,9 @@ private struct ActivityList: View {
 
     private func state(_ item: NotchActivity) -> String {
         switch item {
-        case .agent: return agent.log.last?.text ?? localized("Working")
+        case .agent:
+            let titles = chats.list.filter { $0.state == .working }.map(\.title)
+            return titles.isEmpty ? agent.log.last?.text ?? localized("Working") : titles.joined(separator: ", ")
         case .timer:
             if timers.isStopwatchRunning { return localized("Stopwatch is running") }
             return timers.endsAt.map { localized("Until %@", NotchDates.time.string(from: $0)) } ?? ""

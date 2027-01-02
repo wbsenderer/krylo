@@ -386,6 +386,8 @@ final class NotchScreenPanel {
             // Grow the interactive area first so the pointer never falls
             // through a region the animation has not covered yet.
             applyActiveRect(open: true)
+            // Opened at the news of something, it opens on that something.
+            if let tab = vm.events.current?.tab, !vm.isTyping, vm.isVisible(tab) { vm.tab = tab }
             withAnimation(Theme.openAnimation) { state.isOpen = true }
         } else {
             // The keyboard goes first and the fold goes second — one run-loop
