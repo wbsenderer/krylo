@@ -6,7 +6,6 @@ struct FinancePane: View {
     @ObservedObject var finance: FinanceStore
     @ObservedObject var currencies: CurrencyStore
     @ObservedObject private var config = ConfigStore.shared
-    @Environment(\.krAccent) private var accent
     @State private var page: Page = .quotes
     @State private var query = ""
 
