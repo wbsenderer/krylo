@@ -553,10 +553,27 @@ struct TourHands {
             return Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec)
                 + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1_000_000
         }
-        let start = cpuTime()
-        await Tour.pause(20)
-        let used = (cpuTime() - start) / 20 * 100
-        check("folded and idle", used < 3, String(format: "%.2f %% CPU", used))
+        print("TRY rest: open \(state()?.isOpen == true), tab \(vm.tab), pointer \(NSEvent.mouseLocation)")
+        var windows: [Double] = []
+        for _ in 0..<4 {
+            let start = cpuTime()
+            await Tour.pause(10)
+            windows.append((cpuTime() - start) / 10 * 100)
+        }
+        let used = windows.min() ?? 0
+        check("folded and idle", used < 1, windows.map { String(format: "%.2f", $0) }.joined(separator: " ") + " % CPU")
+        // Who is awake, when somebody is.
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/bin/sample")
+        task.arguments = ["\(ProcessInfo.processInfo.processIdentifier)", "6", "-mayDie", "-file", "/tmp/krylo-rest.txt"]
+        task.standardOutput = FileHandle.nullDevice
+        task.standardError = FileHandle.nullDevice
+        try? task.run()
+        while task.isRunning { await Tour.pause(0.2) }
+        let report = (try? String(contentsOfFile: "/tmp/krylo-rest.txt", encoding: .utf8)) ?? ""
+        for line in report.split(separator: "\n") where line.contains("Krylo") && !line.contains("/") {
+            print("TRY who \(line.prefix(170))")
+        }
     }
 }
 #endif
