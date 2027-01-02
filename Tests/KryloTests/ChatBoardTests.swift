@@ -106,3 +106,39 @@ import Testing
         #expect(board.list.map(\.id) == ["c", "a"])
     }
 }
+
+@Suite struct Limits {
+    private func limits(_ session: Double, _ week: Double, ends: Double? = 9_000) -> ClaudeLimits {
+        ClaudeLimits(
+            .init(session: .init(used: session, ends: ends), week: .init(used: week, day: 7), at: 1_000), profile: "p"
+        )
+    }
+
+    @Test func whatIsLeftIsShownNotWhatIsUsed() {
+        #expect(limits(22, 96).session == 78)
+        #expect(limits(22, 96).week == 4)
+        #expect(limits(130, 0).session == 0)
+    }
+
+    @Test func aWindowThatIsOverSaysNothing() {
+        #expect(limits(22, 0).session(at: Date(timeIntervalSince1970: 8_999)) == 78)
+        #expect(limits(22, 0).session(at: Date(timeIntervalSince1970: 9_000)) == nil)
+    }
+
+    @Test func runningLowIsNewsOnce() {
+        #expect(ClaudeLimits.ranLow(from: nil, to: limits(0, 96)) == nil)
+        #expect(ClaudeLimits.ranLow(from: limits(0, 89), to: limits(0, 90)) == .week)
+        #expect(ClaudeLimits.ranLow(from: limits(0, 90), to: limits(0, 96)) == nil)
+        #expect(ClaudeLimits.ranLow(from: limits(80, 96), to: limits(95, 97)) == .session)
+    }
+
+    @Test func theExtensionsWordsAreRead() throws {
+        let json = #"""
+        {"type":"state","version":"1.1.0","profile":{"id":"p","name":"n"},"tabs":1,"watched":null,"chats":[],"quiet":[],
+         "limits":{"session":{"used":22,"ends":1798927800},"week":{"used":96,"day":7},"at":1798916012}}
+        """#
+        let report = try JSONDecoder().decode(ChatReport.self, from: Data(json.utf8))
+        #expect(report.limits?.week?.day == 7)
+        #expect(report.off == nil)
+    }
+}

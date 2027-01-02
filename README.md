@@ -34,7 +34,7 @@ folded notch widens to show the cover and an equalizer.
 | **Teleprompter** | A script scrolling under the camera at the speed you set, so the recording looks into the lens. One-button clear |
 | **Tools** | Load (CPU, memory, network, battery, the heaviest processes), timer and stopwatch, a one-command terminal, apps, a mirror, and screen tools: keyboard lock for wiping, **text from screen**, **colour picker**, **QR from the clipboard** |
 | **Activity** | What the folded notch shows first when several things are going on |
-| **AI** | Claude chats from the browser: which are at work and which have answered, over several Chrome profiles, a press opens the chat in its own profile ([how to connect](#claude-chats)). For Claude Code in the terminal: what it is doing, and its permission questions answered from the notch. Connected by a button: it adds a hook to `~/.claude/settings.json` and keeps the old file beside it. Nothing is ever approved without a press |
+| **AI** | Claude chats from the browser: which are at work and which have answered, over several Chrome profiles, a press opens the chat in its own profile; the limits left in a profile of your choice ([how to connect](#claude-chats)). For Claude Code in the terminal: what it is doing, and its permission questions answered from the notch. Connected by a button: it adds a hook to `~/.claude/settings.json` and keeps the old file beside it. Nothing is ever approved without a press |
 
 **The folded notch.** While music plays the notch widens: on the left the
 cover or a dancing penguin, on the right an
@@ -119,6 +119,15 @@ profile that has Claude:
 2. Drag the folder `~/Library/Application Support/Krylo/Chrome Extension` onto
    that page (the **Show the Folder** button finds it).
 3. Name the profile on the page that opens, and keep a claude.ai tab open.
+
+**Limits.** The gear in the AI tab chooses one profile whose limits to watch:
+what is left of the five hours and of the week, under the big orbit. About
+every ten minutes the extension opens Claude's Usage over a claude.ai tab that
+nobody is looking at, reads the two meters and closes it; no tab is opened for
+it. Other profiles never do this.
+
+**Switching it off.** The extension's button in Chrome has a switch for its
+profile: off, it reads nothing and is not connected.
 
 The extension reads the chat list in the sidebar: titles and the marks beside
 them, never messages. They go to Krylo through Chrome's native messaging and a

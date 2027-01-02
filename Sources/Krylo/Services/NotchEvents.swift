@@ -16,6 +16,8 @@ struct NotchEvent: Equatable {
     var tab: NotchViewModel.Tab?
     /// Chats that have come home, by the colours of their profiles.
     var planets: [Color] = []
+    /// Per cent left of a limit, drawn as its small orbit.
+    var left: Int?
 
     /// Whether the detail is a word or a number that fits beside the cutout.
     var short: Bool { detail.count <= 11 }
@@ -62,7 +64,7 @@ final class NotchEvents: ObservableObject {
     /// What can be tried from Settings without headphones, a charger or a
     /// file at hand.
     enum Sample: String, CaseIterable, Identifiable {
-        case headphones, charger, download, chat
+        case headphones, charger, download, chat, limits
         var id: String { rawValue }
         var title: String {
             switch self {
@@ -70,6 +72,7 @@ final class NotchEvents: ObservableObject {
             case .charger: localized("Charger")
             case .download: localized("Download")
             case .chat: localized("Claude Chat")
+            case .limits: localized("Claude Limit")
             }
         }
     }
@@ -89,6 +92,11 @@ final class NotchEvents: ObservableObject {
             show(NotchEvent(
                 symbol: "checkmark", tint: Look.sky, title: "Orebody",
                 detail: localized("answered in %@", localized("%d min", 4)), tab: .agent, planets: [Look.defaultAccent]
+            ))
+        case .limits:
+            show(NotchEvent(
+                symbol: "gauge.with.dots.needle.0percent", tint: Look.bad, title: ClaudeChats.title(left: 9),
+                detail: localized("for the week"), tab: .agent, left: 9
             ))
         case .download:
             playing = Task { [weak self] in

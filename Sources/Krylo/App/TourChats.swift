@@ -8,7 +8,7 @@ final class TourProfile {
     private let task = Process()
     private let input = Pipe()
     private let output = Pipe()
-    private let id = UUID().uuidString
+    let id = UUID().uuidString
     let name: String
 
     init(_ name: String) {
@@ -19,12 +19,19 @@ final class TourProfile {
         do { try task.run() } catch { print("TRY FAIL relay: \(error)") }
     }
 
-    func say(_ chats: [(id: String, title: String, state: String)], quiet: [String] = [], tabs: Int = 1) {
-        let message: [String: Any] = [
+    func say(_ chats: [(id: String, title: String, state: String)], quiet: [String] = [], tabs: Int = 1,
+             used: (session: Double, week: Double)? = nil) {
+        var message: [String: Any] = [
             "type": "state", "version": "1.0.0", "profile": ["id": id, "name": name], "tabs": tabs,
             "chats": chats.map { ["id": $0.id, "path": "/chat/" + $0.id, "title": $0.title, "state": $0.state] },
             "quiet": quiet,
         ]
+        if let used {
+            let now = Date().timeIntervalSince1970
+            message["limits"] = [
+                "session": ["used": used.session, "ends": now + 11_640], "week": ["used": used.week, "day": 7], "at": now,
+            ]
+        }
         guard let data = try? JSONSerialization.data(withJSONObject: message) else { return }
         input.fileHandleForWriting.write(withUnsafeBytes(of: UInt32(data.count)) { Data($0) } + data)
     }
@@ -66,6 +73,27 @@ extension TourHands {
         check("chats: three at work", chats.working == 3 && chats.waiting == 0, "\(chats.list.map(\.title))")
         check("chats: greeted", home.heard().contains("hello"))
         await Tour.shoot("62-chats-list", folder)
+        let three = [("a1", "MacOS APP", "working"), ("a2", "Orebody", "working"), ("a3", "FORMA", "unread")]
+        // The gear, and the first profile in the list behind it.
+        await click(268, 43 + drop)
+        await Tour.pause(0.8)
+        await Tour.shoot("62-limits-choose", folder)
+        await click(0, 82 + drop)
+        await Tour.pause(0.6)
+        check("limits: chosen", ConfigStore.shared.claudeLimits == home.id, ConfigStore.shared.claudeLimits)
+        check("limits: asked of the browser", home.heard().contains("limits"))
+        await click(255, 275 + drop)
+        await Tour.pause(0.8)
+        await Tour.shoot("62-limits-waiting", folder)
+        home.say(three, used: (38, 85))
+        await Tour.pause(0.8)
+        check("limits: taken", chats.limits?.week == 15 && chats.limits?.session == 62)
+        await Tour.shoot("62-limits", folder)
+        home.say(three, used: (38, 95))
+        await Tour.pause(0.8)
+        check("limits: running low is news", vm.events.current?.left == 5, vm.events.current?.title ?? "none")
+        await Tour.shoot("62-limits-low", folder)
+        vm.events.play(.limits)
         vm.tab = .activity
         await Tour.pause(0.8)
         await Tour.shoot("63-chats-activity", folder)
@@ -84,6 +112,10 @@ extension TourHands {
         ConfigStore.shared.activitiesOff = []
         await Tour.pause(1)
         await Tour.shoot("64-chats-folded", folder)
+        vm.events.play(.limits)
+        await Tour.pause(0.8)
+        await Tour.shoot("64-limit-toast", folder)
+        vm.events.dismiss()
         home.say([("a1", "MacOS APP", "working")], quiet: ["a2", "a3"])
         await Tour.pause(3.6)
         check("chats: news", vm.events.current?.title == "Orebody", vm.events.current?.title ?? "none")

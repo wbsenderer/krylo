@@ -5,11 +5,22 @@ if (location.search === '?first') document.body.classList.add('first');
 
 const name = document.getElementById('name');
 const state = document.getElementById('state');
+const toggle = document.getElementById('on');
+toggle.setAttribute('aria-label', text('switch'));
+toggle.addEventListener('click', async () => {
+  const { off } = await chrome.storage.local.get('off');
+  await chrome.storage.local.set({ off: !off });
+  chrome.runtime.sendMessage({ type: 'switched' }).catch(() => {});
+});
 
 async function show() {
   const { connected } = await chrome.storage.session.get('connected');
+  const { off } = await chrome.storage.local.get('off');
+  toggle.setAttribute('aria-checked', String(!off));
+  document.body.classList.toggle('off', Boolean(off));
+  document.getElementById('what').textContent = text(off ? 'isOff' : 'isOn');
   state.classList.toggle('on', Boolean(connected));
-  state.textContent = text(connected ? 'connected' : 'waiting');
+  state.textContent = text(off ? 'notConnected' : connected ? 'connected' : 'waiting');
 }
 
 chrome.storage.local.get(['name', 'account']).then((saved) => {

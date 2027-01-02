@@ -68,6 +68,11 @@ final class ConfigStore: ObservableObject {
         /// Chats from the browser are wanted; an extension has been heard.
         var claudeChats = false
         var claudeMet = false
+        /// The profile whose limits are watched, or nobody's.
+        var claudeLimits = ""
+        var eventLimits = true
+        /// Limits as Claude's own page counts them: used, not left.
+        var limitsAsUsed = false
         var financePin = ""
         /// Kinds of quotes that are switched off.
         var financeHidden: [String] = []
@@ -111,6 +116,9 @@ final class ConfigStore: ObservableObject {
             eventChats = try c.decodeIfPresent(Bool.self, forKey: .eventChats) ?? d.eventChats
             claudeChats = try c.decodeIfPresent(Bool.self, forKey: .claudeChats) ?? d.claudeChats
             claudeMet = try c.decodeIfPresent(Bool.self, forKey: .claudeMet) ?? d.claudeMet
+            claudeLimits = try c.decodeIfPresent(String.self, forKey: .claudeLimits) ?? d.claudeLimits
+            eventLimits = try c.decodeIfPresent(Bool.self, forKey: .eventLimits) ?? d.eventLimits
+            limitsAsUsed = try c.decodeIfPresent(Bool.self, forKey: .limitsAsUsed) ?? d.limitsAsUsed
             financePin = try c.decodeIfPresent(String.self, forKey: .financePin) ?? d.financePin
             financeHidden = try c.decodeIfPresent([String].self, forKey: .financeHidden) ?? d.financeHidden
             converters = try c.decodeIfPresent([String].self, forKey: .converters) ?? d.converters
@@ -588,6 +596,18 @@ final class ConfigStore: ObservableObject {
     var claudeChats: Bool {
         get { value.look.claudeChats }
         set { change { $0.claudeChats = newValue } }
+    }
+    var claudeLimits: String {
+        get { value.look.claudeLimits }
+        set { change { $0.claudeLimits = newValue } }
+    }
+    var limitsAsUsed: Bool {
+        get { value.look.limitsAsUsed }
+        set { change { $0.limitsAsUsed = newValue } }
+    }
+    var eventLimits: Bool {
+        get { value.look.eventLimits }
+        set { change { $0.eventLimits = newValue } }
     }
     var claudeMet: Bool {
         get { value.look.claudeMet }

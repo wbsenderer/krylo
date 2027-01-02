@@ -18,6 +18,18 @@
     "message": "Waiting for Krylo. Is it running?"
   },
   "privacy": {
-    "message": "Krylo is told only the titles of chats and whether they are working or done. Messages are never read."
+    "message": "Krylo gets only the titles, whether a chat is at work or has answered, and what is left of the limits if it watches them. Messages are not read."
+  },
+  "switch": {
+    "message": "On in this profile"
+  },
+  "isOn": {
+    "message": "Krylo sees the chats"
+  },
+  "isOff": {
+    "message": "Nothing is read"
+  },
+  "notConnected": {
+    "message": "Not connected"
   }
 }

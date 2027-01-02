@@ -710,3 +710,101 @@ final class PulseView: LayerHostView {
         sign.add(pulse.capped(at: 20), forKey: "pulse")
     }
 }
+
+// MARK: - Tank
+
+/// A ball with liquid in it and a ring around, both as full as `share`.
+struct LayerTank: NSViewRepresentable {
+    let share: Double
+    let color: Color
+
+    func makeNSView(context: Context) -> TankView { TankView(frame: .zero) }
+
+    func updateNSView(_ view: TankView, context: Context) { view.update(share, color) }
+}
+
+final class TankView: LayerHostView {
+    private let track = CAShapeLayer()
+    private let ring = CAShapeLayer()
+    private let ball = CALayer()
+    private let liquid = CAShapeLayer()
+    private var share = -1.0
+    private var color = Color.clear
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        for shape in [track, ring] {
+            shape.fillColor = nil
+            shape.lineWidth = 3.6
+            shape.lineCap = .round
+            layer?.addSublayer(shape)
+        }
+        ball.masksToBounds = true
+        ball.backgroundColor = Color.white.opacity(0.1).cg
+        ball.addSublayer(liquid)
+        layer?.addSublayer(ball)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("not supported") }
+
+    func update(_ share: Double, _ color: Color) {
+        guard share != self.share || color != self.color else { return }
+        self.share = share
+        self.color = color
+        draw()
+    }
+
+    override func windowChanged() { draw() }
+
+    override func layout() {
+        super.layout()
+        draw()
+    }
+
+    private func draw() {
+        guard bounds.width > 12, share >= 0 else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let center = CGPoint(x: bounds.midX, y: bounds.midY)
+        let radius = min(bounds.width, bounds.height) / 2 - 3
+        // From the top, clockwise.
+        let circle = CGMutablePath()
+        circle.addArc(center: center, radius: radius, startAngle: .pi / 2, endAngle: -1.5 * .pi, clockwise: true)
+        track.path = circle
+        track.strokeColor = color.opacity(0.2).cg
+        ring.path = circle
+        ring.strokeColor = color.cg
+        ring.strokeEnd = share
+        ring.isHidden = share <= 0
+
+        let inner = radius - 4.5
+        ball.frame = CGRect(x: center.x - inner, y: center.y - inner, width: inner * 2, height: inner * 2)
+        ball.cornerRadius = inner
+        // Two balls wide for one wave, so that a shift by one is seamless.
+        let wave = CGMutablePath()
+        let level = inner * 2 * share
+        wave.move(to: CGPoint(x: 0, y: level))
+        for index in 0..<4 {
+            let x = inner * CGFloat(index)
+            wave.addQuadCurve(
+                to: CGPoint(x: x + inner, y: level),
+                control: CGPoint(x: x + inner / 2, y: level + (index.isMultiple(of: 2) ? 2.6 : -2.6))
+            )
+        }
+        wave.addLine(to: CGPoint(x: inner * 4, y: 0))
+        wave.addLine(to: .zero)
+        wave.closeSubpath()
+        liquid.path = wave
+        liquid.fillColor = color.opacity(0.42).cg
+        liquid.isHidden = share <= 0
+        CATransaction.commit()
+        guard window != nil, liquid.animation(forKey: "flow") == nil else { return }
+        let flow = CABasicAnimation(keyPath: "transform.translation.x")
+        flow.fromValue = 0
+        flow.toValue = -inner * 2
+        flow.duration = 3.4
+        flow.repeatCount = .infinity
+        liquid.add(flow.capped(at: 24), forKey: "flow")
+    }
+}

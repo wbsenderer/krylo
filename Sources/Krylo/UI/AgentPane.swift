@@ -7,14 +7,15 @@ struct AgentPane: View {
     @ObservedObject var chats: ClaudeChats
     @ObservedObject private var config = ConfigStore.shared
     @State private var showsSetup = false
+    @State private var showsProfiles = false
     @Environment(\.krAccent) private var accent
 
-    private enum Page { case question, setup, chats, code, offer }
+    private enum Page { case question, setup, profiles, chats, code, offer }
 
     private var page: Page {
         if agent.request != nil { return .question }
         if showsSetup || (config.claudeChats && !config.claudeMet) { return .setup }
-        if config.claudeChats { return .chats }
+        if config.claudeChats { return showsProfiles ? .profiles : .chats }
         return agent.isInstalled ? .code : .offer
     }
 
@@ -23,7 +24,9 @@ struct AgentPane: View {
             switch page {
             case .question: if let request = agent.request { question(request) }
             case .setup: ClaudeSetup(agent: agent, chats: chats) { showsSetup = false }
-            case .chats: ChatList(agent: agent, chats: chats) { showsSetup = true }
+            case .profiles:
+                ClaudeProfiles(agent: agent, chats: chats, add: { showsSetup = true }, done: { showsProfiles = false })
+            case .chats: ChatList(agent: agent, chats: chats) { showsProfiles = true }
             case .code: progress
             case .offer: offer
             }

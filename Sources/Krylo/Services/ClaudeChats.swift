@@ -13,6 +13,8 @@ final class ClaudeChats: ObservableObject {
     @Published private(set) var list: [ClaudeChat] = []
     @Published private(set) var profiles: [ChatBoard.Profile] = []
     @Published private(set) var problem: String?
+    /// Of the one profile watched for it.
+    @Published private(set) var limits: ClaudeLimits?
 
     var isOn: Bool { ConfigStore.shared.claudeChats }
     var working: Int { list.count { $0.state == .working } }
@@ -21,6 +23,8 @@ final class ClaudeChats: ObservableObject {
 
     /// Chats that have just answered or asked, those of about a second at once.
     var onNews: (([ChatBoard.News]) -> Void)?
+    /// A limit has come down to its last tenth.
+    var onLow: ((ClaudeLimits, ClaudeLimits.Kind) -> Void)?
 
     private var board = ChatBoard()
     private var socket: ClaudeSocket?
@@ -34,6 +38,11 @@ final class ClaudeChats: ObservableObject {
 
     func start() {
         guard isOn, socket == nil else { return }
+        if limits == nil, let data = UserDefaults.standard.data(forKey: Self.savedLimits),
+           let saved = try? JSONDecoder().decode(ClaudeLimits.self, from: data),
+           saved.profile == ConfigStore.shared.claudeLimits {
+            limits = saved
+        }
         problem = ClaudeExtension.install()
         let greeting: [String: Any] = ["type": "hello", "extension": ClaudeExtension.version]
         let socket = ClaudeSocket(
@@ -77,11 +86,55 @@ final class ClaudeChats: ObservableObject {
 
     func take(_ report: ChatReport, line: Int, browser: pid_t) {
         guard socket != nil else { return }
+        if report.off == true {
+            board.remove(report.profile.id)
+            publish()
+            return
+        }
+        let isNew = lines[line] == nil
         lines[line] = (report.profile.id, browser)
+        if isNew { ask(line) }
+        if let limits = report.limits, report.profile.id == ConfigStore.shared.claudeLimits {
+            take(ClaudeLimits(limits, profile: report.profile.id))
+        }
         remember(report.profile.id)
         if !ConfigStore.shared.claudeMet { ConfigStore.shared.claudeMet = true }
         tell(board.take(report, at: Date()))
         publish()
+    }
+
+    // MARK: - Limits
+
+    private static let savedLimits = "claude.limits"
+
+    private func take(_ fresh: ClaudeLimits) {
+        guard fresh != limits else { return }
+        let low = ClaudeLimits.ranLow(from: limits, to: fresh)
+        limits = fresh
+        UserDefaults.standard.set(try? JSONEncoder().encode(fresh), forKey: Self.savedLimits)
+        if let low { onLow?(fresh, low) }
+    }
+
+    /// nil watches nobody. The extension of a profile that is not watched
+    /// never opens Usage.
+    func watchLimits(of profile: String?) {
+        ConfigStore.shared.claudeLimits = profile ?? ""
+        if limits?.profile != profile { limits = nil }
+        for line in lines.keys { ask(line) }
+    }
+
+    private func ask(_ line: Int) {
+        guard let profile = lines[line]?.profile else { return }
+        send(["type": "limits", "on": profile == ConfigStore.shared.claudeLimits], to: line)
+    }
+
+    private func send(_ message: [String: Any], to line: Int) {
+        guard let data = try? JSONSerialization.data(withJSONObject: message) else { return }
+        socket?.send(data, to: line)
+    }
+
+    func openUsage() {
+        bring(ConfigStore.shared.claudeLimits, to: "/settings/usage", id: "")
     }
 
     private func hungUp(_ line: Int) {
@@ -125,11 +178,12 @@ final class ClaudeChats: ObservableObject {
     func open(_ chat: ClaudeChat) {
         board.read(chat)
         publish()
-        guard let (line, entry) = lines.first(where: { $0.value.profile == chat.profile }),
-              let message = try? JSONSerialization.data(withJSONObject: [
-                  "type": "open", "id": chat.id, "path": chat.path,
-              ]) else { return }
-        socket?.send(message, to: line)
+        bring(chat.profile, to: chat.path, id: chat.id)
+    }
+
+    private func bring(_ profile: String, to path: String, id: String) {
+        guard let (line, entry) = lines.first(where: { $0.value.profile == profile }) else { return }
+        send(["type": "open", "id": id, "path": path], to: line)
         // The extension puts the window first among its own; the browser
         // itself is brought forward from here.
         guard let app = NSRunningApplication(processIdentifier: entry.browser), let url = app.bundleURL else { return }
@@ -158,6 +212,24 @@ final class ClaudeChats: ObservableObject {
                 ? localized("Chats waiting for you: %d", news.count)
                 : localized("Chats answered: %d", news.count),
             detail: news.map(\.chat.title).joined(separator: ", "), tab: .agent, planets: planets
+        )
+    }
+
+    static func title(left: Int) -> String {
+        ConfigStore.shared.limitsAsUsed
+            ? localized("Claude: %d%% used", 100 - left)
+            : localized("Claude: %d%% left", left)
+    }
+
+    static func event(for limits: ClaudeLimits, _ kind: ClaudeLimits.Kind) -> NotchEvent {
+        let left = (kind == .week ? limits.week : limits.session) ?? 0
+        var words = kind == .week ? localized("for the week") : localized("for five hours")
+        if kind == .session, let ends = limits.sessionEnds {
+            words += ", " + localized("until %@", ends.formatted(ClaudeLimits.clock))
+        }
+        return NotchEvent(
+            symbol: "gauge.with.dots.needle.0percent", tint: Look.bad, title: title(left: left),
+            detail: words, tab: .agent, left: left
         )
     }
 
