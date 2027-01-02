@@ -546,6 +546,8 @@ struct TourHands {
         keep(false)
         vm.media.pretend(playing: false)
         if state()?.isOpen == true { open() }
+        // Nothing to warn about: the sample schedule has a cut near some hours.
+        vm.power.pretend(cutIn: 600)
         await Tour.pause(5)
         func cpuTime() -> Double {
             var usage = rusage()
@@ -562,17 +564,13 @@ struct TourHands {
         }
         let used = windows.min() ?? 0
         check("folded and idle", used < 1, windows.map { String(format: "%.2f", $0) }.joined(separator: " ") + " % CPU")
-        // The cut that is hours away, warned about now: whether the sample
-        // schedule has one in the next minutes depends on the clock.
-        let minutes = ConfigStore.shared.powerWarnMinutes
-        ConfigStore.shared.powerWarnMinutes = 720
+        vm.power.pretend(cutIn: 6)
         await Tour.pause(3)
         await Tour.shoot("90-power-warning", folder)
         let began = cpuTime()
         await Tour.pause(10)
         let warning = (cpuTime() - began) / 10 * 100
         check("folded with a warning", warning < 1, String(format: "%.2f %% CPU", warning))
-        ConfigStore.shared.powerWarnMinutes = minutes
         // Who is awake, when somebody is.
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/usr/bin/sample")
